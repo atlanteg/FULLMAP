@@ -4,16 +4,16 @@
 #
 # The head-unit binary must be built with gcc 7.5 / glibc 2.27, so the real
 # compile happens inside the Ubuntu 18.04 image declared in
-# native/cluster-render/docker/Dockerfile. WSL only needs docker + make + node;
+# native/fullmap-render/docker/Dockerfile. WSL only needs docker + make + node;
 # the repository is mirrored from /mnt/d into the WSL ext4 filesystem because
 # make/docker are far faster and less surprising there than on drvfs.
 # The old remote-240 builders (_build_20xx.py, tools/build_on_linux.py) are
 # DISABLED; the <workspace>/wsl/wsl_build.sh wrapper only forwards here.
 #
 # Three apps are produced into the Windows artifact directory:
-#   native/cluster-render          tool_artifact.js -> cluster-render@X.tgz
-#   native/waze-on-cluster         tool_artifact.js -> waze-on-cluster@X.tgz
-#   apps/robertn_waze_cluster      tools/build.js   -> robertn_waze_cluster@X.src.tgz
+#   native/fullmap-render          tool_artifact.js -> fullmap-render@X.tgz
+#   native/fullmap-map         tool_artifact.js -> fullmap-map@X.tgz
+#   apps/atlanteg_fullmap      tools/build.js   -> atlanteg_fullmap@X.src.tgz
 #
 #   bash tools/wsl_build.sh check          # read-only: tools, daemon, source, image
 #   bash tools/wsl_build.sh setup          # one time: apt deps, docker, image, all 3
@@ -30,13 +30,13 @@ WIN_SRC=${WIN_SRC:-$REPO_DIR}
 ART_WIN=${ART_WIN:-$WIN_SRC/build/artifact}
 WSL_SRC=${WSL_SRC:-$HOME/idrive-apps}
 OUT_DIR=${OUT_DIR:-$HOME/woc-artifacts}
-COMPONENT=native/waze-on-cluster
+COMPONENT=native/fullmap-map
 BUILDER_IMAGE_CKSUM=3699913768   # the LF Dockerfile on 192.168.20.240
 # Exported from the build host with `docker save | gzip`; loading it offline
 # avoids pulling ubuntu:18.04 through Docker Hub and guarantees the same ABI.
 # The 101 MB archive is NOT in git. Search order: explicit env var, beside
 # this script, then the workspace's wsl/ directory (where it lives today).
-IMAGE_NAME=cluster-render-build-$BUILDER_IMAGE_CKSUM.tar.gz
+IMAGE_NAME=fullmap-render-build-$BUILDER_IMAGE_CKSUM.tar.gz
 if [ -z "${IMAGE_ARCHIVE:-}" ]; then
     for _candidate in "$SCRIPT_DIR/$IMAGE_NAME" "$(dirname "$REPO_DIR")/wsl/$IMAGE_NAME"; do
         if [ -s "$_candidate" ]; then IMAGE_ARCHIVE=$_candidate; break; fi
@@ -154,7 +154,7 @@ for dp, dn, fn in os.walk(sys.argv[1]):
 print('normalised %d CRLF text files' % n)
 PY
     local ck
-    ck=$(cksum < "$WSL_SRC/native/cluster-render/docker/Dockerfile" | cut -d' ' -f1)
+    ck=$(cksum < "$WSL_SRC/native/fullmap-render/docker/Dockerfile" | cut -d' ' -f1)
     log OK "sources mirrored to $WSL_SRC (Dockerfile cksum $ck)"
     [ "$ck" = "$BUILDER_IMAGE_CKSUM" ] ||
         warn "builder used image tag $BUILDER_IMAGE_CKSUM; local tag is $ck (Dockerfile changed?)"
@@ -162,8 +162,8 @@ PY
 
 build_image() {
     local ck image
-    ck=$(cksum < "$WSL_SRC/native/cluster-render/docker/Dockerfile" | cut -d' ' -f1)
-    image="cluster-render-build:$ck"
+    ck=$(cksum < "$WSL_SRC/native/fullmap-render/docker/Dockerfile" | cut -d' ' -f1)
+    image="fullmap-render-build:$ck"
     if docker image inspect "$image" >/dev/null 2>&1; then
         log OK "build image present: $image"
         return 0
@@ -174,7 +174,7 @@ build_image() {
             die 1 "docker load failed for $IMAGE_ARCHIVE"
         # The archive carries the builder's tag; re-tag if the Dockerfile's
         # checksum has since changed, so the Makefile finds this same layer.
-        docker tag "cluster-render-build:$BUILDER_IMAGE_CKSUM" "$image" 2>/dev/null || true
+        docker tag "fullmap-render-build:$BUILDER_IMAGE_CKSUM" "$image" 2>/dev/null || true
         docker image inspect "$image" >/dev/null 2>&1 ||
             die 1 "archive did not contain $image (tag mismatch)"
         log OK "build image ready (offline): $image"
@@ -182,7 +182,7 @@ build_image() {
     fi
     log INFO "building $image (pulls pinned ubuntu:18.04 once)"
     docker build -q --platform linux/amd64 -t "$image" \
-        "$WSL_SRC/native/cluster-render/docker" ||
+        "$WSL_SRC/native/fullmap-render/docker" ||
         die 1 "docker build failed (network / proxy / registry access?)"
     log OK "build image ready: $image"
 }
@@ -224,7 +224,7 @@ publish() {
 
 # tool_artifact.js reads component.json's "build": ["make","target"], so the
 # compile, the ABI import check and the tgz packing are one command. Both
-# native tools (cluster-render and waze-on-cluster) use this path.
+# native tools (fullmap-render and fullmap-map) use this path.
 pack_tool() {
     local dir=$1 meta ver id pkg
     meta="$WSL_SRC/$dir/component.json"
@@ -243,7 +243,7 @@ pack_tool() {
 # The RHMI app is not a "tool": tools/build.js writes its .src.tgz beside
 # mgu-app.json, and the head unit links it against its own oap-sdk at install.
 pack_app() {
-    local dir=apps/robertn_waze_cluster meta ver id pkg
+    local dir=apps/atlanteg_fullmap meta ver id pkg
     meta="$WSL_SRC/$dir/mgu-app.json"
     ver=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$meta" | head -1)
     id=$(sed -n 's/^ *"id": *"\([^"]*\)".*/\1/p' "$meta" | head -1)
@@ -258,8 +258,8 @@ pack_app() {
 }
 
 pack_all() {
-    pack_tool native/cluster-render
-    pack_tool native/waze-on-cluster
+    pack_tool native/fullmap-render
+    pack_tool native/fullmap-map
     pack_app
 }
 
@@ -296,7 +296,7 @@ cmd_check() {
     command -v docker >/dev/null 2>&1 && log INFO "docker   $(docker --version 2>/dev/null)"
     if docker info >/dev/null 2>&1; then
         log OK "docker daemon reachable"
-        docker images --format '  image    {{.Repository}}:{{.Tag}} {{.Size}}' | grep cluster-render-build || true
+        docker images --format '  image    {{.Repository}}:{{.Tag}} {{.Size}}' | grep fullmap-render-build || true
     else
         warn "docker daemon not reachable yet (run: bash $0 setup)"
     fi
@@ -334,9 +334,9 @@ cmd_build() {
     build_image
     case "$what" in
         all)                       pack_all ;;
-        woc|waze-on-cluster)       pack_tool "$COMPONENT" ;;
-        cr|cluster-render)         pack_tool native/cluster-render ;;
-        app|robertn|robertn_waze_cluster) pack_app ;;
+        woc|fullmap-map)       pack_tool "$COMPONENT" ;;
+        cr|fullmap-render)         pack_tool native/fullmap-render ;;
+        app|robertn|atlanteg_fullmap) pack_app ;;
         *) die 1 "unknown component '$what' (use all | woc | cr | app)" ;;
     esac
 }

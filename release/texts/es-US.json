@@ -1,13 +1,13 @@
 {
-  "cluster-render": {
+  "fullmap-render": {
     "title": "FULLMAP cluster renderer",
     "description": "Dibuja las capas de todas las apps en el tablero de instrumentos y el HUD, compartiendo los espacios de pantalla y un único presupuesto de carga"
   },
-  "waze-on-cluster": {
+  "fullmap-map": {
     "title": "FULLMAP",
     "description": "Ejecuta en segundo plano el mapa de Waze en el tablero. Se instala con la aplicación Waze en el tablero, desde la que lo controlas."
   },
-  "robertn_waze_cluster": {
+  "atlanteg_fullmap": {
     "title": "FULLMAP",
     "description": "Muestra el mapa de CarPlay o Android Auto en el tablero de instrumentos y, si lo eliges, en el HUD. En los autos compatibles se activa solo después de instalarlo y reiniciar la unidad principal."
   }

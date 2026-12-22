@@ -1,13 +1,13 @@
 {
-  "cluster-render": {
+  "fullmap-render": {
     "title": "FULLMAP cluster renderer",
     "description": "Vẽ các lớp của mọi ứng dụng trên bảng đồng hồ và HUD, dùng chung các vị trí hiển thị và một hạn mức tải lên"
   },
-  "waze-on-cluster": {
+  "fullmap-map": {
     "title": "FULLMAP",
     "description": "Chạy bản đồ của Waze trên bảng đồng hồ ở chế độ nền. Được cài cùng ứng dụng Waze trên bảng đồng hồ, nơi bạn điều khiển nó."
   },
-  "robertn_waze_cluster": {
+  "atlanteg_fullmap": {
     "title": "FULLMAP",
     "description": "Hiển thị bản đồ CarPlay hoặc Android Auto trên bảng đồng hồ, và trên HUD nếu bạn chọn. Trên xe được hỗ trợ, tự bật sau khi cài đặt và khởi động lại hệ thống."
   }

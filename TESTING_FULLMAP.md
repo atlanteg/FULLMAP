@@ -1,4 +1,43 @@
-# FULLMAP 2.2.0 validation
+# FULLMAP 3.0.0 validation
+
+FULLMAP uses the official renderer's protocol 1 effect and texture APIs.
+The map client sends its own shape shader and packed textures to the shared
+renderer. The two packages install only the FULLMAP app and map engine.
+
+- The target build passed the loader and glibc/libstdc++ checks, and all 22
+  Intel Media SDK, VAAPI and BMW media-bus imports matched the target ABI.
+- Mesa linked the exact GLSL ES 1.00 shader and drew a packed test texture.
+  The centre decoded to opaque green and the four corners had zero alpha.
+- The speed raster tests cover connected digits, stable height, bounds,
+  missing readings and ADAS status. The BC overlay tests cover the TPMS cards.
+- The language picker, namespace, application UUIDs and 32 HMI locales were
+  checked locally.
+- TurnView tests cover detection of active or waiting cluster layers, resuming
+  the user's map setting, preserving HUD output and stale or invalid status.
+- The official Store catalog and **Update all** handler accept the two IDs.
+  The pinned native planner test checks dependency ordering, existing
+  renderer reuse, conflict handling and error reporting with a fixture.
+  This does not exercise a full updater or install on a vehicle.
+
+The same renderer process serves both apps. FULLMAP yields the cluster when
+TurnView requests it and resumes after two fresh clear status snapshots.
+The map-feed fixture passed 203 checks, including packed assets, card placement,
+HUD independence and shared upload pacing. Mesa verifies the shader pixels.
+The installed ID7 renderer also accepted it in a hidden layer. On-car display,
+CarPlay audio, TurnView operation and another Store update require their own
+checks.
+
+Reproduce the package and UI checks from the repository root:
+
+```
+node tools/fullmap_namespace.test.js
+node tools/fullmap.test.js
+node apps/atlanteg_fullmap/tools/test_i18n.js
+node tools/fullmap_pack.js release/out
+python3 tools/fullmap_validate.py release/out
+```
+
+## Historical 2.2.0 checks
 
 Completed locally on 2026-12-22:
 
@@ -15,7 +54,7 @@ Completed locally on 2026-12-22:
   Russian/English; other HMI languages use English for these new strings.
 - Application source package built without a BMW SDK donor.
 
-Reproduce the local locale test, from native/waze-on-cluster in the upstream
+Reproduce the local locale test, from native/fullmap-map in the upstream
 build container, with the repository mounted at /work and an output folder /out:
 
 ```
@@ -52,9 +91,10 @@ extra tool payload files, the source-only app, build marker and dependency set.
 On2026-12-22 the public catalog was checked with unmodified official Store
 modules pinned to mgu-store commit5b367ff8b33caca82a00715eb9af537aa19e228d.
 `tools/fullmap_store_compat.test.js` verified the anonymous GitHub Releases
-reader, acceptance of all3entries with no skipped records, the app/tool
-requirements, available/current statuses and detection of a hypothetical next
-version for all3installed components. The hypothetical version was a local
+reader, acceptance of both FULLMAP entries with no skipped records, app/tool
+requirements and the external shared-renderer minimum, available/current statuses
+and detection of a hypothetical next version for both FULLMAP components.
+The official backend keeps its independent version and origin in that fixture. The hypothetical version was a local
 planner fixture and was never published.
 
 The test also executes the actual `update-all` switch handler from that
@@ -67,3 +107,20 @@ Reproduce with a checkout of that official source and a downloaded catalog:
 ```
 node tools/fullmap_store_compat.test.js /path/to/mgu-store/native/mgu-updater/js /path/to/catalog.json /path/to/mgu-store/apps/robertn_store/src/store.js
 ```
+
+
+## Bounded native queue/dependency contract (2026-12-23)
+
+Six local tests execute the pinned native updater's `request`, `conflict`,
+`enqueue`, `requirementMet`, `findRequirement` and `installPlan` functions
+verbatim, with helper/state fixtures. They confirm unique-ID dependency order,
+retaining an installed backend, minimum-version semantics, refusal of blocked
+or removed-source rows, and a plan error returned through row state even when
+`request` returns nil. This is not a full daemon build, socket/rid test,
+installation or end-to-end origin test.
+
+The source-only app built as59members without an SDK bundle. Its published
+name is `atlanteg_fullmap@3.0.0.tgz`; `mgu-app.json` is at archive root and the
+OAP tree is `package/`. The catalog must say `build: "unit"`, which the native
+updater recognizes before giving the verified archive to the deploy tool.
+Final native archives are not generated while `releaseReady` is false.

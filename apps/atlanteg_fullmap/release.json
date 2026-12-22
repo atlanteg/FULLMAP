@@ -1,0 +1,10 @@
+{
+  "build": "node tools/build.js",
+  "requires": {
+    "fullmap-map": "3.0.0"
+  },
+  "uninstallable": true,
+  "mguHmi": [
+    "ID7"
+  ]
+}

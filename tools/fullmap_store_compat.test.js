@@ -8,15 +8,16 @@ const catalog=require(path.join(upstream,'catalog.js'));
 const sources=require(path.join(upstream,'sources.js'));
 const bytes=fs.readFileSync(catalogFile);
 const parsed=catalog.parse(bytes.toString('utf8'));
-assert.equal(parsed.components.length,3);
+assert.equal(parsed.components.length,2);
 assert.deepStrictEqual(parsed.skipped||[],[]);
 const ids=parsed.components.map(c=>c.id).sort();
-assert.deepStrictEqual(ids,['cluster-render','robertn_waze_cluster','waze-on-cluster']);
+assert.deepStrictEqual(ids,['atlanteg_fullmap','fullmap-map']);
 const get=(id)=>parsed.components.find(c=>c.id===id);
-const version=get('robertn_waze_cluster').version;
-assert.equal(get('robertn_waze_cluster').requires['waze-on-cluster'],version);
-assert.equal(get('waze-on-cluster').requires['cluster-render'],version);
-assert.equal(get('robertn_waze_cluster').build,'unit');
+const version=get('atlanteg_fullmap').version;
+assert.equal(get('atlanteg_fullmap').requires['fullmap-map'],version);
+assert.equal(get('fullmap-map').requires['cluster-render'],'0.11.0');
+assert(!get('cluster-render')); // Shared backend remains owned by its official source.
+assert.equal(get('atlanteg_fullmap').build,'unit');
 const source=sources.checkStored({id:'fullmap',type:'github',repo:'atlanteg/FULLMAP',channel:'releases'});
 const requested=[];
 const reader=sources.reader(source,{
@@ -30,17 +31,23 @@ const reader=sources.reader(source,{
 (async()=>{
  const listing=await reader.catalog();
  assert.equal(listing.mode,'catalog');assert.equal(listing.channel,'releases');assert.equal(listing.public,true);
- assert.equal(listing.components.length,3);assert.equal(requested.length,1);
+ assert.equal(listing.components.length,2);assert.equal(requested.length,1);
  const entries=parsed.components.map(entry=>({entry,source:'fullmap'}));
  assert(catalog.plan(entries,[]).every(r=>r.status==='available'));
  const installed=parsed.components.map(c=>({id:c.id,kind:c.kind,version:c.version}));
+ // External backend has its own origin/version and is not a FULLMAP update.
+ const backend={id:'cluster-render',kind:'tool',version:'0.11.0',title:'Cluster renderer',artifact:{size:1}};
+ const shared=catalog.plan(entries.concat([{entry:backend,source:'idrive-apps'}]),installed.concat([{id:'cluster-render',kind:'tool',version:'0.11.0'}]));
+ assert(shared.every(r=>r.status==='installed'));
+ assert.equal(shared.find(r=>r.id==='cluster-render').source,'idrive-apps');
  assert(catalog.plan(entries,installed).every(r=>r.status==='installed'));
  // Hypothetical next version is a planner fixture only; it is never published.
  const next=version.split('.').map(Number);next[2]++;
  const future=JSON.parse(bytes.toString('utf8'));
  future.components.forEach(c=>{c.version=next.join('.');c.artifact.name=c.id+'@'+c.version+'.tgz';
   c.artifact.url='https://github.com/atlanteg/FULLMAP/releases/download/v'+c.version+'/'+c.artifact.name;
-  Object.keys(c.requires).forEach(k=>{if(k!=='mgu-deploy')c.requires[k]=c.version;});});
+  Object.keys(c.requires).forEach(k=>{if(k==='fullmap-map')c.requires[k]=c.version;});});
+ assert.equal(future.components.find(c=>c.id==='fullmap-map').requires['cluster-render'],'0.11.0');
  const futureEntries=catalog.parse(JSON.stringify(future)).components.map(entry=>({entry,source:'fullmap'}));
  const updates=catalog.plan(futureEntries,installed).filter(r=>r.status==='update');
  assert.deepStrictEqual(updates.map(r=>r.id).sort(),ids);
@@ -65,5 +72,5 @@ const reader=sources.reader(source,{
   assert.equal(queued[queued.length-1],'robertn_store');
   console.log('Official Store Update all handler: FULLMAP + other source updates queued together; Store last: PASS');
  }
- console.log('Official Store: public Releases reader, 3 components, dependencies, installed status and next-version updates: PASS');
+ console.log('Official Store: public Releases reader, 2 components, external shared renderer dependency, installed status and next-version updates: PASS');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,13 +1,13 @@
 {
-  "cluster-render": {
+  "fullmap-render": {
     "title": "FULLMAP cluster renderer",
     "description": "Vykresľuje vrstvy všetkých aplikácií na prístrojovej doske a HUD, so spoločnými zobrazovacími pozíciami a jedným spoločným limitom prenosu"
   },
-  "waze-on-cluster": {
+  "fullmap-map": {
     "title": "FULLMAP",
     "description": "Na pozadí spúšťa mapu aplikácie Waze na prístrojovke. Inštaluje sa s aplikáciou Waze na prístrojovke, v ktorej ho ovládate."
   },
-  "robertn_waze_cluster": {
+  "atlanteg_fullmap": {
     "title": "FULLMAP",
     "description": "Zobrazí mapu CarPlay alebo Android Auto na prístrojovom paneli a podľa voľby aj na HUD. Na podporovaných autách sa zapne sám po inštalácii a reštarte jednotky."
   }

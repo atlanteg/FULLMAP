@@ -13,8 +13,8 @@
  * the commit HEAD records, and refuses one its checkout lacks; a unit's
  * `runsInSafeMode` reaches the artifact; and this
  * repository's Waze chain is
- * declared: the app (for iDrive 7) requires waze-on-cluster, which requires
- * cluster-render and a deploy tool that runs install hooks, and has both
+ * declared: the app (for iDrive 7) requires fullmap-map, which requires
+ * fullmap-render and a deploy tool that runs install hooks, and has both
  * hooks; the app, the tool and the renderer are removable. Titles and
  * descriptions in other languages: release/texts/<code>.json by id into
  * each entry's `texts`, as mgu-store's updater reads them, in any key
@@ -77,7 +77,7 @@ const FIXTURE = {
     kind: 'tool',
     version: '1.2.3',
     title: 'Fixture',
-    requires: { 'cluster-render': '0.1.0', 'mgu-deploy': '0.7.0' },
+    requires: { 'fullmap-render': '0.1.0', 'mgu-deploy': '0.7.0' },
     mguHmi: ['ID7'],
     uninstallable: true,
     keepRunning: true,
@@ -112,10 +112,10 @@ test('a tool artifact keeps runsInSafeMode on the units that set it, and nothing
     assert.deepStrictEqual(m.units, [{ name: 'fixture-tool.service' }, { name: 'fixture-tool-boot.service', runsInSafeMode: true }]);
 });
 
-test('waze-on-cluster\'s units that put CarPlay and aapd back run in safe mode; the rest do not', () => {
-    const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'waze-on-cluster', 'component.json'), 'utf8'));
+test('fullmap-map\'s units that put CarPlay and aapd back run in safe mode; the rest do not', () => {
+    const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'fullmap-map', 'component.json'), 'utf8'));
     assert.deepStrictEqual(c.units.filter((u) => u.runsInSafeMode === true).map((u) => u.name),
-        ['waze-on-cluster-boot.service', 'waze-on-cluster-aa-boot.service', 'waze-on-cluster-recovery.service']);
+        ['fullmap-map-boot.service', 'fullmap-map-aa-boot.service', 'fullmap-map-recovery.service']);
     assert.ok(c.units.every((u) => u.runsInSafeMode === undefined || u.runsInSafeMode === true));
 });
 
@@ -134,7 +134,7 @@ test('a tool catalog entry carries requires, mguHmi and uninstallable; the catal
 });
 
 test('a malformed requires, mguHmi or uninstallable is refused', () => {
-    [{ requires: { 'cluster-render': '0.1' } }, { requires: ['cluster-render'] }, { mguHmi: ['ID9'] }, { mguHmi: [] }, { uninstallable: 'yes' }]
+    [{ requires: { 'fullmap-render': '0.1' } }, { requires: ['fullmap-render'] }, { mguHmi: ['ID9'] }, { mguHmi: [] }, { uninstallable: 'yes' }]
         .forEach((bad) => {
             const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mgu-rel-test-'));
             fs.mkdirSync(path.join(root, 'apps'));
@@ -174,38 +174,39 @@ test('the build tree holds a submodule at its recorded commit; one its checkout 
     assert.throws(() => exportHead(main), /git archive 1{40} in third_party\/lib failed/);
 });
 
-test('the Waze chain: app -> waze-on-cluster -> cluster-render and a hook-running deploy tool', () => {
+test('the FULLMAP chain: its independent app -> map engine -> renderer and a hook-running deploy tool', () => {
     const all = components();
     const byId = (id) => all.find((c) => c.id === id);
-    const app = byId('robertn_waze_cluster');
-    const tool = byId('waze-on-cluster');
-    const renderer = byId('cluster-render');
+    const app = byId('atlanteg_fullmap');
+    const tool = byId('fullmap-map');
+    const renderer = byId('fullmap-render');
     assert.ok(app && tool && renderer, 'all three are releasable');
     assert.deepStrictEqual(app.mguHmi, ['ID7']);
-    assert.deepStrictEqual(Object.keys(app.requires), ['waze-on-cluster']);
-    assert.ok(catalog.compareVersions(tool.version, app.requires['waze-on-cluster']) >= 0,
+    assert.deepStrictEqual(Object.keys(app.requires), ['fullmap-map']);
+    assert.ok(catalog.compareVersions(tool.version, app.requires['fullmap-map']) >= 0,
         'the tool meets the app\'s requirement');
-    assert.deepStrictEqual(Object.keys(tool.requires), ['mgu-deploy', 'cluster-render'], 'the deploy tool installs first');
+    assert.deepStrictEqual(Object.keys(tool.requires), ['mgu-deploy', 'fullmap-render'], 'the deploy tool installs first');
     assert.strictEqual(tool.requires['mgu-deploy'], '0.7.17', 'hooks, recmgr and crashNames names on the lists, and the deactivate before a rollback or downgrade');
-    const needs = tool.requires['cluster-render'];
+    const needs = tool.requires['fullmap-render'];
     assert.ok(needs === 'next' || (catalog.SEMVER.test(needs) && catalog.compareVersions(renderer.version, needs) >= 0),
         'the renderer released beside it meets the tool\'s minimum, or is the one released with it');
     assert.deepStrictEqual(renderer.requires, { 'mgu-deploy': '0.4.0' });
     assert.deepStrictEqual(tool.mguHmi, ['ID7']);
-    const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'waze-on-cluster', 'component.json'), 'utf8'));
-    assert.deepStrictEqual(c.activate, ['node', 'patchd.js', 'activate']);
+    const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'fullmap-map', 'component.json'), 'utf8'));
+    assert.deepStrictEqual(c.activate, ['node', 'namespace_guard.js', 'activate-map']);
     assert.deepStrictEqual(c.deactivate, ['node', 'patchd.js', 'deactivate']);
     assert.ok(c.files.some((f) => f.path === 'patchd.js'), 'the hook ships');
+    assert.ok(c.files.some((f) => f.path === 'namespace_guard.js'), 'the independent namespace guard ships');
     // recmgr: a CarPlay crash and the boot step's timeout do not reboot the unit;
     // neither is started or restarted by the deploy tool
-    assert.ok(c.recmgr.includes('carplay') && c.recmgr.includes('waze-on-cluster-boot'));
-    assert.ok(!c.restart.some((u) => /^(carplay|waze-on-cluster-boot)\.service$/.test(u)));
+    assert.ok(c.recmgr.includes('carplay') && c.recmgr.includes('fullmap-map-boot'));
+    assert.ok(!c.restart.some((u) => /^(carplay|fullmap-map-boot)\.service$/.test(u)));
     // the shutdown record's drop-in and carplay's, removed with the tool;
     // patchd restarts carplay only once systemd loaded the latter where the
     // deploy tool writes it
     assert.deepStrictEqual(c.dropins.map((d) => [d.unit, d.name]),
-        [['var-opt-ro.service', '50-waze-on-cluster.conf'], ['carplay.service', '50-waze-on-cluster.conf']]);
-    const woc = path.join(__dirname, '..', '..', 'native', 'waze-on-cluster');
+        [['var-opt-ro.service', '50-fullmap-map.conf'], ['carplay.service', '50-fullmap-map.conf']]);
+    const woc = path.join(__dirname, '..', '..', 'native', 'fullmap-map');
     c.dropins.forEach((d) => assert.ok(fs.existsSync(path.join(woc, d.from)), d.from));
     assert.ok(/^SuccessExitStatus=SIGKILL$/m.test(fs.readFileSync(path.join(woc, c.dropins[1].from), 'utf8')));
     assert.ok(fs.readFileSync(path.join(woc, 'patch', 'patchd.js'), 'utf8')
@@ -397,14 +398,14 @@ test('versions: a CHANGELOG without what changed stops the release; "next" names
 });
 
 test('icons: the app\'s entry names <id>.png with the sha256 of the PNG its entry point shows; a tool\'s none', () => {
-    const app = components().find((c) => c.id === 'robertn_waze_cluster');
-    const png = path.join(__dirname, '..', '..', 'apps', 'robertn_waze_cluster', 'package', 'rhmiData', 'variantGroups', 'Common',
-        'images', 'robertn_waze_cluster_icon.png');
+    const app = components().find((c) => c.id === 'atlanteg_fullmap');
+    const png = path.join(__dirname, '..', '..', 'apps', 'atlanteg_fullmap', 'package', 'rhmiData', 'variantGroups', 'Common',
+        'images', 'atlanteg_fullmap_icon.png');
     const sha = require('crypto').createHash('sha256').update(fs.readFileSync(png)).digest('hex');
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'mgu-rel-icon-'));
     fs.writeFileSync(path.join(out, 'a.tgz'), 'x');
     const entry = catalogEntry(app, path.join(out, 'a.tgz'));
-    assert.strictEqual(entry.icon, 'robertn_waze_cluster.png');
+    assert.strictEqual(entry.icon, 'atlanteg_fullmap.png');
     assert.strictEqual(entry.iconSha256, sha);
     components().filter((c) => c.kind === 'tool').forEach((c) => assert.strictEqual(catalogEntry(c, path.join(out, 'a.tgz')).icon, undefined));
 });

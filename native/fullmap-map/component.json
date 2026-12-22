@@ -1,0 +1,498 @@
+{
+  "id": "fullmap-map",
+  "kind": "tool",
+  "version": "3.0.0",
+  "license": "GPL-3.0-or-later",
+  "title": "FULLMAP",
+  "description": "FULLMAP fullscreen cluster maps, based on AuraMap. Russian and English cards.",
+  "requires": {
+    "mgu-deploy": "0.7.17",
+    "cluster-render": "0.11.0"
+  },
+  "uninstallable": true,
+  "mguHmi": [
+    "ID7"
+  ],
+  "activate": [
+    "node",
+    "namespace_guard.js",
+    "activate-map"
+  ],
+  "deactivate": [
+    "node",
+    "patchd.js",
+    "deactivate"
+  ],
+  "build": [
+    "make",
+    "target"
+  ],
+  "files": [
+    {
+      "path": "fullmap-map",
+      "from": "build/target/fullmap-map",
+      "mode": "0755"
+    },
+    {
+      "path": "fullmap-map.conf",
+      "from": "fullmap-map.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "carplay_patch.js",
+      "from": "patch/carplay_patch.js",
+      "mode": "0644"
+    },
+    {
+      "path": "carplay_locate.js",
+      "from": "patch/carplay_locate.js",
+      "mode": "0644"
+    },
+    {
+      "path": "aapd_patch.js",
+      "from": "patch/aapd_patch.js",
+      "mode": "0644"
+    },
+    {
+      "path": "aapd_locate.js",
+      "from": "patch/aapd_locate.js",
+      "mode": "0644"
+    },
+    {
+      "path": "x86_flow.js",
+      "from": "patch/x86_flow.js",
+      "mode": "0644"
+    },
+    {
+      "path": "aapd_conf.js",
+      "from": "patch/aapd_conf.js",
+      "mode": "0644"
+    },
+    {
+      "path": "arm_keyframe.js",
+      "from": "patch/arm_keyframe.js",
+      "mode": "0644"
+    },
+    {
+      "path": "inmem.js",
+      "from": "patch/inmem.js",
+      "mode": "0644"
+    },
+    {
+      "path": "libwocpatch.so",
+      "from": "build/target/libwocpatch.so",
+      "mode": "0644"
+    },
+    {
+      "path": "patchd.js",
+      "from": "patch/patchd.js",
+      "mode": "0644"
+    },
+    {
+      "path": "recovery.js",
+      "from": "patch/recovery.js",
+      "mode": "0644"
+    },
+    {
+      "path": "patch_record.js",
+      "from": "patch/patch_record.js",
+      "mode": "0644"
+    },
+    {
+      "path": "file_mode.js",
+      "from": "patch/file_mode.js",
+      "mode": "0644"
+    },
+    {
+      "path": "remount_lock.js",
+      "from": "patch/remount_lock.js",
+      "mode": "0644"
+    },
+    {
+      "path": "recmgr_list.js",
+      "from": "patch/recmgr_list.js",
+      "mode": "0644"
+    },
+    {
+      "path": "head_unit.js",
+      "from": "patch/head_unit.js",
+      "mode": "0644"
+    },
+    {
+      "path": "boot_id.js",
+      "from": "patch/boot_id.js",
+      "mode": "0644"
+    },
+    {
+      "path": "shutdown_mark.sh",
+      "from": "patch/shutdown_mark.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "woc-patch.sh",
+      "from": "patch/woc-patch.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "fullview-profile.sh",
+      "from": "patch/fullview-profile.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "car_evidence.sh",
+      "from": "patch/car_evidence.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "vehicles/ID7.conf",
+      "from": "vehicles/ID7.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/G05.conf",
+      "from": "vehicles/G05.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/masks/G08-mask-1504x520.r8",
+      "from": "vehicles/masks/G08-mask-1504x520.r8",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/G20.conf",
+      "from": "vehicles/G20.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/G28.conf",
+      "from": "vehicles/G28.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/G30.conf",
+      "from": "vehicles/G30.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/G38.conf",
+      "from": "vehicles/G38.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/G60.conf",
+      "from": "vehicles/G60.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/i20.conf",
+      "from": "vehicles/i20.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/U11.conf",
+      "from": "vehicles/U11.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/template.conf",
+      "from": "vehicles/template.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "dlt_capture.js",
+      "from": "patch/dlt_capture.js",
+      "mode": "0644"
+    },
+    {
+      "path": "journal_keep.js",
+      "from": "patch/journal_keep.js",
+      "mode": "0644"
+    },
+    {
+      "path": "logs.js",
+      "from": "patch/logs.js",
+      "mode": "0644"
+    },
+    {
+      "path": "logs_fw.js",
+      "from": "patch/logs_fw.js",
+      "mode": "0644"
+    },
+    {
+      "path": "wifi_band.js",
+      "from": "patch/wifi_band.js",
+      "mode": "0644"
+    },
+    {
+      "path": "group_dir.js",
+      "from": "patch/group_dir.js",
+      "mode": "0644"
+    },
+    {
+      "path": "cinemo_view_locate.js",
+      "from": "patch/cinemo_view_locate.js",
+      "mode": "0644"
+    },
+    {
+      "path": "cinemo_layouts_locate.js",
+      "from": "patch/cinemo_layouts_locate.js",
+      "mode": "0644"
+    },
+    {
+      "path": "coding.js",
+      "from": "patch/coding.js",
+      "mode": "0644"
+    },
+    {
+      "path": "patch_report.js",
+      "from": "patch/patch_report.js",
+      "mode": "0644"
+    },
+    {
+      "path": "safe_area.js",
+      "from": "patch/safe_area.js",
+      "mode": "0644"
+    },
+    {
+      "path": "layouts.js",
+      "from": "patch/layouts.js",
+      "mode": "0644"
+    },
+    {
+      "path": "layout_claims.js",
+      "from": "patch/layout_claims.js",
+      "mode": "0644"
+    },
+    {
+      "path": "cluster_map_layouts.js",
+      "from": "js/cluster_map_layouts.js",
+      "mode": "0644"
+    },
+    {
+      "path": "collect-logs.sh",
+      "from": "tools/collect-logs.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "LICENSE",
+      "from": "LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "logs_extra.js",
+      "from": "patch/logs_extra.js",
+      "mode": "0644"
+    },
+    {
+      "path": "woc_speed_source.js",
+      "from": "tools/woc_speed_source.js",
+      "mode": "0644"
+    },
+    {
+      "path": "guidance_feed.js",
+      "from": "patch/guidance_feed.js",
+      "mode": "0644"
+    },
+    {
+      "path": "limit_source.js",
+      "from": "patch/limit_source.js",
+      "mode": "0644"
+    },
+    {
+      "path": "pmg_schema.js",
+      "from": "patch/pmg_schema.js",
+      "mode": "0644"
+    },
+    {
+      "path": "bc_feed.js",
+      "from": "patch/bc_feed.js",
+      "mode": "0644"
+    },
+    {
+      "path": "NotoSans-OFL.txt",
+      "from": "NotoSans-OFL.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "fullmap-build.json",
+      "from": "build/target/fullmap-build.json",
+      "mode": "0644"
+    },
+    {
+      "path": "namespace_guard.js",
+      "from": "namespace_guard.js",
+      "mode": "0644"
+    },
+    {
+      "path": "RussoOne-OFL.txt",
+      "from": "RussoOne-OFL.txt",
+      "mode": "0644"
+    }
+  ],
+  "units": [
+    {
+      "name": "fullmap-map.socket",
+      "from": "systemd/fullmap-map.socket"
+    },
+    {
+      "name": "fullmap-map.service",
+      "from": "systemd/fullmap-map.service"
+    },
+    {
+      "name": "fullmap-map-patchd.service",
+      "from": "systemd/fullmap-map-patchd.service"
+    },
+    {
+      "name": "fullmap-map-boot.service",
+      "from": "systemd/fullmap-map-boot.service",
+      "runsInSafeMode": true
+    },
+    {
+      "name": "fullmap-map-aa-boot.service",
+      "from": "systemd/fullmap-map-aa-boot.service",
+      "runsInSafeMode": true
+    },
+    {
+      "name": "fullmap-map-recovery.service",
+      "from": "systemd/fullmap-map-recovery.service",
+      "runsInSafeMode": true
+    },
+    {
+      "name": "fullmap-map-capture.service",
+      "from": "systemd/fullmap-map-capture.service"
+    },
+    {
+      "name": "fullmap-map-journal.service",
+      "from": "systemd/fullmap-map-journal.service"
+    },
+    {
+      "name": "fullmap-map-journal.timer",
+      "from": "systemd/fullmap-map-journal.timer"
+    },
+    {
+      "name": "fullmap-map-logs.socket",
+      "from": "systemd/fullmap-map-logs.socket"
+    },
+    {
+      "name": "fullmap-map-logs.service",
+      "from": "systemd/fullmap-map-logs.service"
+    },
+    {
+      "name": "fullmap-map-logs-fw.service",
+      "from": "systemd/fullmap-map-logs-fw.service"
+    },
+    {
+      "name": "fullmap-map-speed.service",
+      "from": "systemd/fullmap-map-speed.service"
+    },
+    {
+      "name": "fullmap-map-guidance-feed.service",
+      "from": "systemd/fullmap-map-guidance-feed.service"
+    },
+    {
+      "name": "fullmap-map-limit.service",
+      "from": "systemd/fullmap-map-limit.service"
+    },
+    {
+      "name": "fullmap-map-bc-feed.service",
+      "from": "systemd/fullmap-map-bc-feed.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "fullmap-map.socket",
+      "target": "sockets.target"
+    },
+    {
+      "unit": "fullmap-map.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-patchd.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-boot.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-aa-boot.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-recovery.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-capture.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-journal.timer",
+      "target": "timers.target"
+    },
+    {
+      "unit": "fullmap-map-logs.socket",
+      "target": "sockets.target"
+    },
+    {
+      "unit": "fullmap-map-speed.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-guidance-feed.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-limit.service",
+      "target": "multi-user.target"
+    },
+    {
+      "unit": "fullmap-map-bc-feed.service",
+      "target": "multi-user.target"
+    }
+  ],
+  "dropins": [
+    {
+      "unit": "var-opt-ro.service",
+      "name": "50-fullmap-map.conf",
+      "from": "systemd/var-opt-ro.service.d/50-fullmap-map.conf"
+    },
+    {
+      "unit": "carplay.service",
+      "name": "50-fullmap-map.conf",
+      "from": "systemd/carplay.service.d/50-fullmap-map.conf"
+    }
+  ],
+  "recmgr": [
+    "carplay",
+    "aapd",
+    "fullmap-map",
+    "fullmap-map-patchd",
+    "fullmap-map-boot",
+    "fullmap-map-aa-boot",
+    "fullmap-map-recovery",
+    "fullmap-map-capture",
+    "fullmap-map-journal",
+    "fullmap-map-logs",
+    "fullmap-map-logs-fw",
+    "fullmap-map-speed",
+    "fullmap-map-guidance-feed",
+    "fullmap-map-limit",
+    "fullmap-map-bc-feed"
+  ],
+  "crashNames": [
+    "aapd"
+  ],
+  "restart": [
+    "fullmap-map.service",
+    "fullmap-map-patchd.service",
+    "fullmap-map-recovery.service",
+    "fullmap-map-capture.service",
+    "fullmap-map-journal.service",
+    "fullmap-map-speed.service",
+    "fullmap-map-guidance-feed.service",
+    "fullmap-map-limit.service",
+    "fullmap-map-bc-feed.service"
+  ]
+}

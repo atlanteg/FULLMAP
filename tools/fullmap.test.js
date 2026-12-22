@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const app = path.join(__dirname,'../apps/robertn_waze_cluster');
+const app = path.join(__dirname,'../apps/atlanteg_fullmap');
 const ui = JSON.parse(fs.readFileSync(path.join(app,'package/rhmiData/uiDescriptions/ID7/uiDescription.json')));
 const xml = fs.readFileSync(path.join(app,'package/rhmiData/uiDescriptions/ID7/application.xml'),'utf8');
 const picker = Object.entries(ui.containers['1'].components).find(([,v])=>v.name==='wocFullmapLanguage');
@@ -24,7 +24,7 @@ control.setFullmapHmiLanguage('en');assert.deepStrictEqual(sent.pop(),{cmd:'full
 const i18n=require(path.join(app,'src/i18n.js'));i18n.setHmiLanguage('RUSSISCH');
 assert.strictEqual(i18n.t('FULLMAP cards language'),'Язык карточек FULLMAP');
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(app,'package/rhmiData/variantGroups/Common/texts/ru_RU.json'))).SID_WOC_TITLE,'FULLMAP');
-const bc=fs.readFileSync(path.join(__dirname,'../native/waze-on-cluster/src/bc_overlay.cpp'),'utf8');
+const bc=fs.readFileSync(path.join(__dirname,'../native/fullmap-map/src/bc_overlay.cpp'),'utf8');
 assert(!bc.includes('keys[i]'));assert(!/"(?:ПЛ|ЛП|ПП|ЗЛ|ЗП|FL|FR|RL|RR)"/.test(bc));
 assert(bc.includes('%d °C'));assert(bc.includes('fullmap_text("%d.%d бар", "%d.%d bar")'));
 console.log('FULLMAP HMI picker, reconnect language, translations and TPMS captions: PASS');

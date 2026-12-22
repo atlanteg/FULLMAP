@@ -1,13 +1,13 @@
 {
-  "cluster-render": {
+  "fullmap-render": {
     "title": "FULLMAP cluster renderer",
     "description": "Piirtää kaikkien sovellusten tasot mittaristoon ja HUD-näyttöön ja jakaa näyttöpaikat ja yhteisen latausbudjetin"
   },
-  "waze-on-cluster": {
+  "fullmap-map": {
     "title": "FULLMAP",
     "description": "Ajaa Waze mittaristossa -kartan taustalla. Asentuu Waze mittaristossa -sovelluksen mukana, ja sitä ohjataan sovelluksesta."
   },
-  "robertn_waze_cluster": {
+  "atlanteg_fullmap": {
     "title": "FULLMAP",
     "description": "Näyttää CarPlayn tai Android Auton kartan mittaristossa ja halutessasi HUD-näytössä. Tuetuissa autoissa se kytkeytyy päälle itsestään asennuksen ja pääyksikön uudelleenkäynnistyksen jälkeen."
   }

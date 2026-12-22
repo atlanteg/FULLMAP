@@ -155,7 +155,7 @@ def verify(payload):
         "%dx%d；车机会把 quad 缩成 %dx%d" % (w, h, w & ~3, h & ~3))
     add("safe_rect == map_rect", quad == safe,
         "safe=%s map=%s（不等会被安全区居中覆盖）" % (safe, quad))
-    conf = os.path.join(ROOT, "native", "waze-on-cluster", "vehicles", "G08.conf")
+    conf = os.path.join(ROOT, "native", "fullmap-map", "vehicles", "G08.conf")
     with io.open(conf, encoding="utf-8") as f:
         cfg = f.read()
     cm = re.search(r"^\s*safe_rect\s*=\s*([\d,]+)", cfg, re.M)
@@ -236,7 +236,7 @@ def verify(payload):
         return io.open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
 
     fit = str(payload.get("fit", "stretch"))
-    conf = os.path.join(ROOT, "native", "waze-on-cluster", "vehicles", "G08.conf")
+    conf = os.path.join(ROOT, "native", "fullmap-map", "vehicles", "G08.conf")
     m = re.search(r"^\s*fit\s*=\s*(\w+)", rd(conf), re.M)
     conf_fit = m.group(1) if m else ""
     add("内容适配 == cover", fit == "cover" and conf_fit == "cover",
@@ -249,9 +249,9 @@ def verify(payload):
     add("cover 等比（横纵放大一致）", abs(zoom_x - zoom_y) < 1e-9,
         "u_crop=(%.6f,%.6f,%.6f,%.6f)  ×%.4f / ×%.4f，上下各裁 %.1f 源行"
         % (sx, sy, bx, by, zoom_x, zoom_y, fh * (1 - sy) / 2))
-    kit = os.path.join(ROOT, "native", "cluster-render", "kit")
-    src = os.path.join(ROOT, "native", "cluster-render", "src")
-    wsrc = os.path.join(ROOT, "native", "waze-on-cluster", "src")
+    kit = os.path.join(ROOT, "native", "fullmap-render", "kit")
+    src = os.path.join(ROOT, "native", "fullmap-render", "src")
+    wsrc = os.path.join(ROOT, "native", "fullmap-map", "src")
     src_ok = (all("u_crop" in rd(os.path.join(kit, f))
                   for f in ("yuv_atlas.cpp", "block_pack.cpp")) and
               "void VideoLayer::set_crop" in rd(os.path.join(src, "video_layer.cpp")) and
@@ -272,7 +272,7 @@ def verify(payload):
     need_local = {k: v for k, v in need_state.items() if k != "fullview_mode"}
     need_local.update({"map_rect": "", "fullview_keep_aspect": "0"})
     got_state = {k: v for p, k, v in calls if p.endswith("map.state.conf")}
-    got_local = {k: v for p, k, v in calls if p.endswith("waze-on-cluster.local.conf")}
+    got_local = {k: v for p, k, v in calls if p.endswith("fullmap-map.local.conf")}
     add("state/local 覆盖项齐全",
         all(got_state.get(k) == v for k, v in need_state.items()) and
         all(got_local.get(k) == v for k, v in need_local.items()),

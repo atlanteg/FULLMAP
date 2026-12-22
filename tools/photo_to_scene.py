@@ -10,7 +10,7 @@ the gear indicator -- so the panel rectangle can be dragged over the real
 thing instead of over a red dashed guess.
 
   python tools/photo_to_scene.py --photo "docs/fullview/G08-标准仪表照.jpg" \
-      --params native/waze-on-cluster/masks/G08.json \
+      --params native/fullmap-map/masks/G08.json \
       --out docs/fullview/G08-仪表底图.png --gamma 0.85
 """
 import argparse

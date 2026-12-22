@@ -22,10 +22,10 @@ permissions:
 
 jobs:
   # What the pull request changes, by path:
-  #   native/cluster-render/   both tools' jobs (waze-on-cluster compiles the
+  #   native/fullmap-render/   both tools' jobs (fullmap-map compiles the
   #                            renderer's client, kit and core, and builds in
   #                            its image)
-  #   native/waze-on-cluster/  its jobs
+  #   native/fullmap-map/  its jobs
   #   apps/<id>/               the app's tests
   #   native/<id>/test/        tests only: the tool's artifact leaves out test/
   #   native/<id>/*.md, README.md, CONTRIBUTING.md, AGENTS.md, CLAUDE.md,
@@ -44,8 +44,8 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      cluster-render: ${{ steps.paths.outputs.cluster-render }}
-      waze-on-cluster: ${{ steps.paths.outputs.waze-on-cluster }}
+      fullmap-render: ${{ steps.paths.outputs.fullmap-render }}
+      fullmap-map: ${{ steps.paths.outputs.fullmap-map }}
       app: ${{ steps.paths.outputs.app }}
       release: ${{ steps.paths.outputs.release }}
       components: ${{ steps.paths.outputs.components }}
@@ -70,10 +70,10 @@ jobs:
               fi
               case $f in
               README.md|CONTRIBUTING.md|AGENTS.md|CLAUDE.md|LICENSE|LICENSES/*) ;;
-              native/cluster-render/test/*) cr=true woc=true ;;
-              native/cluster-render/*) cr=true woc=true ids="$ids native/cluster-render native/waze-on-cluster" ;;
-              native/waze-on-cluster/test/*) woc=true ;;
-              native/waze-on-cluster/*) woc=true ids="$ids native/waze-on-cluster" ;;
+              native/fullmap-render/test/*) cr=true woc=true ;;
+              native/fullmap-render/*) cr=true woc=true ids="$ids native/fullmap-render native/fullmap-map" ;;
+              native/fullmap-map/test/*) woc=true ;;
+              native/fullmap-map/*) woc=true ids="$ids native/fullmap-map" ;;
               native/*/test/*) ;;
               native/*/*) f=${f#native/} ids="$ids native/${f%%/*}" ;;
               apps/*/*) f=${f#apps/} app=true ids="$ids apps/${f%%/*}" ;;
@@ -103,16 +103,16 @@ jobs:
           # shellcheck disable=SC2086 # one id per word
           ids=$(printf '%s\n' $ids | sort -u | paste -sd' ' -)
           {
-            echo "cluster-render=$cr"
-            echo "waze-on-cluster=$woc"
+            echo "fullmap-render=$cr"
+            echo "fullmap-map=$woc"
             echo "app=$app"
             echo "release=$([ -n "$ids" ] && echo true || echo false)"
             echo "components=$([ "$ids" = all ] || echo "$ids")"
           } | tee -a "$GITHUB_OUTPUT"
 
-  cluster-render:
+  fullmap-render:
     needs: changes
-    if: needs.changes.outputs.cluster-render == 'true'
+    if: needs.changes.outputs.fullmap-render == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,23 +121,23 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.12.0
-      - run: make -C native/cluster-render test
+      - run: make -C native/fullmap-render test
 
   # the unit's toolchain (gcc 7.5) in Docker, preinstalled on the runner
-  cluster-render-x86:
+  fullmap-render-x86:
     needs: changes
-    if: needs.changes.outputs.cluster-render == 'true'
+    if: needs.changes.outputs.fullmap-render == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/build-image
-      - run: make -C native/cluster-render test-x86
+      - run: make -C native/fullmap-render test-x86
 
-  waze-on-cluster:
+  fullmap-map:
     needs: changes
-    if: needs.changes.outputs.waze-on-cluster == 'true' || needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.fullmap-map == 'true' || needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,23 +146,23 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.12.0
-      - if: needs.changes.outputs.waze-on-cluster == 'true'
-        run: make -C native/waze-on-cluster test
-      - run: node apps/robertn_waze_cluster/tools/test_control.js
-      - run: node apps/robertn_waze_cluster/tools/test_page.js
-      - run: node apps/robertn_waze_cluster/tools/test_profiles.js
-      - run: node apps/robertn_waze_cluster/tools/test_i18n.js
+      - if: needs.changes.outputs.fullmap-map == 'true'
+        run: make -C native/fullmap-map test
+      - run: node apps/atlanteg_fullmap/tools/test_control.js
+      - run: node apps/atlanteg_fullmap/tools/test_page.js
+      - run: node apps/atlanteg_fullmap/tools/test_profiles.js
+      - run: node apps/atlanteg_fullmap/tools/test_i18n.js
 
-  waze-on-cluster-x86:
+  fullmap-map-x86:
     needs: changes
-    if: needs.changes.outputs.waze-on-cluster == 'true'
+    if: needs.changes.outputs.fullmap-map == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/build-image
-      - run: make -C native/waze-on-cluster test-x86
+      - run: make -C native/fullmap-map test-x86
 
   # release.js check across two runners: two clean builds of each changed
   # component, compared byte for byte by the release job
@@ -224,7 +224,7 @@ jobs:
   # The one result: fails when a job failed or was cancelled; a job left out
   # for what the pull request changes passes.
   ci:
-    needs: [changes, cluster-render, cluster-render-x86, waze-on-cluster, waze-on-cluster-x86, release-a, release-b,
+    needs: [changes, fullmap-render, fullmap-render-x86, fullmap-map, fullmap-map-x86, release-a, release-b,
             release]
     if: always()
     runs-on: ubuntu-24.04

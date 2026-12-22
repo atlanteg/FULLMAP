@@ -2,26 +2,27 @@
 
 Полноэкранные карты CarPlay / Android Auto на цифровой приборной панели BMW
 MGU iDrive 7. Форк [AuraMap / FullView](https://github.com/daiyixiao/auramap-idrive)
-с русскими и английскими карточками. Основа — AuraMap 2.1.1, commit
-`f20e6eee56568166008b3552d876b01c4c3c4c26`.
+на основе AuraMap 2.1.1, commit `f20e6eee56568166008b3552d876b01c4c3c4c26`.
 
-## Что изменено в 2.2.0
+## Что изменено в 3.0.0
 
-- Название приложения и карточек Store — **FULLMAP**.
-- Один двуязычный пакет. В приложении, в разделе «Общее» сразу под «Показывать
-  на», есть **«Язык карточек FULLMAP» → Авто (iDrive) / Русский / English**.
-- «Авто» получает язык при открытии приложения и при смене языка iDrive,
-  пока приложение подключено. Для других языков используется английский.
-  До первого получения языка действует сохранённый язык; первая установка — русский.
-- Выбор хранится в `/var/opt/waze-on-cluster/state/fullmap-language`, вне
-  каталога версии. Обновление пакета его не сбрасывает. Перезапуск MGU для
-  смены языка не нужен.
-- TPMS показывает `бар` по-русски и `bar` по-английски, температуру — с `°C`.
-  Подписи ПЛ/ПП/ЗЛ/ЗП и FL/FR/RL/RR убраны. Давление и температура остаются
-  рядом с соответствующими колёсами на схеме; предупреждения и подсветка колёс сохранены.
-- Добавлены кириллические глифы Noto Sans и знак градуса.
+- Собственные ID: приложение `atlanteg_fullmap`, движок `fullmap-map`. Чужие обновления
+  одноимённых старых карт больше не подменяют FULLMAP. Службы и пути состояния
+  карт и OAP UUID отделены. Рендерер — общий официальный `cluster-render`.
+- Новая цифровая скорость: прямые широкие белые цифры, белая единица измерения
+  и тонкая линия снизу. Размер цифр постоянный для 0–999; при отсутствии свежих
+  данных показывается `--`. Это собственный виджет, не штатный виджет BMW.
+- Один двуязычный комплект. В приложении: **Общее → Язык карточек FULLMAP →
+  Авто (iDrive) / Русский / English**, сразу под «Показывать на».
+- «Авто» следует языку iDrive при открытии приложения и смене языка, пока оно
+  подключено. Для остальных языков используется английский. До получения языка
+  действует сохранённый выбор; первая установка — русский.
+- Выбор сохраняется в `/var/opt/fullmap-map/state/fullmap-language`, вне версии.
+  Смена языка не требует перезапуска MGU.
+- TPMS: `бар` / `bar`, температура с `°C`, без лишних подписей ПЛ/ПП/ЗЛ/ЗП
+  и FL/FR/RL/RR. Предупреждения и подсветка колёс сохранены.
 
-Карты, названия улиц и язык голосовых подсказок задаются приложением телефона.
+Карты, названия улиц и голосовые подсказки задаются приложением телефона.
 FULLMAP не переводит картографические данные.
 
 ## Добавление в Store и обновления
@@ -29,81 +30,88 @@ FULLMAP не переводит картографические данные.
 В **Store → Настройки → Добавить источник** укажите:
 
 ```
-https://github.com/atlanteg/fullmap
+https://github.com/atlanteg/FULLMAP
 ```
 
-Выберите **Releases**. Источник читает `catalog.json` из релиза `catalog`;
-артефакты каждой версии неизменяемы и проверяются по размеру и SHA-256.
-После публикации следующих версий источник даст их Store без пересборки
-Windows-программы. FULLMAP участвует в общей проверке источников Store и в
-**«Установленные → Обновить всё»** вместе с остальными приложениями и утилитами.
-Вход в GitHub для этого публичного источника не требуется.
+Выберите **Releases**. Публичный источник использует `catalog.json` из релиза
+`catalog`, вход в GitHub не требуется. Версионные архивы проверяются по размеру
+и SHA-256. Наш каталог содержит два пакета одной версии: приложение
+**FULLMAP (`atlanteg_fullmap`) → `fullmap-map`**. Внешняя зависимость —
+официальный **`cluster-render` 0.11.0 или новее** из источника
+[`robertnisipeanu/idrive-apps`](https://github.com/robertnisipeanu/idrive-apps)
+(**Releases**). Добавьте и этот источник: Store включает недостающие совместимые
+зависимости в план установки. FULLMAP не публикует собственный пакет под ID
+`cluster-render` и не заменяет этот общий backend.
 
-Ручная установка:
+Следующие версии 3.x появляются при обычной проверке источников Store.
+Установка — кнопкой **Обновить** либо **Установленные → Обновить всё**,
+вместе с приложениями других источников. Установки без нажатия кнопки нет;
+отдельная служба обновления FULLMAP не создаётся.
 
-1. В Store откройте **Настройки → Добавить источник** и введите ссылку выше.
-2. Выберите **Releases**, добавьте источник и дождитесь завершения его проверки.
-3. Найдите приложение **FULLMAP** и нажмите **Установить**. Цепочка зависимостей
-   указана в каталоге: FULLMAP → waze-on-cluster → cluster-render. Store включит
-   недостающие совместимые утилиты в план установки.
-4. Следующие версии появятся при обычной проверке Store. Устанавливайте их
-   отдельной кнопкой **Обновить** или общей **Обновить всё**.
+Для установки непосредственно из Store MGU нужен доступ к GitHub.
+Установка через ПК — отдельный путь. Добавление источника не меняет старую
+AuraMap, встроенную в прежнюю Windows Recovery; доработка EXE выполняется отдельно.
 
-Для этого пути Store на MGU нужен доступ к GitHub. Скрытой отдельной службы
-установки патчей нет: проверка, очередь и зависимости обслуживаются Store.
-Установка из Windows Recovery через интернет компьютера — отдельный путь;
-его прежняя встроенная AuraMap2.1.1 сама не становится FULLMAP от добавления
-этого источника.
+## Переход с обычных карт, AuraMap и FULLMAP 2.2.0
 
-Комплект содержит приложение `robertn_waze_cluster`, `waze-on-cluster` и
-`cluster-render` одной версии. Технические ID и сокеты сохранены для совместимости
-с AuraMap. **Это альтернативный комплект, а не ещё один независимый рендерер.**
+Версия 2.2.0 использовала старые ID `robertn_waze_cluster`, `waze-on-cluster`,
+`cluster-render`. Переход на 3.0.0 — однократная миграция, а не обычное
+обновление этих пакетов. Сохраните настройки и резервные копии, проверьте
+зависимости старых компонентов и корректно удалите прежнее приложение карт.
+Официальный `cluster-render` сохраняется: он также используется TurnView
+и другими приложениями. Если ранее установлен форк рендерера AuraMap/FULLMAP2.2,
+переход на официальный backend требует проверки зависимостей; принудительное
+удаление общего инструмента недопустимо.
 
-Если установлены обычные «Карты на приборке», AuraMap или наш прежний перевод,
-не устанавливайте второй комплект поверх вслепую. Сначала сохраните настройки
-и используйте корректное удаление прежнего варианта с контролем CarPlay.
-В Recovery для старого комплекта есть отдельные кнопки удаления.
-Не удаляйте общий `cluster-render`, если он требуется другим приложениям.
-После удаления старого пакета добавьте этот источник и установите FULLMAP
-со всеми зависимостями. Не добавляйте одновременно конфликтующие источники
-`daiyixiao/auramap-idrive` и `robertnisipeanu/idrive-apps` ради обновления этих же ID.
-Они могут предлагать другие реализации под теми же именами.
+Аппаратный канал приборки общий: **работает один официальный физический
+рендерер**, клиенты используют `/dev/shm/cluster-render/render.sock`. FULLMAP
+не запускает второй backend и не придумывает новые RAMSES/сценовые ID. Старые
+карты/AuraMap нужно удалить корректно: guard не допускает параллельного старого
+движка карт. Обычный Store не выполняет всю межпакетную миграцию автоматически.
+После корректной миграции дальнейшие обновления 3.x идут стандартно из этой репы.
 
-Совместимость зависит от прошивки CarPlay/Android Auto. Статус «эта версия
-CarPlay не поддерживается» требует проверки конкретной прошивки, а не
-принудительного применения патча. FULLMAP предназначен для iDrive 7; наличие
-ID8-бинарника общего рендерера не означает поддержку FULLMAP на iDrive 8/8.5.
+Когда TurnView запрашивает вывод на приборку, FULLMAP освобождает экран.
+После закрытия TurnView возвращается выбранный режим карты. Вывод на HUD
+управляется отдельно. FULLMAP использует API слоёв и текстур общего рендерера
+и передаёт ему собственный шейдер для фигурной маски.
+
+Совместимость зависит от прошивки CarPlay/Android Auto. «Эта версия CarPlay
+не поддерживается» требует проверки конкретной прошивки. Наличие ID8-бинарника
+рендерера не означает поддержку приложения FULLMAP на iDrive 8/8.5.
 
 ## English
 
-FULLMAP is an AuraMap 2.1.1 fork for BMW MGU iDrive 7. It provides fullscreen
-cluster maps and a single bilingual RU/EN native renderer. In the app's General
-section choose **FULLMAP cards language → Auto (iDrive) / Русский / English**.
-The choice survives package updates. TPMS units are localized, temperatures
-include the degree sign and redundant wheel abbreviations have been removed.
+FULLMAP 3.0.0 provides fullscreen cluster maps for BMW MGU iDrive 7, bilingual
+RU/EN cards and upright fixed-size speed digits. Choose **General → FULLMAP
+cards language → Auto (iDrive) / Русский / English**. Map labels and navigation
+language remain controlled by the phone app.
 
-Add `atlanteg/fullmap` in Store using the **Releases** channel. Its `catalog`
-release is the update feed. Updates use the existing Store workflow and HTTPS
-plus size/SHA-256 verification. Do not install competing AuraMap/stock map
-implementations side by side: this fork deliberately keeps their technical IDs.
-No unattended patch-installation service is included.
+Add `https://github.com/atlanteg/FULLMAP` using Store's **Releases** channel.
+The public `catalog` release supplies standard checks and **Update all**;
+packages use HTTPS and size/SHA-256 verification. No unattended installer is
+included. The two independent package IDs are `atlanteg_fullmap` and `fullmap-map`.
+The external dependency is the official `cluster-render` ≥0.11.0 from
+`robertnisipeanu/idrive-apps` (Releases); add that source too. Migrating from stock maps, AuraMap or FULLMAP 2.2.0 requires
+removal of the old map installation with dependency checks. Never blindly remove
+shared `cluster-render` if another app needs it. Map package IDs are independent; a single official physical renderer is shared.
+Do not run fullscreen maps and TurnView in the same cluster region simultaneously.
 
 ## Исходники, сборка и проверка
 
 [BUILD_FULLMAP.md](BUILD_FULLMAP.md) · [TESTING_FULLMAP.md](TESTING_FULLMAP.md)
 · [UPSTREAM.md](UPSTREAM.md) · [Исходное руководство](README_UPSTREAM.md).
 
-FULLMAP 2.2.0 прошёл локальные тесты и ABI-проверки. На физической MGU эта
-новая версия пока не проверена. Известные ограничения унаследованных тестов
-перечислены отдельно в TESTING_FULLMAP.md.
+Локальные проверки и ограничения описаны в TESTING_FULLMAP.md. Они не заменяют
+проверку изображения, звука и поведения конкретной машины после установки.
 
 ## Авторы и лицензия
 
 Исходные приложения и рендерер — Robert Nisipeanu и другие авторы исходного
 проекта. FullView/AuraMap — daiyixiao и FullView contributors. Доработки
 FULLMAP RU/EN — atlanteg и contributors. Уведомления исходных авторов сохранены.
-Код распространяется под **GPL-3.0-or-later**, см. [LICENSE](LICENSE).
-Noto Sans — **SIL OFL 1.1**, см. [NotoSans-OFL.txt](native/waze-on-cluster/NotoSans-OFL.txt).
+Код — **GPL-3.0-or-later**, см. [LICENSE](LICENSE).
+Noto Sans — [SIL OFL 1.1](native/fullmap-map/NotoSans-OFL.txt);
+Russo One — [SIL OFL 1.1](native/fullmap-map/RussoOne-OFL.txt).
 Это общественный форк, не продукт BMW и не официальный релиз авторов AuraMap.
 
 ![FULLMAP RU/EN TPMS preview](FULLMAP-RU-EN-TPMS.png)

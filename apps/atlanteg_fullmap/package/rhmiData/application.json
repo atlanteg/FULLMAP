@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.3.0",
+  "application": {
+    "uuid": "f1bbeab5-2879-5c18-8c23-5b3fb8cb7c83",
+    "type": "OnlineApp",
+    "name": "atlanteg_fullmap",
+    "vendor": "atlanteg / FULLMAP contributors",
+    "version": "3.0.0",
+    "defaultLanguage": "en_GB",
+    "uiDescriptions": [
+      {
+        "applicationFilePath": "./uiDescriptions/ID7/application.xml",
+        "uiDescriptionFilePath": "./uiDescriptions/ID7/uiDescription.json",
+        "hmi": [
+          "ID7"
+        ]
+      }
+    ],
+    "stringBundleUuid": "1b0d7b52-3484-5f39-ad0f-7147ee27271a",
+    "resourceBundleUuid": "a1cea25b-9f9f-5972-b11f-6af0acdb5314",
+    "variantGroups": [
+      {
+        "stringsPath": "./variantGroups/Common/texts",
+        "resourcesPath": "./variantGroups/Common/images",
+        "hmi": [
+          "ID7"
+        ],
+        "brands": [
+          "BMW"
+        ]
+      }
+    ],
+    "entryPoints": [
+      {
+        "name": "atlanteg_fullmap",
+        "uuid": "8497e8b7-8145-534b-a0ec-fa9c88fc01a4",
+        "textId": "SID_WOC_TITLE",
+        "icon": "atlanteg_fullmap_icon.png",
+        "insertionStateId": 20974,
+        "insertionFocusId": 2,
+        "insertionMode": "INSERT_BELOW",
+        "insertionOrder": 0,
+        "insertionPriority": 0,
+        "previewType": "NONE",
+        "bookmarkable": true,
+        "private": null,
+        "appearance": "DEFAULT",
+        "isGroupHeader": false,
+        "insertionGroup": 0
+      }
+    ]
+  }
+}

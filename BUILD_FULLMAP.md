@@ -1,38 +1,67 @@
-# Build FULLMAP
+# Build FULLMAP 3.0.0
 
 Use Node.js and Python 3 on the build host and the existing upstream
-`native/cluster-render/docker/Dockerfile` (Ubuntu 18.04 amd64, gcc 7.5).
-Native files target x86-64 MGU. Never run the resulting target binaries against
-a vehicle just to test fonts.
+`native/fullmap-render/docker/Dockerfile` (Ubuntu 18.04 amd64, gcc 7.5).
+Native files target x86-64 MGU. Do not execute target binaries against a vehicle
+as a local font or package test.
 
-From the repository root, build both tool directories with their upstream
-`make target` targets. These create and use the pinned local Docker image:
+From the repository root:
 
 ```
-make -C native/cluster-render target
-make -C native/waze-on-cluster CR=../cluster-render target
+make -C native/fullmap-render target
+make -C native/fullmap-map CR=../fullmap-render target
 node tools/fullmap_pack.js release/out
+python3 tools/fullmap_validate.py release/out
 ```
 
 `fullmap_pack.js` takes the completed native builds, creates a build marker,
 uses the upstream artifact packer, builds the source-only OAP app and writes
-three artifacts plus `catalog.json` and `SHA256SUMS.txt`. The app is marked
-`build: unit` and uses the head unit's SDK. No BMW SDK is bundled.
+two artifacts, `catalog.json` and `SHA256SUMS.txt`. The app is `build: unit`
+and uses the head unit's SDK. No BMW SDK is bundled. It checks the private
+component IDs, coherent versions/dependencies and native x86-64 ELF inputs.
+The validator checks the archive bytes, tool file hashes/modes, exact tool
+payload, app identity/UUID separation, guards, font licenses and dependencies.
 
-The packer verifies all component versions match. Every file is hashed in the
-tool manifest; the catalog hashes the final archives. Run the packer twice
-without changes and compare the output checksums before publishing.
+Run packaging twice without source changes and compare the checksums before
+publishing. Change both FULLMAP component versions and the app-to-map minimum dependency
+together. Package IDs are `atlanteg_fullmap` and `fullmap-map`; they must not
+be replaced by legacy AuraMap IDs. `fullmap-map` requires the external official
+`cluster-render` ≥0.11.0 from `robertnisipeanu/idrive-apps` (Releases). Its version
+is independent and must not be rewritten to the FULLMAP version.
 
-For another release change all three component versions and their mutual
-minimum dependencies together. Publish the three `.tgz` artifacts in `vX.Y.Z`
-and publish the new `catalog.json` in the non-prerelease release named `catalog`.
-Upload the versioned packages before changing the catalog. Validate the uploaded
-asset digests and fetch the catalog anonymously before announcing it.
+Publish the two versioned `.tgz` assets in `vX.Y.Z`, then publish `catalog.json`
+in the non-prerelease release `catalog`. Upload versioned packages first,
+validate GitHub asset digests and anonymously fetch the update catalog before
+announcing it. Store performs normal update checks; the user installs with
+**Update** or **Update all**. There is no unattended FULLMAP updater.
 
-Card font pixels are checked by tools/fullmap_preview.cpp. The atlas includes
-U+0400..U+045F and U+00B0 from Noto Sans at 28 px in a 32x32 cell, baseline26,
-left1, threshold100; advances are the rounded glyph length plus2. The source
-font hash and license are recorded in UPSTREAM.md and NotoSans-OFL.txt.
+## Fonts and previews
 
-Upstream release workflow examples are retained in release/upstream-workflows;
-no GitHub Actions workflow is enabled in this initial public fork.
+`tools/fullmap_preview.cpp` checks localized card pixels. The Noto Sans atlas
+contains U+0400..U+045F and U+00B0 at 28 px in a 32×32 cell, baseline26, left1,
+threshold100; advances are rounded glyph length plus2.
+
+`tools/fullmap_speed_font.py` generates `src/fullmap_speed_font.h` from the
+pinned `tools/fonts/RussoOne-Regular.ttf`. Source hash and OFL notices are
+recorded in UPSTREAM.md. `native/fullmap-map/test/fullmap_speed_test.cpp` checks upright digit
+geometry and missing-data presentation without connecting to vehicle sockets.
+The speed comparison image is a native local raster preview, not a vehicle test.
+
+## Migration and packaging limits
+
+3.0.0 uses new OAP UUIDs and map package/service/state namespaces. It uses the
+official shared backend at `/dev/shm/cluster-render/render.sock` and does not
+create new hardware scene IDs or launch a second renderer. `namespace_guard.js`
+prevents activation over conflicting legacy map installations. Preserve the
+official `cluster-render` for TurnView and other clients. Migrating a forked
+renderer requires reverse-dependency checks; Store resolution alone does not
+migrate the whole installation. Do not force-remove a shared tool.
+
+`native/fullmap-render` remains inherited build/reference source and supplies
+the map client library. It is not part of the public3.0.0 catalog or release
+assets. The artifact packer only needs the map ELF and its patch library; the
+renderer source build is a build dependency, not an extra installed backend.
+
+Windows Recovery is a separate project and is not built or updated by these
+commands. Its earlier embedded AuraMap package is not changed by this release.
+Upstream workflow examples remain in `release/upstream-workflows`.

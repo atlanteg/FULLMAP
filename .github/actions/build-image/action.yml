@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Robert Nisipeanu
 name: Build image
 description: >
-  The head unit's toolchain image (native/cluster-render/docker), loaded from
+  The head unit's toolchain image (native/fullmap-render/docker), loaded from
   the Actions cache by its Dockerfile's checksum, or built and cached. Only
   test runs use it: the Release workflow builds its own.
 runs:
@@ -10,7 +10,7 @@ runs:
   steps:
     - id: key
       shell: bash
-      run: echo "key=build-image-$(cksum < native/cluster-render/docker/Dockerfile | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      run: echo "key=build-image-$(cksum < native/fullmap-render/docker/Dockerfile | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
     - id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -22,7 +22,7 @@ runs:
     # builds it when the cache had none (or one with another tag)
     - id: image
       shell: bash
-      run: echo "tag=$(make -s -C native/cluster-render image)" >> "$GITHUB_OUTPUT"
+      run: echo "tag=$(make -s -C native/fullmap-render image)" >> "$GITHUB_OUTPUT"
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:

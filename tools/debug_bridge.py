@@ -34,7 +34,7 @@ from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_SRC = os.path.normpath(os.path.join(
-    HERE, "..", "native", "waze-on-cluster", "vehicles", "G08.conf"))
+    HERE, "..", "native", "fullmap-map", "vehicles", "G08.conf"))
 DEFAULT_HTML = os.path.normpath(os.path.join(
     HERE, "..", "docs", "fullview", "G08-debug-console.html"))
 KEY_DEFAULT = r"D:\BMWAPPS\【非常重要】自己车的文件\LBV41DU08RSC05132\id_rsa"
@@ -314,7 +314,7 @@ def scp_pull(src_remote, dst_local, car):
 
 def last_car(car):
     """The car code the engine last reported, '' when the log has none."""
-    r = ssh_run(["journalctl -u waze-on-cluster -n 150 --no-pager 2>/dev/null "
+    r = ssh_run(["journalctl -u fullmap-map -n 150 --no-pager 2>/dev/null "
                  "| grep fullview_car | tail -1"], car, timeout=30)
     m = re.search(r'"fullview_car":"([^"]*)"', r.stdout)
     return m.group(1) if m else ""
@@ -326,7 +326,7 @@ def car_of(args):
 
 
 def read_kv(path):
-    """key -> value for a waze-on-cluster .conf, comments stripped."""
+    """key -> value for a fullmap-map .conf, comments stripped."""
     kv = {}
     with open(path, "r", encoding="utf-8", errors="replace", newline="") as f:
         for line in f:
@@ -359,7 +359,7 @@ def read_to_console(args):
         return {"ok": False, "msg": "读取车机 G08.conf 失败："
                 + (pull.stderr.strip() or "scp 失败")}
     kv = read_kv(local)
-    st = ssh_run(["cat /var/opt/waze-on-cluster/map.state.conf 2>/dev/null"],
+    st = ssh_run(["cat /var/opt/fullmap-map/map.state.conf 2>/dev/null"],
                  car, timeout=20)
     state = {}
     for line in st.stdout.splitlines():
@@ -371,7 +371,7 @@ def read_to_console(args):
     # overwrites it with the global key (main.cpp, cfg.num("fullview_keep_aspect"),
     # default 1). So a profile saying keep_aspect = 0 still drew at the phone's
     # ratio, 87 px narrower each side, and the console blamed the geometry.
-    lc = ssh_run(["cat /var/opt/waze-on-cluster/waze-on-cluster.local.conf 2>/dev/null"],
+    lc = ssh_run(["cat /var/opt/fullmap-map/fullmap-map.local.conf 2>/dev/null"],
                  car, timeout=20)
     local_conf = {}
     for line in lc.stdout.splitlines():
@@ -445,15 +445,15 @@ def neutral_overrides(car, p):
     from the global config, and map.state.conf is loaded into the same Config
     at serve() -- a stale offset there shifts the picture by exactly that
     many pixels even though G08.conf says offset 0. A global `map_rect`
-    (waze-on-cluster.conf) also overrides the profile's quad outright in
+    (fullmap-map.conf) also overrides the profile's quad outright in
     make_layer(); an empty value in local.conf clears it.
 
     Kept as a function so the WYSIWYG verifier can call it with a stub and
     prove the exact set of keys every push will write.
     """
     mode = str(p.get("mode") or "panel-safe")
-    state = "/var/opt/waze-on-cluster/map.state.conf"
-    lc_path = "/var/opt/waze-on-cluster/waze-on-cluster.local.conf"
+    state = "/var/opt/fullmap-map/map.state.conf"
+    lc_path = "/var/opt/fullmap-map/fullmap-map.local.conf"
     if mode != "off":
         set_remote_key(car, state, "fullview_mode", mode)
     scale = int(p.get("state_scale_pct", 100))
@@ -580,8 +580,8 @@ def push_to_car(p, args):
     mode = str(p.get("mode") or "panel-safe")
     neutral_overrides(car, p)
     # 7. restart so the profile is read again
-    rs = ssh_run(["systemctl", "restart", "waze-on-cluster.service",
-                  "cluster-render.service"], car, timeout=90)
+    rs = ssh_run(["systemctl", "restart", "fullmap-map.service",
+                  "fullmap-render.service"], car, timeout=90)
     if rs.returncode != 0:
         return {"ok": False, "msg": "重启服务失败：" + (rs.stderr.strip() or "unknown")}
     time.sleep(8)
@@ -713,7 +713,7 @@ def main():
     ap.add_argument("--user", default="root")
     ap.add_argument("--key", default=KEY_DEFAULT)
     ap.add_argument("--src", default=DEFAULT_SRC, help="source G08.conf")
-    ap.add_argument("--dst", default="/var/opt/waze-on-cluster/vehicles/G08.conf")
+    ap.add_argument("--dst", default="/var/opt/fullmap-map/vehicles/G08.conf")
     ap.add_argument("--safe-rect", default="200,64,1520,592",
                     help="safe_rect in use when the console does not send one")
     ap.add_argument("--port", type=int, default=8765)

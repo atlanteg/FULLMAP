@@ -1,0 +1,78 @@
+{
+  "id": "fullmap-render",
+  "kind": "tool",
+  "version": "3.0.0",
+  "title": "FULLMAP cluster renderer",
+  "description": "FULLMAP fullscreen cluster maps, based on AuraMap. Russian and English cards.",
+  "mguHmi": [
+    "ID7",
+    "ID8"
+  ],
+  "requires": {
+    "mgu-deploy": "0.4.0"
+  },
+  "uninstallable": true,
+  "build": [
+    "make",
+    "target"
+  ],
+  "files": [
+    {
+      "path": "fullmap-render",
+      "from": "build/target/fullmap-render",
+      "mode": "0755"
+    },
+    {
+      "path": "fullmap-render-idrive7",
+      "from": "build/target/fullmap-render-idrive7",
+      "mode": "0755"
+    },
+    {
+      "path": "fullmap-render-idrive8",
+      "from": "build/target/fullmap-render-idrive8",
+      "mode": "0755"
+    },
+    {
+      "path": "fullmap-render.conf",
+      "from": "fullmap-render.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "cluster_render_client.js",
+      "from": "js/cluster_render_client.js",
+      "mode": "0644"
+    },
+    {
+      "path": "namespace_guard.js",
+      "from": "namespace_guard.js",
+      "mode": "0644"
+    }
+  ],
+  "units": [
+    {
+      "name": "fullmap-render.socket",
+      "from": "systemd/fullmap-render.socket"
+    },
+    {
+      "name": "fullmap-render.service",
+      "from": "systemd/fullmap-render.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "fullmap-render.socket",
+      "target": "sockets.target"
+    }
+  ],
+  "recmgr": [
+    "fullmap-render"
+  ],
+  "restart": [
+    "fullmap-render.service"
+  ],
+  "activate": [
+    "node",
+    "namespace_guard.js",
+    "activate-renderer"
+  ]
+}

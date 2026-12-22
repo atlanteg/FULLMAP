@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Robert Nisipeanu
+[Unit]
+Description=fullmap-render: every app's layers on the instrument cluster and the HUD
+RequiresMountsFor=/var/opt
+Requires=fullmap-render.socket
+After=local-fs.target fullmap-render.socket
+# cluster-demo's standalone renderer holds the same RAMSES participant and
+# vsomeip identity (README.md "Identity and packaging"); only one of them
+# can run.
+Conflicts=cluster-demo.service cluster-render.service cluster-render.socket
+
+[Service]
+ExecStartPre=/usr/bin/node /var/opt/fullmap-render/current/namespace_guard.js runtime-renderer
+# uid 5000 is the only uid the unit's vsomeip security allows to request
+# Dcsm2 and offer the RAMSES distributedrendering services
+# (README.md "Identity and packaging"). On iDrive 8 it may offer RAMSES 27's
+# RamsesService and RemoteContentManager, as Hmi8 does (README.md
+# "iDrive 8"). fullmap-render starts the service of the unit's generation.
+User=hmi_5000
+Group=hmi_5000
+RuntimeDirectory=fullmap-render
+RuntimeDirectoryMode=0755
+# The log file's directory (log_file), on /var/opt so it outlives reboots,
+# made as root ("+"); a failure ("-") only leaves the service without the
+# file.
+ExecStartPre=-+/bin/sh -c 'mkdir -p /var/opt/fullmap-render/log && chown hmi_5000:hmi_5000 /var/opt/fullmap-render/log'
+ExecStart=/var/opt/fullmap-render/current/fullmap-render -c /var/opt/fullmap-render/current/fullmap-render.conf
+Restart=on-failure
+# At boot RAMSES or DCSM may not be up yet; 5 s keeps the retries clear of
+# systemd's start limit (5 starts in 10 s), which would also stop the socket.
+RestartSec=5

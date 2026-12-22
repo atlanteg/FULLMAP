@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "stock_video_client.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include "block_pack.h"
+namespace woc {
+StockVideoClient::StockVideoClient(const std::string &app, const std::string &socket)
+    : cr::Client(app, socket)
+{
+    cr::Client::on_error = [this](const std::string &op, uint32_t ref, const std::string &why) {
+        uint32_t mapped = ref;
+        bool owned = false;
+        for (auto &kv : videos_) if (kv.first == ref || kv.second.asset == ref || (kv.second.mask && kv.second.mask == ref)) {
+            mapped = kv.first; owned = true; kv.second.failed = true; visibility(kv.first, kv.second); break;
+        }
+        if (on_error) on_error(owned ? "layer" : op, mapped, owned ? "FULLMAP stock effect " + op + ": " + why : why);
+    };
+}
+bool StockVideoClient::needs_effect(const cr::LayerOptions &lo, const cr::VideoOptions &v)
+{
+    (void)lo;
+    return v.external_mask || v.fit || v.corner_rx || v.corner_ry || v.shape_arch ||
+        v.shape_trx || v.shape_try || v.shape_brx || v.shape_bry || v.shape_fade_top ||
+        v.shape_fade_bottom || v.shape_feather_top || v.shape_fade_black || v.alert_strength;
+}
+std::vector<float> StockVideoClient::crop(const cr::LayerOptions &lo, const cr::VideoOptions &v)
+{
+    std::vector<float> c{1, 1, 0, 0};
+    if (v.fit == 1 && v.w && v.h && lo.w && lo.h) {
+        const double fa = (double)v.w / v.h, qa = (double)lo.w / lo.h;
+        if (fa > qa) { c[0] = (float)(qa / fa); c[2] = (1 - c[0]) * 0.5f; }
+        else { c[1] = (float)(fa / qa); c[3] = (1 - c[1]) * 0.5f; }
+    }
+    // The byte atlas is block-padded; sample only the original picture.
+    const unsigned padded_h = (v.h + 3u) & ~3u;
+    if (padded_h) { c[1] *= (float)v.h / padded_h; c[3] *= (float)v.h / padded_h; }
+    return c;
+}
+uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOptions &vo)
+{
+    if (!needs_effect(lo, vo)) return cr::Client::video(lo, vo);
+    // Never truncate a non-block-aligned picture or lose its transparency.
+    if (!vo.w || vo.h < 2 || vo.w > 1920 || vo.h > 720 || vo.w % 4 || vo.h % 2 ||
+        !lo.w || !lo.h || lo.w > 1920 || lo.h > 720 || videos_.size() >= 16) return 0;
+    cr::AssetOptions ao;
+    ao.target = lo.target; ao.w = crk::block_texels_w(vo.w); ao.h = crk::block_texels_h((vo.h + 3u) & ~3u);
+    // Packed bytes require nearest sampling, never bilinear color filtering.
+    const uint32_t asset = cr::Client::asset(ao);
+    if (!asset) return 0;
+    cr::EffectOptions eo; eo.fs = crk::kBlockFragmentShader;
+    cr::LayerOptions hidden = lo; hidden.visible = false;
+    const uint32_t ref = cr::Client::effect(hidden, eo);
+    if (!ref) { cr::Client::drop(asset); return 0; }
+    Video &v = videos_[ref]; v.asset = asset; v.lo = lo; v.vo = vo;
+    cr::Client::bind(ref, "u_image", asset);
+    // RAMSES19 requires a valid texture even for an inactive sampler.
+    cr::Client::bind(ref, "u_mask", asset);
+    cr::Client::uniform(ref, "u_mask_on", {0});
+    uniforms(ref, v);
+    return ref;
+}
+void StockVideoClient::uniforms(uint32_t ref, Video &v)
+{
+    const auto &o = v.vo;
+    cr::Client::uniform(ref, "u_size", {(float)o.w, (float)((o.h + 3u) & ~3u)});
+    cr::Client::uniform(ref, "u_opacity", {v.lo.opacity});
+    cr::Client::uniform(ref, "u_corners", {v.lo.w / 2.0f, v.lo.h / 2.0f, (float)o.corner_rx, (float)o.corner_ry});
+    cr::Client::uniform(ref, "u_shape", {(float)o.shape_trx, (float)o.shape_try, (float)o.shape_brx, (float)o.shape_bry});
+    cr::Client::uniform(ref, "u_arch", {(float)o.shape_arch});
+    cr::Client::uniform(ref, "u_fade", {(float)o.shape_fade_top, (float)o.shape_fade_bottom,
+                                     (float)o.shape_feather_top, o.shape_fade_black ? 1.0f : 0.0f});
+    cr::Client::uniform(ref, "u_crop", crop(v.lo, o));
+    alert_uniform(ref, v);
+}
+void StockVideoClient::alert_uniform(uint32_t ref, Video &v)
+{
+    float s = 0;
+    if (v.vo.alert_strength && v.vo.alert_band && v.vo.alert_hz_x10) {
+        const double hz = v.vo.alert_hz_x10 / 10.0;
+        const int64_t period = (int64_t)std::lround(1000.0 / hz);
+        const double t = period > 0 ? (now_ms_ % period) / 1000.0 : 0;
+        const double pulse = 0.5 - 0.5 * std::cos(6.283185307179586 * hz * t);
+        s = (float)(v.vo.alert_strength / 255.0 * (0.55 + 0.45 * pulse));
+    }
+    cr::Client::uniform(ref, "u_alert", {s, (float)v.vo.alert_band, (float)v.vo.alert_bottom, 0});
+    v.alert_ms = now_ms_;
+}
+void StockVideoClient::visibility(uint32_t ref, Video &v)
+{
+    const bool visible = !v.failed && v.lo.visible && v.have && now_ms_ - v.seen_ms < (int64_t)v.vo.stall_ms;
+    if (visible != v.shown) {
+        cr::LayerOptions lo = v.lo; lo.visible = visible;
+        cr::Client::set(ref, lo); v.shown = visible;
+    }
+}
+void StockVideoClient::poll(int64_t now_ms)
+{
+    now_ms_ = now_ms;
+    if (!connected()) for (auto &kv : videos_) kv.second.failed = false;
+    cr::Client::poll(now_ms);
+    for (auto &kv : videos_) {
+        if (kv.second.pending && connected()) upload(kv.first, kv.second);
+        visibility(kv.first, kv.second);
+        if (kv.second.vo.alert_strength && now_ms - kv.second.alert_ms >= 100) alert_uniform(kv.first, kv.second);
+    }
+}
+void StockVideoClient::set(uint32_t ref, const cr::LayerOptions &lo)
+{
+    auto i = videos_.find(ref);
+    if (i == videos_.end()) { cr::Client::set(ref, lo); return; }
+    Video &v = i->second;
+    const bool moved = lo.w != v.lo.w || lo.h != v.lo.h;
+    v.lo = lo;
+    cr::LayerOptions shown = lo;
+    shown.visible = !v.failed && lo.visible && v.have && now_ms_ - v.seen_ms < (int64_t)v.vo.stall_ms;
+    v.shown = shown.visible; cr::Client::set(ref, shown);
+    cr::Client::uniform(ref, "u_opacity", {lo.opacity});
+    if (moved) uniforms(ref, v);
+}
+void StockVideoClient::drop(uint32_t ref)
+{
+    auto i = videos_.find(ref);
+    if (i == videos_.end()) { cr::Client::drop(ref); return; }
+    const uint32_t asset = i->second.asset;
+    cr::Client::drop(ref); // sampler owner first, then its backing texture
+    cr::Client::drop(asset); videos_.erase(i);
+}
+void StockVideoClient::bind(uint32_t ref, const std::string &sampler, uint32_t asset, uint32_t part)
+{
+    cr::Client::bind(ref, sampler, asset, part);
+    auto v = videos_.find(ref);
+    if (v != videos_.end() && sampler == "u_mask") {
+        v->second.mask = asset;
+        cr::Client::uniform(ref, "u_mask_on", {1});
+    }
+}
+void StockVideoClient::alert(uint32_t ref, uint32_t strength, uint32_t band, uint32_t hz_x10, uint32_t bottom)
+{
+    auto i = videos_.find(ref);
+    if (i == videos_.end()) { cr::Client::alert(ref, strength, band, hz_x10, bottom); return; }
+    auto &v = i->second;
+    v.vo.alert_strength = std::min(strength, 255u); v.vo.alert_band = std::min(band, 400u);
+    v.vo.alert_hz_x10 = hz_x10; v.vo.alert_bottom = bottom; alert_uniform(ref, v);
+}
+bool StockVideoClient::frame(uint32_t ref, const uint8_t *atlas, size_t n, uint64_t id)
+{
+    auto i = videos_.find(ref);
+    if (i == videos_.end()) return cr::Client::frame(ref, atlas, n, id);
+    Video &v = i->second;
+    if (!connected() || v.failed || !atlas || n != frame_bytes(ref)) return false;
+    v.seen_ms = now_ms_;
+    if (v.raw.size() == n && !std::memcmp(atlas, v.raw.data(), n)) { visibility(ref, v); return true; }
+    v.raw.assign(atlas, atlas + n); v.pending = true;
+    upload(ref, v); visibility(ref, v); return true;
+}
+bool StockVideoClient::upload(uint32_t ref, Video &v)
+{
+    // ~0.5MB fullscreen updates at <=10Hz share the stock 5.5MB/s budget
+    // with cards/other clients. Keep only newest raw pixels between ticks;
+    // never compress a 30Hz source merely to overwrite its unsent update.
+    const unsigned fps = v.vo.fps ? std::min(v.vo.fps, 10u) : 10u;
+    const int64_t interval = (1000 + fps - 1) / fps;
+    if (v.failed || (v.pack_ms >= 0 && now_ms_ - v.pack_ms < interval)) return false;
+    const unsigned ph = (v.vo.h + 3u) & ~3u;
+    const uint8_t *source = v.raw.data();
+    if (ph != v.vo.h) {
+        const size_t w = v.vo.w, h = v.vo.h;
+        v.padded.resize(w * ph * 3 / 2);
+        for (size_t y = 0; y < ph; y++)
+            std::memcpy(&v.padded[y * w], &v.raw[std::min(y, h - 1) * w], w);
+        for (size_t y = 0; y < ph / 2; y++)
+            std::memcpy(&v.padded[w * ph + y * w], &v.raw[w * h + std::min(y, h / 2 - 1) * w], w);
+        source = v.padded.data();
+    }
+    v.scratch.resize(crk::block_bytes(v.vo.w, ph));
+    auto &packed = v.scratch;
+    crk::pack_blocks(source, v.vo.w, ph, packed.data(), 1);
+    // Stock Asset::stage uses the shared UploadPacer. Client::pixels keeps
+    // newest texture pixels and bounded dirty regions, never a frame queue.
+    if (v.packed.size() == packed.size()) {
+        const unsigned w = crk::block_texels_w(v.vo.w), h = crk::block_texels_h(ph);
+        unsigned x0 = w, y0 = h, x1 = 0, y1 = 0;
+        for (unsigned y = 0; y < h; y++) for (unsigned x = 0; x < w; x++) {
+            const size_t at = ((size_t)y * w + x) * 4;
+            if (std::memcmp(&packed[at], &v.packed[at], 4)) {
+                x0 = std::min(x0, x); y0 = std::min(y0, y);
+                x1 = std::max(x1, x + 1); y1 = std::max(y1, y + 1);
+            }
+        }
+        if (x1 > x0 && y1 > y0) {
+            auto &rect = v.rect;
+            rect.resize((size_t)(x1 - x0) * (y1 - y0) * 4);
+            for (unsigned y = y0; y < y1; y++)
+                std::memcpy(&rect[(size_t)(y - y0) * (x1 - x0) * 4], &packed[((size_t)y * w + x0) * 4], (x1 - x0) * 4);
+            cr::FrameRect r{(uint16_t)x0, (uint16_t)y0, (uint16_t)(x1 - x0), (uint16_t)(y1 - y0)};
+            if (!cr::Client::pixels(v.asset, {r}, rect.data(), rect.size())) return false;
+        }
+    } else if (!cr::Client::pixels(v.asset, {}, packed.data(), packed.size())) return false;
+    v.packed.swap(packed); v.have = true; v.pending = false; v.pack_ms = now_ms_;
+    visibility(ref, v); return true;
+}
+bool StockVideoClient::frame(uint32_t ref, std::vector<uint8_t> *atlas, uint64_t id)
+{
+    if (!videos_.count(ref)) return cr::Client::frame(ref, atlas, id);
+    return atlas && frame(ref, atlas->data(), atlas->size(), id);
+}
+bool StockVideoClient::repeat(uint32_t ref, uint64_t id)
+{
+    auto i = videos_.find(ref);
+    if (i == videos_.end()) return cr::Client::repeat(ref, id);
+    if (!connected() || i->second.failed || !i->second.have) return false;
+    i->second.seen_ms = now_ms_; visibility(ref, i->second); return true;
+}
+bool StockVideoClient::latest(uint32_t ref, std::vector<uint8_t> *out) const
+{
+    auto i = videos_.find(ref);
+    if (i == videos_.end()) return cr::Client::latest(ref, out);
+    if (!out || i->second.raw.empty()) return false;
+    *out = i->second.raw; return true;
+}
+bool StockVideoClient::frame_waiting(uint32_t ref) const
+{ auto i = videos_.find(ref); return i == videos_.end() ? cr::Client::frame_waiting(ref) : i->second.pending; }
+size_t StockVideoClient::frame_bytes(uint32_t ref) const
+{
+    auto i = videos_.find(ref);
+    return i == videos_.end() ? cr::Client::frame_bytes(ref) : (size_t)i->second.vo.w * i->second.vo.h * 3 / 2;
+}
+}

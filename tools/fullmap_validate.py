@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
 """Validate published catalog bytes and every packaged tool file, without execution."""
-import hashlib, json, sys, tarfile
+import hashlib, json, struct, sys, tarfile
 from pathlib import Path, PurePosixPath
 
 root = Path(sys.argv[1])
 sha = lambda b: hashlib.sha256(b).hexdigest()
 catalog = json.loads((root / 'catalog.json').read_text())
 assert catalog['schema'] == 2
-assert {c['id'] for c in catalog['components']} == {'cluster-render','waze-on-cluster','robertn_waze_cluster'}
+assert {c['id'] for c in catalog['components']} == {'fullmap-map','atlanteg_fullmap'}
 versions = {c['version'] for c in catalog['components']}
 assert len(versions) == 1
 version = versions.pop()
+assert len(catalog['components']) == 2
+assert {c['id']: c['requires'] for c in catalog['components']} == {
+    'atlanteg_fullmap': {'fullmap-map': version},
+    'fullmap-map': {'mgu-deploy': '0.7.17', 'cluster-render': '0.11.0'},
+}
+def elf(data):
+    assert len(data) >= 64 and data[:6] == bytes.fromhex('7f454c460201')
+    assert struct.unpack_from('<H', data, 18)[0] == 62
+
+guards = []
 for c in catalog['components']:
     a = c['artifact']; assert a['name'] == c['id']+'@'+version+'.tgz'
     data = (root / a['name']).read_bytes()
@@ -26,6 +36,12 @@ for c in catalog['components']:
         if c['kind'] == 'tool':
             manifest = json.load(tar.extractfile('component.json'))
             assert manifest['id'] == c['id'] and manifest['version'] == version
+            assert 'namespace_guard.js' in manifest['activate']
+            guards.append(tar.extractfile('files/namespace_guard.js').read())
+            assert all(u['name'].startswith(c['id'] + '.') or u['name'].startswith(c['id'] + '-') for u in manifest['units'])
+            binaries = ['fullmap-map', 'libwocpatch.so']
+            for name in binaries:
+                elf(tar.extractfile('files/' + name).read())
             expected = {'component.json'}
             for f in manifest['files']:
                 name = 'files/'+f['path']; expected.add(name)
@@ -34,15 +50,42 @@ for c in catalog['components']:
             expected.update('units/'+u['name'] for u in manifest['units'])
             expected.update('dropins/'+d['unit']+'.d/'+d['name'] for d in manifest.get('dropins',[]))
             assert expected == set(names)
-            if c['id'] == 'waze-on-cluster':
+            if c['id'] == 'fullmap-map':
                 marker = json.load(tar.extractfile('files/fullmap-build.json'))
                 assert marker['product'] == 'FULLMAP' and marker['repo'] == 'atlanteg/fullmap'
                 assert marker['languages'] == ['ru','en'] and marker['version'] == version
-                assert marker['nativeSHA256'] == sha(tar.extractfile('files/waze-on-cluster').read())
+                assert marker['nativeSHA256'] == sha(tar.extractfile('files/fullmap-map').read())
+                config = tar.extractfile('files/fullmap-map.conf').read().decode()
+                assert 'render_socket = /dev/shm/cluster-render/render.sock' in config
+                assert 'render_socket = /dev/shm/fullmap-render/' not in config
+                unit = tar.extractfile('units/fullmap-map.service').read().decode()
+                assert 'Wants=cluster-render.socket' in unit
+                assert 'fullmap-render.socket' not in unit
+                for license_name in ['LICENSE', 'NotoSans-OFL.txt', 'RussoOne-OFL.txt']:
+                    assert len(tar.extractfile('files/' + license_name).read()) > 500
         else:
             source = json.load(tar.extractfile('mgu-app.json'))
             assert source['id'] == c['id'] and source['version'] == version and c['build'] == 'unit'
+            package = json.load(tar.extractfile('package/package.json'))
+            lock = json.load(tar.extractfile('package/npm-shrinkwrap.json'))
+            app = json.load(tar.extractfile('package/rhmiData/application.json'))['application']
+            for metadata in [package, lock]:
+                assert metadata['name'] == c['id'] and metadata['version'] == version
+            assert app['name'] == c['id'] and app['version'] == version
+            assert package['oapAppSettings']['loggingId'] == 'FMAP'
+            assert app['uuid'] == 'f1bbeab5-2879-5c18-8c23-5b3fb8cb7c83'
+            assert app['stringBundleUuid'] == '1b0d7b52-3484-5f39-ad0f-7147ee27271a'
+            assert app['resourceBundleUuid'] == 'a1cea25b-9f9f-5972-b11f-6af0acdb5314'
+            assert app['entryPoints'][0]['uuid'] == '8497e8b7-8145-534b-a0ec-fa9c88fc01a4'
+            assert len(tar.extractfile('package/LICENSE').read()) > 500
     for dependency, minimum in c['requires'].items():
-        if dependency != 'mgu-deploy':
+        if dependency not in {'mgu-deploy', 'cluster-render'}:
             assert minimum == version and any(r['id'] == dependency for r in catalog['components'])
-print(json.dumps({'ok':True,'version':version,'components':len(catalog['components']),'verified':'archive bytes, tool payload SHA-256/modes, source app, build marker, dependencies'},indent=2))
+assert len(guards) == 1
+checksums = dict(line.split('  ', 1)[::-1] for line in (root / 'SHA256SUMS.txt').read_text().splitlines())
+expected_files = {c['artifact']['name'] for c in catalog['components']} | {'catalog.json'}
+assert set(checksums) == expected_files
+assert {p.name for p in root.glob('*.tgz')} == expected_files - {'catalog.json'}
+for name, digest in checksums.items():
+    assert sha((root / name).read_bytes()) == digest
+print(json.dumps({'ok':True,'version':version,'components':len(catalog['components']),'verified':'archive bytes, SHA256SUMS, tool payload SHA-256/modes, x86-64 ELF, private app IDs/UUIDs, guards, font licenses, build marker, dependencies'},indent=2))

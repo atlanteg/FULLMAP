@@ -277,7 +277,7 @@ def main():
     ap.add_argument("--photo", required=True)
     ap.add_argument("--quad", default="",
                     help="tl,tr,br,bl as x:y;x:y;x:y;x:y (photo px)")
-    ap.add_argument("--out", default=os.path.join(ROOT, "native", "waze-on-cluster",
+    ap.add_argument("--out", default=os.path.join(ROOT, "native", "fullmap-map",
                                                   "masks", "G08.png"))
     ap.add_argument("--params", default="")
     ap.add_argument("--r8", default="",

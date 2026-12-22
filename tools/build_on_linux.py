@@ -3,12 +3,12 @@
 """build_on_linux.py — remote Linux Docker build & test runner.
 
 The head unit's binaries are amd64, built inside the Ubuntu 18.04 image
-declared in native/cluster-render/docker/Dockerfile (gcc 7.5 / glibc 2.27).
+declared in native/fullmap-render/docker/Dockerfile (gcc 7.5 / glibc 2.27).
 This script mirrors the working tree onto the build server, optionally runs
 unit tests (--test), runs `release/tool_artifact.js` / `tools/build.js`, and
 pulls the .tgz artifacts back into build/artifact/.
 
-    python tools/build_on_linux.py                       # cluster-render + waze-on-cluster
+    python tools/build_on_linux.py                       # fullmap-render + fullmap-map
     python tools/build_on_linux.py --all --test          # test + build all 3 packages
 """
 import argparse
@@ -21,13 +21,13 @@ import tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, ".."))
-COMPONENTS = ("cluster-render", "waze-on-cluster")
-APPS = ("robertn_waze_cluster",)
+COMPONENTS = ("fullmap-render", "fullmap-map")
+APPS = ("atlanteg_fullmap",)
 MIRROR = ("native", "apps", "release", "tools")
 SKIP_DIRS = {"build", "node_modules", "__pycache__", ".git"}
 SKIP_EXT = (".tgz", ".o", ".a", ".so", ".pyc")
-IMAGE_TAG = "cluster-render-build:3699913768"
-IMAGE_ARCHIVE = os.path.normpath(os.path.join(REPO, "..", "wsl", "cluster-render-build-3699913768.tar.gz"))
+IMAGE_TAG = "fullmap-render-build:3699913768"
+IMAGE_ARCHIVE = os.path.normpath(os.path.join(REPO, "..", "wsl", "fullmap-render-build-3699913768.tar.gz"))
 
 
 def parse_args():
@@ -80,7 +80,7 @@ def add_normalized(tar, full, arcname):
     file's LF into CRLF, and the mirror is what the builder compiles and packs
     from: the shipped .sh, .js, .service and .conf files would carry CRLF onto
     the car, and the host tests that read a shipped file themselves (not
-    through cluster-render's config parser, which trims it) would see "1\\r".
+    through fullmap-render's config parser, which trims it) would see "1\\r".
     Text is anything without a NUL byte in its first 8 KB; a binary file is
     added as it is."""
     with open(full, "rb") as f:
@@ -158,15 +158,15 @@ def main():
     if a.test or a.test_only:
         print("[test] running unit tests on %s" % a.host)
         test_cmds = [
-            ("cluster-render compositor & video_composite",
-             "cd %s/native/cluster-render && docker run --rm --platform linux/amd64 "
-             "--user \"$(id -u):$(id -g)\" -v \"$(pwd):/w/cluster-render\" "
-             "-w /w/cluster-render %s bash -c "
+            ("fullmap-render compositor & video_composite",
+             "cd %s/native/fullmap-render && docker run --rm --platform linux/amd64 "
+             "--user \"$(id -u):$(id -g)\" -v \"$(pwd):/w/fullmap-render\" "
+             "-w /w/fullmap-render %s bash -c "
              "\"make -j2 BUILD=build/x86 CXX=g++ build/x86/host/compositor_test "
              "build/x86/host/video_composite_test && build/x86/host/compositor_test "
              "&& build/x86/host/video_composite_test\"" % (a.dir, IMAGE_TAG)),
-            ("waze-on-cluster test-x86", "cd %s && make -C native/waze-on-cluster test-x86" % a.dir),
-            ("waze-on-cluster test-node", "cd %s && make -C native/waze-on-cluster test-node" % a.dir),
+            ("fullmap-map test-x86", "cd %s && make -C native/fullmap-map test-x86" % a.dir),
+            ("fullmap-map test-node", "cd %s && make -C native/fullmap-map test-node" % a.dir),
         ]
         for label, cmd in test_cmds:
             print("  -> %s" % label)

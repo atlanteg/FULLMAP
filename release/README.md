@@ -57,7 +57,7 @@ languages, from `release/texts/<code>.json`, one file per language of the
 Store (`de`, `pt-BR`, `zh-TW`, ...):
 
 ```json
-{ "waze-on-cluster": { "title": "Waze im Kombiinstrument", "description": "…" } }
+{ "fullmap-map": { "title": "Waze im Kombiinstrument", "description": "…" } }
 ```
 
 The Store shows the head unit's language and English where a language has
@@ -70,9 +70,9 @@ need no new version.
 
 | Entry | Fields |
 |---|---|
-| `cluster-render` (tool) | `requires: {"mgu-deploy": "0.4.0"}`, `uninstallable`, `mguHmi: ["ID7"]` (`native/cluster-render/component.json`) |
-| `waze-on-cluster` (tool) | `requires: {"mgu-deploy": "0.7.11", "cluster-render": …}`, `uninstallable`, `mguHmi: ["ID7"]` (`native/waze-on-cluster/component.json`) |
-| `robertn_waze_cluster` (app) | `build: "unit"`, `requires: {"waze-on-cluster": …}`, `uninstallable`, `mguHmi: ["ID7"]` (`apps/robertn_waze_cluster/release.json`) |
+| `fullmap-render` (tool) | `requires: {"mgu-deploy": "0.4.0"}`, `uninstallable`, `mguHmi: ["ID7"]` (`native/fullmap-render/component.json`) |
+| `fullmap-map` (tool) | `requires: {"mgu-deploy": "0.7.11", "fullmap-render": …}`, `uninstallable`, `mguHmi: ["ID7"]` (`native/fullmap-map/component.json`) |
+| `atlanteg_fullmap` (app) | `build: "unit"`, `requires: {"fullmap-map": …}`, `uninstallable`, `mguHmi: ["ID7"]` (`apps/atlanteg_fullmap/release.json`) |
 
 The catalog is not signed: the Store fetches it over HTTPS and checks each
 artifact's size and sha256 against it.

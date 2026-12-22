@@ -1,0 +1,16 @@
+{
+  "version": "3.0.0",
+  "app": "atlanteg_fullmap",
+  "engine": "fullmap-map",
+  "renderer": "cluster-render",
+  "applicationUUIDs": {
+    "4cf1bcda-5c71-473a-b104-9819ff081a93": "f1bbeab5-2879-5c18-8c23-5b3fb8cb7c83",
+    "560bd190-63c3-41fe-854b-dbfa2772a314": "1b0d7b52-3484-5f39-ad0f-7147ee27271a",
+    "83c5ca6c-ea29-4520-95ce-c6afa4a891c7": "a1cea25b-9f9f-5972-b11f-6af0acdb5314",
+    "93b2b1e0-4fbc-4faa-a88c-bdd275859cba": "8497e8b7-8145-534b-a0ec-fa9c88fc01a4"
+  },
+  "hardwareIdentity": "one shared official cluster-render backend; FULLMAP does not install a second hardware renderer",
+  "rendererMinimumVersion": "0.11.0",
+  "rendererShared": true,
+  "releaseReady": true
+}

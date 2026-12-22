@@ -75,7 +75,7 @@ function appTitle(stagedDir) {
  * own section for an id wins over the fallback. New app ids carry this
  * prefix. A repository's release/repo.json, when it has one, lists
  * "unprefixedAppIds" that predate the rule. */
-const APP_ID_PREFIX = 'robertn_';
+const APP_ID_PREFIX = 'atlanteg_';
 const APP_TREE = 'package';
 const REPO_RULES = fs.existsSync(path.join(__dirname, 'repo.json')) ? readJson(path.join(__dirname, 'repo.json')) : {};
 const UNPREFIXED_APP_IDS = REPO_RULES.unprefixedAppIds || [];
