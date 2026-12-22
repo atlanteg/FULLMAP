@@ -1,0 +1,14 @@
+{
+  "cluster-render": {
+    "title": "FULLMAP cluster renderer",
+    "description": "Izriše plasti vseh aplikacij na armaturni plošči in HUD ter si deli mesta prikaza in en skupni proračun prenosa"
+  },
+  "waze-on-cluster": {
+    "title": "FULLMAP",
+    "description": "V ozadju poganja zemljevid Waze na armaturi. Namesti se skupaj z aplikacijo Waze na armaturi, v kateri ga upravljate."
+  },
+  "robertn_waze_cluster": {
+    "title": "FULLMAP",
+    "description": "Prikaže zemljevid CarPlay ali Android Auto na armaturi in po želji na HUD. Na podprtih avtomobilih se vklopi sam po namestitvi in ponovnem zagonu enote."
+  }
+}

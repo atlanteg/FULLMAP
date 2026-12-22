@@ -1,0 +1,14 @@
+{
+  "cluster-render": {
+    "title": "FULLMAP cluster renderer",
+    "description": "يرسم طبقات جميع التطبيقات على لوحة العدادات وشاشة HUD، مع مشاركة خانات العرض وحصة رفع واحدة"
+  },
+  "waze-on-cluster": {
+    "title": "FULLMAP",
+    "description": "يشغّل خريطة Waze على لوحة العدادات في الخلفية. يُثبَّت مع تطبيق Waze على لوحة العدادات، ومنه تتحكم به."
+  },
+  "robertn_waze_cluster": {
+    "title": "FULLMAP",
+    "description": "يعرض خريطة CarPlay أو Android Auto على لوحة العدادات، وعلى HUD إذا اخترت ذلك. في السيارات المدعومة يعمل تلقائيًا بعد تثبيته وإعادة تشغيل الوحدة الرئيسية."
+  }
+}

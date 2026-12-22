@@ -1,0 +1,14 @@
+{
+  "cluster-render": {
+    "title": "FULLMAP cluster renderer",
+    "description": "Tegner alle appers lag i instrumentpanelet og på HUD-en og deler visningsplassene og ett felles opplastingsbudsjett"
+  },
+  "waze-on-cluster": {
+    "title": "FULLMAP",
+    "description": "Kjører kartet til Waze i instrumentpanelet i bakgrunnen. Installeres sammen med appen Waze i instrumentpanelet, som du styrer det fra."
+  },
+  "robertn_waze_cluster": {
+    "title": "FULLMAP",
+    "description": "Viser CarPlay- eller Android Auto-kartet i instrumentpanelet og, om du vil, på HUD. På støttede biler slår det seg på av seg selv etter installering og omstart av hovedenheten."
+  }
+}

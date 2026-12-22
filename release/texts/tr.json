@@ -1,0 +1,14 @@
+{
+  "cluster-render": {
+    "title": "FULLMAP cluster renderer",
+    "description": "Tüm uygulamaların katmanlarını gösterge panelinde ve HUD'da çizer; ekran yuvalarını ve tek bir aktarım bütçesini paylaşır"
+  },
+  "waze-on-cluster": {
+    "title": "FULLMAP",
+    "description": "Waze göstergede haritasını arka planda çalıştırır. Waze göstergede uygulamasıyla birlikte kurulur ve o uygulamadan kontrol edilir."
+  },
+  "robertn_waze_cluster": {
+    "title": "FULLMAP",
+    "description": "CarPlay veya Android Auto haritasını göstergede, isterseniz HUD'da da gösterir. Desteklenen araçlarda kurulumdan ve ana ünitenin yeniden başlatılmasından sonra kendiliğinden açılır."
+  }
+}
