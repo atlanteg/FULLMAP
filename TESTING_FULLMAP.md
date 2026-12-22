@@ -45,3 +45,25 @@ Additional completed checks: profile tests21/21 and speed feed tests6/6 passed.
 Two independent package runs produced identical archive/catalog SHA-256 values.
 fullmap_validate.py verified every archive, each tool file hash and mode, no
 extra tool payload files, the source-only app, build marker and dependency set.
+
+
+## Standard Store source and update workflow
+
+On2026-12-22 the public catalog was checked with unmodified official Store
+modules pinned to mgu-store commit5b367ff8b33caca82a00715eb9af537aa19e228d.
+`tools/fullmap_store_compat.test.js` verified the anonymous GitHub Releases
+reader, acceptance of all3entries with no skipped records, the app/tool
+requirements, available/current statuses and detection of a hypothetical next
+version for all3installed components. The hypothetical version was a local
+planner fixture and was never published.
+
+The test also executes the actual `update-all` switch handler from that
+commit's Store UI with a mock installation queue. FULLMAP updates and another
+source's update are queued together; the Store's own update is last. This is
+a local contract test, not evidence of installation on a physical MGU.
+
+Reproduce with a checkout of that official source and a downloaded catalog:
+
+```
+node tools/fullmap_store_compat.test.js /path/to/mgu-store/native/mgu-updater/js /path/to/catalog.json /path/to/mgu-store/apps/robertn_store/src/store.js
+```
