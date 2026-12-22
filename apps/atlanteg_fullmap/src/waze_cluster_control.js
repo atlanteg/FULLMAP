@@ -392,6 +392,15 @@ class WazeClusterControl extends EventEmitter {
         if (['auto', 'ru', 'en'].indexOf(mode) < 0 || this.render.link !== 'up') return false;
         return this.render.send({cmd: 'fullmap-language', mode});
     }
+    overspeedAlert() {
+        const value = this.renderStatus && this.renderStatus.overspeed_alert;
+        return value === 1 ? true : value === 0 ? false : null;
+    }
+    toggleOverspeedAlert() {
+        const current = this.overspeedAlert();
+        if (this.render.link !== 'up' || current === null) return false;
+        return this.render.send({cmd: 'overspeed-alert', on: current ? '0' : '1'});
+    }
     setFullmapHmiLanguage(language) {
         if (['ru', 'en'].indexOf(language) < 0) return;
         this._fullmapHmi = language;

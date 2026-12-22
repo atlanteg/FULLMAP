@@ -108,18 +108,23 @@ static bool has_atlas(crs::FakeGraph *g, const std::vector<uint8_t> &raw)
     return false;
 }
 
-static bool has_uniform(crs::FakeGraph *g, const crs::Layer *layer, const std::string &name,
-                        const std::vector<float> &want)
+static std::vector<float> shown_uniform(crs::FakeGraph *g, const crs::Layer *layer, const std::string &name)
 {
-    if (!g || !layer) return false;
+    if (!g || !layer) return {};
     for (const auto &kv : g->shown.quads) {
         const auto &q = kv.second;
         if (q.r.x != layer->params.rect.x || q.r.y != layer->params.rect.y ||
             q.r.w != layer->params.rect.w || q.r.h != layer->params.rect.h) continue;
         auto i = q.uniforms.find(name);
-        if (i != q.uniforms.end() && i->second == want) return true;
+        if (i != q.uniforms.end()) return i->second;
     }
-    return false;
+    return {};
+}
+
+static bool has_uniform(crs::FakeGraph *g, const crs::Layer *layer, const std::string &name,
+                        const std::vector<float> &want)
+{
+    return shown_uniform(g, layer, name) == want;
 }
 
 static bool has_picture(crs::FakeGraph *g, const crs::Layer *layer)
@@ -1250,6 +1255,7 @@ static void panel_hud_cards_only_and_bc()
     out << "car_code = P0P2\ncompatibility = verified\n"
            "safe_rect = 144,0,1632,720\nmap_rect = 144,0,1632,720\nfit = cover\n"
            "shape_top = 374x354\nshape_bottom = 408x168\nshape_arch = 400\nshape_fade_bottom = 20\n"
+           "alert = 1\nalert_band = 80\nalert_bottom = 0\n"
            "trip_pod = 1\ntrip_pod_rect = 720,638,480,72\n"
            "trip_pod_hud = 1\ntrip_pod_hud_w = 304\ntrip_pod_hud_h = 44\n"
            "bc_pod = 1\nbc_pod_rect = 1284,240,372,248\nbc_pod_fps = 1\n";
@@ -1301,6 +1307,8 @@ static void panel_hud_cards_only_and_bc()
     };
 
     const std::vector<uint8_t> f1 = atlas(1);
+    SpeedStore::instance().set_test(75);
+    SpeedStore::instance().set_limit(60);
     ok("p0/p2: set_fullview panel-safe", feeds.set_fullview(fv_panel, &err));
     pump(1200, &f1);
 
@@ -1315,6 +1323,22 @@ static void panel_hud_cards_only_and_bc()
     ok("p0: panel map carries cluster_arc shape_arch=400 and shape_fade_bottom=20",
        has_uniform(b.gpu.graph("panel"), panel_map, "u_arch", {400}) &&
        has_uniform(b.gpu.graph("panel"), panel_map, "u_fade", {0,20,0,0}));
+    ok("overspeed: red glow is off by default even above the known limit",
+       has_uniform(b.gpu.graph("panel"), panel_map, "u_alert", {0,0,0,0}));
+    feeds.set_overspeed_alert(true);
+    feeds.cluster()->refresh_alert(b.now); // The map process does this after reading speed and limit.
+    pump(150, &f1);
+    const auto glow = shown_uniform(b.gpu.graph("panel"), panel_map, "u_alert");
+    ok("overspeed: opt-in lights up the existing fullscreen map layer",
+       find_layer(1, crs::Klass::Content, 1632) == panel_map && glow.size() == 4 && glow[0] > 0 && glow[1] == 80);
+    feeds.set_overspeed_alert(false);
+    feeds.cluster()->refresh_alert(b.now);
+    pump(150, &f1);
+    ok("overspeed: disabling clears the glow and keeps the same fullscreen map layer",
+       find_layer(1, crs::Klass::Content, 1632) == panel_map && panel_map && panel_map->params.visible &&
+       has_uniform(b.gpu.graph("panel"), panel_map, "u_alert", {0,0,0,0}));
+    SpeedStore::instance().set_test(-1);
+    SpeedStore::instance().set_limit(0);
     ok("p2: BC pod layer stays hidden when page == off",
        bc_layer && !bc_layer->params.visible);
 

@@ -1,7 +1,7 @@
 {
   "id": "fullmap-map",
   "kind": "tool",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "license": "GPL-3.0-or-later",
   "title": "FULLMAP",
   "description": "FULLMAP fullscreen cluster maps, based on AuraMap. Russian and English cards.",

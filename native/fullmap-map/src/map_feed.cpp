@@ -417,6 +417,7 @@ bool hud_square_rect(const FullViewPlan &fv, uint32_t tw, uint32_t th, const crk
 
 void MapFeed::make_layer()
 {
+    alert_capable_ = false;
     /* A re-made map gets a re-made overlay: the asset has to go after the
      * layer that samples it, or the service keeps it. */
     if (mask_layer_) {
@@ -621,7 +622,7 @@ void MapFeed::make_layer()
              * leaves all three at zero and the shader's cluster_alert() at
              * once returns 0, so the picture goes out untouched. */
             alert_capable_ = !masked && !fv.map_shape.slot() && fv.shape.alert && fv.shape.arch > 399;
-            if (alert_capable_) {
+            if (alert_capable_ && cfg_.overspeed_alert) {
                 int limit = SpeedStore::instance().limit();
                 if (limit <= 0)
                     limit = (int)fv.shape.alert_limit;
@@ -2230,7 +2231,7 @@ void MapFeed::refresh_alert(int64_t now_ms)
         limit = (int)sh.alert_limit;
     uint32_t s = 0, b = 0, hz = 0;
     SpeedAlert a;
-    if (speed_alert(SpeedStore::instance().get(now_ms), limit, sh.alert_grace, &a)) {
+    if (cfg_.overspeed_alert && speed_alert(SpeedStore::instance().get(now_ms), limit, sh.alert_grace, &a)) {
         s = a.strength;
         b = sh.alert_band;
         hz = a.hz_x10;

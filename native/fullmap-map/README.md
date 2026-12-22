@@ -583,8 +583,10 @@ The rim is drawn by the renderer: the map layer's own fragment shader puts it
 along the silhouette, so nothing is uploaded for it and no layer is added
 (`fullmap-render` README, "The overspeed rim"). Its width, the height it fades
 out over at the bottom, and the km/h over the limit it starts at are the
-profile's `alert_band`, `alert_bottom` and `alert_grace`; it is off unless
-`alert = 1`.
+profile's `alert_band`, `alert_bottom` and `alert_grace`. A profile with
+`alert = 1` supports the glow. The user must also opt in through General →
+Overspeed glow; the default is off. This choice is stored separately from
+map size and position.
 
 Sockets: `/dev/shm/fullmap-map/ctl.sock` (the render's status and log,
 and the turn-box switch, group `tm_oap_app`; a connection also starts the

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.0.1
+
+The red overspeed glow is off by default. The switch under General takes
+effect immediately and saves the choice across restarts. Fullscreen map
+placement and the standard BMW speed-limit warnings are unchanged.
+
 ## 2.0.1
 
 FullView works straight after a store install, with no car to pick. The

@@ -275,6 +275,13 @@ void MapFeeds::set_guide_hold(bool hold)
         cluster_->set_guide_hold(hold);
 }
 
+void MapFeeds::set_overspeed_alert(bool on)
+{
+    base_.overspeed_alert = on;
+    if (cluster_)
+        cluster_->set_overspeed_alert(on);
+}
+
 size_t MapFeeds::poll_fds(std::vector<pollfd> *fds) const
 {
     const size_t first = fds->size();

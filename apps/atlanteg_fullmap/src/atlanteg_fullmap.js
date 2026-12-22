@@ -81,6 +81,7 @@ const HUD_NAME = 'wocHud';
 const HUD_KEEP_NAME = 'wocHudKeep';
 const SHOW_ON_NAME = 'wocShowOn';
 const FULLMAP_LANGUAGE_NAME = 'wocFullmapLanguage';
+const OVERSPEED_ALERT_NAME = 'wocOverspeedAlert';
 const PROFILE_NAME = 'wocProfile';
 const HUD_SIZE_NAME = 'wocHudSize';
 const HUD_POS_NAME = 'wocHudPos';
@@ -244,7 +245,7 @@ class WazeClusterApp extends OnlineApp {
             return Promise.reject(new Error(`uiDescription lacks one of ${STATE_NAME}, ${CARDS_STATE}, ${HUD_STATE}, ${LOGS_STATE}`));
         }
         const names = [STATUS_NAME, RESTART_STATUS_NAME, WIFI_NAME, WIFI_HINT_NAME, RESTART_NAME, GUIDE_NAME,
-            HEAD_GENERAL_NAME, HEAD_HUD_NAME, HEAD_CARPLAY_NAME, SHOW_ON_NAME, FULLMAP_LANGUAGE_NAME, PROFILE_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME,
+            HEAD_GENERAL_NAME, HEAD_HUD_NAME, HEAD_CARPLAY_NAME, SHOW_ON_NAME, FULLMAP_LANGUAGE_NAME, OVERSPEED_ALERT_NAME, PROFILE_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME,
             HEAD_FULLVIEW_NAME, FULLVIEW_CAR_NAME, HEAD_CARDS_NAME, CARD_PRESET_NAME, CARD_WHICH_NAME, CARD_AT_NAME,
             CARD_RESET_NAME]
             .concat(Object.values(HUD_MOVE_NAMES),
@@ -260,6 +261,10 @@ class WazeClusterApp extends OnlineApp {
             return Promise.reject(new Error(`uiDescription lacks ${missing.join(', ')}`));
         }
         this._bind(RESTART_NAME, () => this._control.requestRestart());
+        this._bind(OVERSPEED_ALERT_NAME, () => {
+            delete this._written[`selected:${OVERSPEED_ALERT_NAME}`];
+            if (!this._control.toggleOverspeedAlert()) this._render();
+        });
         this._bind(GUIDE_NAME, () => {
             /* the HMI ticks or unticks the box itself; the render's answer
              * decides what it shows */
@@ -674,6 +679,10 @@ class WazeClusterApp extends OnlineApp {
         this._writeDropDown(FULLMAP_LANGUAGE_NAME, t('FULLMAP cards language'), [t('Auto (iDrive)'), 'Русский', 'English'],
             ['auto', 'ru', 'en'].indexOf(c.renderStatus && c.renderStatus.fullmap_language));
         this._setEnabled(FULLMAP_LANGUAGE_NAME, c.render.link === 'up');
+        const overspeed = c.overspeedAlert();
+        this._write(OVERSPEED_ALERT_NAME, t('Overspeed glow'));
+        this._setSelected(OVERSPEED_ALERT_NAME, overspeed === true);
+        this._setEnabled(OVERSPEED_ALERT_NAME, overspeed !== null && c.render.link === 'up');
         const profiles = this._profiles;
         this._write(PROFILE_NAME, t('Own settings for this driver'));
         this._setSelected(PROFILE_NAME, profiles.ownShown());

@@ -81,6 +81,8 @@ public:
     int hud_offset_y() const { return base_.hud_offset_y; }
     /* The cluster map layer's guide_hold. */
     void set_guide_hold(bool hold);
+    bool overspeed_alert() const { return base_.overspeed_alert; }
+    void set_overspeed_alert(bool on);
     /* Where the cluster's cards sit (MapFeed::set_pod_shift), kept in the
      * feed's config so a cluster feed made later starts there. */
     void set_pod_shift(const PodShift &shift, const PodShift &map_shift = PodShift());

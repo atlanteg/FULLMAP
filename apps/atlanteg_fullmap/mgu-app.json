@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "atlanteg_fullmap",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "tree": "package",
   "modules": [
     "src/atlanteg_fullmap.js",

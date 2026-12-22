@@ -97,7 +97,8 @@ bool whole_number(const std::string &text, long lo, long hi, long *out)
 volatile sig_atomic_t g_stop;
 void on_signal(int) { g_stop = 1; }
 
-std::string status_line(const FeedStatus &s, bool phone_layout = false, bool phone_turn_card = false, bool turnview_paused = false)
+std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_card, bool turnview_paused,
+                        bool overspeed_alert)
 {
     return "{\"ev\":\"status\",\"state\":" + json_escape(s.state) + ",\"target\":" + json_escape(s.target) +
            ",\"page\":" + json_escape(s.page) + ",\"reason\":" + json_escape(s.reason) +
@@ -105,6 +106,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout = false, bool pho
            ",\"upload_reason\":" + json_escape(s.upload_reason) +
            ",\"fullmap_language\":" + json_escape(fullmap_mode()) +
            ",\"fullmap_effective_language\":" + json_escape(fullmap_text("ru", "en")) +
+           ",\"overspeed_alert\":" + (overspeed_alert ? "1" : "0") +
            ",\"hide_bmw_guidance\":" + (s.guide_hold ? "1" : "0") +
            ",\"guide_disabled\":" + (s.guide_disabled ? "1" : "0") +
            ",\"phone_layout\":" + (phone_layout ? "1" : "0") +
@@ -243,9 +245,9 @@ private:
 class Server : public Control::Handler {
 public:
     Server(MapFeeds *feeds, GuideSetting *guide, PodLayout *layout, bool *phone_turn_card,
-           const std::string &phone_card_path, TurnViewYield *turnview)
+           const std::string &phone_card_path, TurnViewYield *turnview, const std::string &overspeed_path)
         : feeds_(feeds), guide_(guide), layout_(layout), phone_turn_card_(phone_turn_card),
-          phone_card_path_(phone_card_path), turnview_(turnview) {}
+          phone_card_path_(phone_card_path), turnview_(turnview), overspeed_path_(overspeed_path) {}
     void set_control(Control *c) { control_ = c; }
 
     /* start picks the cluster target the map goes to (`run`); cluster and
@@ -272,6 +274,16 @@ public:
             const auto mode = msg.find("mode"), hmi = msg.find("hmi");
             if (!fullmap_set_language(mode == msg.end() ? "" : mode->second, hmi == msg.end() ? "" : hmi->second))
                 log_warn("FULLMAP: language was not saved");
+        } else if (cmd == "overspeed-alert" && on != msg.end() && (on->second == "0" || on->second == "1")) {
+            const bool enabled = on->second == "1";
+            std::string err;
+            if (enabled != feeds_->overspeed_alert()) {
+                if (!write_request(overspeed_path_, enabled ? "1\n" : "0\n", &err))
+                    log_warn("overspeed alert: cannot save the preference: %s", err.c_str());
+                else
+                    feeds_->set_overspeed_alert(enabled);
+            }
+            last_.clear(); // Send the real state even when the write failed.
         } else if (cmd == "guide" && hide != msg.end() && guide_->set(hide->second)) {
             log_info("guide: BMW's turn box %s while the map shows", guide_->hide() ? "hidden" : "shown");
             feeds_->set_guide_hold(guide_->hide());
@@ -547,6 +559,7 @@ private:
     bool *phone_turn_card_;
     std::string phone_card_path_;
     TurnViewYield *turnview_;
+    std::string overspeed_path_;
     Control *control_ = nullptr;
     uint64_t log_seq_ = 0;
     std::string last_;
@@ -773,6 +786,9 @@ int serve(Config cfg)
     fullmap_load_language();
     GuideSetting guide(cfg.str("hide_bmw_guidance"), cfg.str("state_file"));
     fc.guide_hold = guide.hide();
+    const std::string overspeed_path = "/var/opt/fullmap-map/state/overspeed-alert";
+    std::string overspeed_saved;
+    fc.overspeed_alert = read_whole_file(overspeed_path, &overspeed_saved) && overspeed_saved == "1\n";
 
     /* Lives at function scope: its address is stored in vc.res_compat /
      * fc.res_compat and dereferenced by the producer and feed for the whole
@@ -811,7 +827,7 @@ int serve(Config cfg)
     }
     feed.set_phone_cards(phone_turn_card);
     Layouts layouts(vc.output_width(), vc.output_height(), cfg.str("carplay_group"));
-    Server server(&feed, &guide, &layout, &phone_turn_card, phone_card_path, &turnview);
+    Server server(&feed, &guide, &layout, &phone_turn_card, phone_card_path, &turnview, overspeed_path);
     Control control(&server);
     server.set_control(&control);
     if (!control.listen(cfg.str("socket_path"), (unsigned)std::strtoul(cfg.str("socket_mode").c_str(), nullptr, 8),
@@ -994,7 +1010,7 @@ int serve(Config cfg)
             fs.state = "idle";
             fs.reason = fullmap_text("Turn View на приборке — FULLMAP приостановлен", "Turn View on cluster; FULLMAP paused");
         }
-        const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused());
+        const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(), feed.overspeed_alert());
         /* The frame rate changes the status every second; the log keeps
          * to its state, reason and target, so the app's last lines are not
          * all status. */

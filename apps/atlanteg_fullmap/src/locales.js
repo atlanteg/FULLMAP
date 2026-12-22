@@ -127,6 +127,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -256,6 +257,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -385,6 +387,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -514,6 +517,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -643,6 +647,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -772,6 +777,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -901,6 +907,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -1030,6 +1037,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -1159,6 +1167,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -1288,6 +1297,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -1417,6 +1427,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -1546,6 +1557,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -1675,6 +1687,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -1804,6 +1817,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -1933,6 +1947,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -2062,6 +2077,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -2191,6 +2207,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -2322,6 +2339,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -2451,6 +2469,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -2580,6 +2599,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -2709,6 +2729,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -2838,6 +2859,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -2966,6 +2988,7 @@ module.exports = [
    "Light": "Light",
    "Dark": "Dark",
    "FULLMAP cards language": "Язык карточек FULLMAP",
+   "Overspeed glow": "Подсветка при превышении",
    "Auto (iDrive)": "Авто (iDrive)",
    "FULLMAP": "FULLMAP"
   }
@@ -3096,6 +3119,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -3225,6 +3249,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -3354,6 +3379,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -3483,6 +3509,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -3612,6 +3639,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -3741,6 +3769,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -3870,6 +3899,7 @@ module.exports = [
    "Dark": "Dark",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -4001,6 +4031,7 @@ module.exports = [
    "Dark": "深色",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  },
@@ -4132,6 +4163,7 @@ module.exports = [
    "Dark": "深色",
    "FULLMAP": "FULLMAP",
    "FULLMAP cards language": "FULLMAP cards language",
+   "Overspeed glow": "Overspeed glow",
    "Auto (iDrive)": "Auto (iDrive)"
   }
  }
