@@ -859,7 +859,7 @@ int main()
         check(differs(small_fg, nr_fg), "a road name changes the compact card");
     }
 
-    /* ---- Background-free futuristic tech speed digits (speed_pod_plate = 0) ---- */
+    /* ---- Background-free stock-style speed digits (speed_pod_plate = 0) ---- */
     {
         SpeedOverlaySpec tech;
         tech.w = 240; tech.h = 96;
@@ -881,8 +881,8 @@ int main()
                 const uint8_t u = tatlas[(size_t)(96 + y) * 240 + x];
                 if (u > max_u) max_u = u;
             }
-        check(solid > 300 && max_u > 150,
-              "Tech speed renders futuristic digits with cyan km/h chroma");
+        check(solid > 300 && max_u <= 130,
+              "Stock-style speed renders connected digits with neutral unit chroma");
 
         std::vector<uint8_t> rgba;
         check(speed_overlay_draw_rgba(tech, &rgba) && rgba.size() == (size_t)240 * 96 * 4,
@@ -899,8 +899,8 @@ int main()
             if (p[3] >= 200 && p[2] > p[0] + 20)
                 blue_unit_px++;
         }
-        check(white_px > 200 && halo_px > 100 && blue_unit_px > 20,
-              "Tech speed RGBA renders crisp white digits, dark halo, and cyan-blue km/h unit");
+        check(white_px > 200 && halo_px > 100 && blue_unit_px == 0,
+              "Stock-style RGBA renders white digits and unit with a neutral dark halo");
 
         GuidanceOverlaySpec hud_trip;
         hud_trip.w = 280;

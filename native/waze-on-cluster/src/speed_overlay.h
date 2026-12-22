@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Robert Nisipeanu
-/* The self-drawn speed: a liquid-glass pod with the reading in the same
- * Arial Bold the cards use, drawn over the map as its own overlay video layer
+/* The self-drawn speed: stock-style white connected digits and unit with
+ * a thin rule on the plate-less pod, drawn as its own overlay image layer
  * instead of cutting a hole in the silhouette mask for the KOMBI's readout.
  *
  * The number arrives over the control socket from the companion app, which
@@ -111,7 +111,7 @@ struct SpeedOverlaySpec {
     uint32_t feather = 14;          /* rounded corner and edge ramp, px */
     uint8_t alpha = 214;            /* the glass's opacity, 0..255 */
     uint32_t digits = 3;            /* right-aligned, no leading zeroes */
-    uint32_t font_pct = 84;         /* digit height as a % of the card height */
+    uint32_t font_pct = 84;         /* requested height; stock style caps at 42% */
     bool unit = true;               /* the small km/h beside the digits */
     bool liquid = false;            /* liquid glass: capsule, lens rim, specular */
     /* 1: the content sits on a glass plate whose alpha is the squircle, so the
