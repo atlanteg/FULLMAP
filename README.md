@@ -2,7 +2,7 @@
 
 **Enhanced by Atlant.** Карты CarPlay и Android Auto на приборной панели BMW
 iDrive 7. В FULLMAP доработаны полноэкранные виды и карточки, добавлены CLASSIC
-и обновления через Store. Основные режимы проверены на BMW с iDrive 7.
+и обновления через Store. Основные режимы протестированы.
 
 Проект основан на [AuraMap / FullView 2.1.1](https://github.com/daiyixiao/auramap-idrive),
 коммит `f20e6eee56568166008b3552d876b01c4c3c4c26`.
@@ -68,16 +68,16 @@ FULLMAP не переводит картографические данные.
 
 ## Добавление в Store и обновления
 
-В **Store → Настройки → Добавить источник** укажите:
+В **Store → Источники → Добавить источник** укажите:
 
 ```
-https://github.com/atlanteg/FULLMAP
+atlanteg/FULLMAP
 ```
 
 Выберите **Releases**. Публичный источник использует `catalog.json` из релиза
 `catalog`, вход в GitHub не требуется. Версионные архивы проверяются по размеру
-и SHA-256. Наш каталог содержит два пакета одной версии: приложение
-**FULLMAP (`atlanteg_fullmap`) → `fullmap-map`**. Внешняя зависимость —
+и SHA-256. Приложение **FULLMAP (`atlanteg_fullmap`)** использует
+**`fullmap-map`** той же версии. Внешняя зависимость —
 официальный **`cluster-render` 0.11.0 или новее** из источника
 [`robertnisipeanu/idrive-apps`](https://github.com/robertnisipeanu/idrive-apps)
 (**Releases**). Добавьте и этот источник: Store включает недостающие совместимые
@@ -122,12 +122,12 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 
 ## English
 
-FULLMAP 3.0.0 provides fullscreen cluster maps for BMW MGU iDrive 7, bilingual
-RU/EN cards and upright fixed-size speed digits. Choose **General → FULLMAP
-cards language → Auto (iDrive) / Русский / English**. Map labels and navigation
-language remain controlled by the phone app.
+**Enhanced by Atlant.** CarPlay and Android Auto maps on BMW iDrive 7 instrument
+clusters. FULLMAP adds fullscreen styles, CLASSIC, configurable cards and Store
+updates. The main display modes have been tested.
 
-Add `https://github.com/atlanteg/FULLMAP` using Store's **Releases** channel.
+Add `atlanteg/FULLMAP` using Store's **Releases** channel. The same source also
+lists Telebimmer 0.0.1, which opens an information screen while in development.
 The public `catalog` release supplies standard checks and **Update all**;
 packages use HTTPS and size/SHA-256 verification. No unattended installer is
 included. The two independent package IDs are `atlanteg_fullmap` and `fullmap-map`.
