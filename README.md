@@ -11,6 +11,12 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.1 с информационным экраном «В разработке».
 
+## Что изменено в 3.1.2
+
+- В полноэкранном режиме виджеты используют уже сохранённый кадр карты.
+- В полном экране и классическом режиме небольшие колебания ширины пустой
+  полосы справа не сдвигают карту.
+
 ## Что изменено в 3.1.1
 
 - **Журналы → Логи на флешку** копирует сохранённые архивы FULLMAP в папку
@@ -147,7 +153,10 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 clusters. FULLMAP adds fullscreen styles, CLASSIC, configurable cards and Store
 updates. The main display modes have been tested.
 
-In 3.1.1, enable **Logs → Logs to USB** to export saved FULLMAP archives and
+In 3.1.2, widgets reuse the retained fullscreen frame. Small changes in
+right-edge source padding keep the map steady in fullscreen and Classic.
+
+Use **Logs → Logs to USB** to export saved FULLMAP archives and
 append the current journal to a separate file in `FULLMAP-logs` on a mounted
 USB drive. The setting is off by default. The menu uses **Widgets** and
 **View & settings**, and **Classic** is localized. The update also reduces

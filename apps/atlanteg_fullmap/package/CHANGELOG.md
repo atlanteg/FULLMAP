@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.2
+
+- Reuse the retained fullscreen frame for widget updates.
+- Stabilize right-edge padding detection across consecutive frames in fullscreen and Classic.
+
 ## 3.1.1
 
 - Add opt-in USB export for saved FULLMAP log archives and a rolling live journal.
