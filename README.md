@@ -1,8 +1,11 @@
 # FULLMAP
 
-Полноэкранные карты CarPlay / Android Auto на цифровой приборной панели BMW
-MGU iDrive 7. Форк [AuraMap / FullView](https://github.com/daiyixiao/auramap-idrive)
-на основе AuraMap 2.1.1, commit `f20e6eee56568166008b3552d876b01c4c3c4c26`.
+**Enhanced by Atlant.** Карты CarPlay и Android Auto на приборной панели BMW
+iDrive 7. В FULLMAP доработаны полноэкранные виды и карточки, добавлены CLASSIC
+и обновления через Store. Основные режимы проверены на BMW с iDrive 7.
+
+Проект основан на [AuraMap / FullView 2.1.1](https://github.com/daiyixiao/auramap-idrive),
+коммит `f20e6eee56568166008b3552d876b01c4c3c4c26`.
 
 ## Что изменено в 3.0.5
 
