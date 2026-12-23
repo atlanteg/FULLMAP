@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+## 3.1.12
+
+- В диагностическом архиве появились события смены вида карты с состоянием слоя, первым кадром и доступностью Dcsm2.
+- Diagnostic archives now trace map view changes, including layer status, first frame submission and Dcsm2 availability.
+
 ## 3.1.11
 
 - Add a per-driver switch for map dimming behind the speed limit sign in Soft edge and More map.

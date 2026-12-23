@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <fstream>
 #include "resolution_compat.h"
 #include <poll.h>
 #include <pthread.h>
@@ -55,6 +56,7 @@
 #include "turnview_yield.h"
 #include "map_geometry.h"
 #include "map_state.h"
+#include "map_transition.h"
 #include "refused.h"
 #include "video_producer.h"
 #include "yuv_atlas.h"
@@ -250,9 +252,10 @@ private:
 class Server : public Control::Handler {
 public:
     Server(MapFeeds *feeds, GuideSetting *guide, PodLayout *layout, bool *phone_turn_card,
-           const std::string &phone_card_path, TurnViewYield *turnview, const std::string &overspeed_path)
+           const std::string &phone_card_path, TurnViewYield *turnview, const std::string &overspeed_path,
+           MapTransition *transition)
         : feeds_(feeds), guide_(guide), layout_(layout), phone_turn_card_(phone_turn_card),
-          phone_card_path_(phone_card_path), turnview_(turnview), overspeed_path_(overspeed_path) {}
+          phone_card_path_(phone_card_path), turnview_(turnview), overspeed_path_(overspeed_path), transition_(transition) {}
     void set_control(Control *c) { control_ = c; }
 
     void apply_map_settings(const Config &saved, bool fullview_profile_loaded)
@@ -454,8 +457,18 @@ public:
                 ok = false;
                 err = "transparent must be 0 or 1";
             }
+            const auto &old = feeds_->fullview();
+            const bool trace = !ok || fv.status_text() != old.status_text();
+            if (trace) {
+                const auto &settings = fv.settings();
+                const unsigned zoom = fv.resolved_mode() == FullViewMode::Classic ? settings.scale_pct : settings.panel_scale_pct;
+                transition_->request(old.mode_name(), ok ? fv.mode_name() : "invalid", zoom,
+                                     settings.offset_x, settings.offset_y, now_ms());
+            }
             if (ok)
                 ok = feeds_->set_fullview(fv, &err);
+            if (!ok && trace)
+                transition_->reject(now_ms());
             if (!ok)
                 log_warn("fullview: %s", err.c_str());
         } else if (cmd == "layout") {
@@ -618,6 +631,7 @@ private:
     std::string phone_card_path_;
     TurnViewYield *turnview_;
     std::string overspeed_path_;
+    MapTransition *transition_;
     Control *control_ = nullptr;
     uint64_t log_seq_ = 0;
     std::string last_;
@@ -941,7 +955,10 @@ int serve(Config cfg)
     }
     feed.set_phone_cards(phone_turn_card);
     Layouts layouts(vc.output_width(), vc.output_height(), cfg.str("carplay_group"));
-    Server server(&feed, &guide, &layout, &phone_turn_card, phone_card_path, &turnview, overspeed_path);
+    std::string boot_id;
+    std::ifstream("/proc/sys/kernel/random/boot_id") >> boot_id;
+    MapTransition transition(WOC_VERSION, boot_id);
+    Server server(&feed, &guide, &layout, &phone_turn_card, phone_card_path, &turnview, overspeed_path, &transition);
     Control control(&server);
     server.set_control(&control);
     if (!control.listen(cfg.str("socket_path"), (unsigned)std::strtoul(cfg.str("socket_mode").c_str(), nullptr, 8),
@@ -952,6 +969,7 @@ int serve(Config cfg)
 
     std::vector<uint8_t> frame;
     StatusLog status_log;
+    const std::string no_renderer_report;
     int64_t last_status_write = 0;
     uint32_t errs_logged = 0;
     int64_t errs_logged_ms = -60000;
@@ -1148,8 +1166,14 @@ int serve(Config cfg)
          * all status. */
         if (status_log.due(fs, now))
             log_info("status %s", status.c_str());
+        if (transition.active()) {
+            const MapPresentation map = feed.cluster() ? feed.cluster()->presentation() : MapPresentation{};
+            transition.observe(map, fs.state, now_ms());
+        }
         server.report(status);
         if (now - last_status_write > 1000) {
+            if (transition.active())
+                transition.observe_renderer(feed.cluster() ? feed.cluster()->report() : no_renderer_report, now_ms());
             FrameTally::Minute m;
             StreamHealth::Minute sm;
             Backlog::Minute bm;

@@ -21,8 +21,9 @@ fs.symlinkSync(process.execPath, path.join(bin, 'node'));
 var DEV = path.join(dir, 'net-dev'), BAND = path.join(dir, 'wifi-band.json');
 var KERNEL = path.join(dir, 'journal-kernel'), DMESG = path.join(dir, 'dmesg-out');
 
-/* journalctl -k prints KERNEL; other journalctl calls print nothing */
-fs.writeFileSync(path.join(bin, 'journalctl'), '#!/bin/sh\ncase " $* " in *" -k "*) cat ' + KERNEL + ' 2>/dev/null ;; esac\nexit 0\n', { mode: 0o755 });
+/* Other journal queries have no records in this fixture. */
+fs.writeFileSync(path.join(bin, 'journalctl'), '#!/bin/sh\ncase " $* " in\n*" -k "*) cat ' + KERNEL + ' 2>/dev/null ;;\n' +
+    '*" -o short-monotonic "*" -n 300 -u cluster-render "*) printf "%s\\n" "[   12.400000] cluster-render: dcsm: no heartbeat reply" ;;\nesac\nexit 0\n', { mode: 0o755 });
 fs.writeFileSync(path.join(bin, 'dmesg'), '#!/bin/sh\ncat ' + DMESG + ' 2>/dev/null\n', { mode: 0o755 });
 
 var ENV = Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, WOC_PROC_NET_DEV: DEV, WOC_WIFI_FILE: BAND });
@@ -142,6 +143,15 @@ fs.writeFileSync(path.join(bin, 'sqlite3'), '#!/bin/sh\nprintf "%s\\n" "$@" > ' 
     'printf "CrashKey|Timestamp|Name|CrashID|LC\\n2|2026-11-05 06:53:00|carplay|WBA8E9C50GK123456-7|41\\n1|2026-11-05 06:51:00|carplay|c1|40\\n"\n', { mode: 0o755 });
 
 var XENV = Object.assign({}, ENV, { WOC_LOGS_ROOT: U, WOC_LOGS_SNAPSHOT: SNAP, WOC_BOOT_ID: path.join(U, 'boot_id') });
+var mapLog = 'var/opt/fullmap-map/log/fullmap-map.log';
+var oldEvents = [];
+for (i = 0; i < 98; i++) {
+    oldEvents.push('2190-01-01 00:00:01.000 I map transition: ' + JSON.stringify({ monotonic_ms: 12000 + i }));
+}
+mk(mapLog + '.1', oldEvents.join('\n') + '\n');
+var recovered = { monotonic_ms: 12600, boot_id: 'test-boot', transition: 'test-transition', event: 'dcsm', availability: 'available' };
+mk(mapLog, '2010-01-01 00:00:01.000 I map transition: ' + JSON.stringify(recovered) + '\n' +
+    '2010-01-01 00:00:01.100 I unrelated message\n');
 var asRoot = process.getuid && process.getuid() === 0;
 if (!asRoot) {
     fs.mkdirSync(SNAP);
@@ -153,6 +163,13 @@ var archive = cp.execFileSync('sh', [path.join(CUR, 'collect-logs.sh'), '-o', ou
 cp.execFileSync('tar', ['-xzf', archive, '-C', out]);
 var A = path.join(out, path.basename(archive).replace(/\.tar\.gz$/, ''));
 function get(n) { return fs.readFileSync(path.join(A, n), 'utf8'); }
+
+var trace = get('map-transitions.jsonl').trim().split('\n').map(function (line) { return JSON.parse(line); });
+assert.strictEqual(trace.length, 96, 'the newest records across the two log files');
+assert.strictEqual(trace[0].monotonic_ms, 12003);
+assert.deepStrictEqual(trace[95], recovered, 'wall clock jumps do not reorder the trace');
+assert.strictEqual(get('journal-cluster-render-monotonic.txt'), '[   12.400000] cluster-render: dcsm: no heartbeat reply\n');
+console.log('ok   map transitions archive: rotates, caps and keeps monotonic renderer evidence across a wall clock jump');
 
 assert.strictEqual(get('patch-record-carplay.json'), fs.readFileSync(path.join(U, 'usr/bin/carplay.fullmap-patch.json'), 'utf8'));
 assert.strictEqual(get('patch-record-aapd.json'), fs.readFileSync(path.join(U, 'usr/bin/aapd.fullmap-patch.json'), 'utf8'));

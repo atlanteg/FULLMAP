@@ -50,7 +50,7 @@ VERSION := $(shell sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' component.json)
 
 # The capture, decode and map feed (own files), the kit's atlas, packing and
 # geometry, and the shared renderer's client.
-WOC_SRC = src/main.cpp src/refused.cpp src/video_producer.cpp src/freeze_watch.cpp src/alt_screen.cpp src/map_feed.cpp src/stock_video_client.cpp src/map_feeds.cpp src/atlas_scale.cpp src/control.cpp src/h264_source.cpp \
+WOC_SRC = src/main.cpp src/refused.cpp src/video_producer.cpp src/freeze_watch.cpp src/alt_screen.cpp src/map_feed.cpp src/stock_video_client.cpp src/map_feeds.cpp src/atlas_scale.cpp src/control.cpp src/map_transition.cpp src/h264_source.cpp \
           src/fullview.cpp src/pod_layout.cpp src/guide_setting.cpp src/map_state.cpp src/speed_overlay.cpp src/bc_overlay.cpp \
           src/udp_source.cpp src/avb_source.cpp src/framing_probe.cpp src/rtp_h264.cpp src/sps_info.cpp \
           src/decoder_msdk.cpp src/nal_reader.cpp src/stream_health.cpp src/keyframe_ask.cpp src/layout_state.cpp $(KIT)/map_geometry.cpp $(KIT)/yuv_atlas.cpp \
@@ -61,7 +61,7 @@ SRC     = $(WOC_SRC) $(CR_SRC) $(CR)/src/config.cpp $(CR)/src/log.cpp $(CR)/src/
 .PHONY: all test test-bin test-cpp test-node test-x86 test-x86-in-docker test-firmware target target-in-docker test-preload test-preload-in-docker clean
 
 CPP_TESTS = $(BUILD)/host/nal_reader_test $(BUILD)/host/rtp_h264_test $(BUILD)/host/udp_probe_test \
-		$(BUILD)/host/fullview_test $(BUILD)/host/map_feed_test $(BUILD)/host/keyframe_wait_test $(BUILD)/host/freeze_watch_test \
+		$(BUILD)/host/fullview_test $(BUILD)/host/map_feed_test $(BUILD)/host/map_transition_test $(BUILD)/host/keyframe_wait_test $(BUILD)/host/freeze_watch_test \
 		$(BUILD)/host/alt_screen_test $(BUILD)/host/packet_queue_test \
 		$(BUILD)/host/stream_health_test $(BUILD)/host/keyframe_ask_test $(BUILD)/host/source_crop_test \
 		$(BUILD)/host/map_rect_test $(BUILD)/host/guide_setting_test $(BUILD)/host/decoder_test \
@@ -128,6 +128,7 @@ test-cpp: $(CPP_TESTS)
 	$(BUILD)/host/udp_probe_test
 	$(BUILD)/host/fullview_test
 	$(BUILD)/host/map_feed_test
+	$(BUILD)/host/map_transition_test
 	$(BUILD)/host/keyframe_wait_test
 	$(BUILD)/host/freeze_watch_test
 	$(BUILD)/host/picture_pace_test
@@ -253,6 +254,10 @@ $(MF)/%.o: %.cpp
 
 $(BUILD)/host/map_feed_test: $(call objs,$(MF_SRC),$(MF))
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
+
+$(BUILD)/host/map_transition_test: test/map_transition_test.cpp src/map_transition.cpp src/map_transition.h src/control.cpp src/control.h $(CR)/src/log.cpp $(CR)/src/log.h
+	mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -Isrc -I$(CR)/src -o $@ $(filter %.cpp,$^) -lpthread
 
 $(BUILD)/host/sps_info_test: test/sps_info_test.cpp src/sps_info.cpp src/sps_info.h src/bit_reader.h
 	mkdir -p $(@D)

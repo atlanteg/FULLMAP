@@ -336,6 +336,14 @@ const uint8_t *StockVideoClient::retained_atlas(uint32_t ref, size_t bytes) cons
 }
 bool StockVideoClient::frame_waiting(uint32_t ref) const
 { auto i = videos_.find(ref); return i == videos_.end() ? cr::Client::frame_waiting(ref) : i->second.pending; }
+bool StockVideoClient::frame_submitted(uint32_t ref) const
+{
+    const auto video = videos_.find(ref);
+    if (video == videos_.end())
+        return cr::Client::frame_submitted(ref);
+    // The effect submits frames as asset pixels, without a video frame message.
+    return connected() && video->second.have && !video->second.failed;
+}
 size_t StockVideoClient::frame_bytes(uint32_t ref) const
 {
     auto i = videos_.find(ref);

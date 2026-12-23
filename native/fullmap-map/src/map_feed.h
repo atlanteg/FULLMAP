@@ -64,6 +64,7 @@
 #include "fullview.h"
 #include "map_rect.h"
 #include "map_geometry.h"
+#include "map_transition.h"
 #include "speed_overlay.h"
 #include "resolution_compat.h"
 
@@ -288,6 +289,7 @@ public:
     /* The status for the app, with decode the capture and decode part of
      * the line and stream why the picture is not whole (empty: it is). */
     FeedStatus status(const std::string &decode, const std::string &stream = std::string()) const;
+    MapPresentation presentation() const;
     /* The renderer's own status text (targets, layers, the upload cap),
      * asked for again once the last request is answered. */
     void request_report();
@@ -388,6 +390,7 @@ private:
     StockVideoClient client_;
     cr::Host host_;   /* the feed's target's host, from the renderer's events */
     uint32_t layer_ = 0;
+    bool extension_selected_ = false;
     /* The rim values last pushed to the renderer, to avoid a round trip on
      * every tick while the reading is unchanged. alert_capable_ is fixed at
      * layer creation (profile has a rim and no bitmap mask). */

@@ -1065,6 +1065,12 @@ bool Client::latest(uint32_t ref, std::vector<uint8_t> *out) const
     return true;
 }
 
+bool Client::frame_submitted(uint32_t ref) const
+{
+    const auto layer = layers_.find(ref);
+    return ready_ && layer != layers_.end() && layer->second.sent;
+}
+
 bool Client::pixels(uint32_t ref, const std::vector<FrameRect> &rects, const uint8_t *px, size_t n)
 {
     auto it = layers_.find(ref);

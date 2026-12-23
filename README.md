@@ -10,6 +10,12 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.3 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.12
+
+- В диагностическом архиве появился журнал переключений вида карты. Он связывает
+  запрос, первый кадр, состояние слоя и доступность Dcsm2. Монотонные метки времени
+  помогают сверить события с журналом рендерера при сбитых часах MGU.
+
 ## Что изменено в 3.1.11
 
 - В разделе «Вид и настройки» можно отключить затемнение под знаком ограничения.
@@ -234,6 +240,12 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.3, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.12
+
+- Diagnostic archives trace map view changes, linking each request to the
+  first frame submission, layer status, and Dcsm2 availability. Monotonic
+  timestamps match renderer logs even when the MGU clock is wrong.
 
 ### What's new in 3.1.11
 

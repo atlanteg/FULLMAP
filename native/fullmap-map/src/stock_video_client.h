@@ -28,6 +28,7 @@ public:
     // frame or is dropped. Ordinary video frames still use latest().
     const uint8_t *retained_atlas(uint32_t ref, size_t bytes) const;
     bool frame_waiting(uint32_t) const;
+    bool frame_submitted(uint32_t ref) const;
     size_t frame_bytes(uint32_t) const;
     static bool needs_effect(const cr::LayerOptions &, const cr::VideoOptions &);
     static std::vector<float> crop(const cr::LayerOptions &, const cr::VideoOptions &, unsigned content_width = 0,

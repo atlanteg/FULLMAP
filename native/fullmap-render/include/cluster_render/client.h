@@ -306,6 +306,8 @@ public:
     bool latest(uint32_t ref, std::vector<uint8_t> *out) const;
     /* A frame of the layer waits to be sent. */
     bool frame_waiting(uint32_t ref) const { return frames_.count(ref) != 0; }
+    /* A whole frame was submitted on this connection (socket or shared buffer). */
+    bool frame_submitted(uint32_t ref) const;
     /* An image or asset update: rects of rows packed one rect after
      * another, or no rects and the whole image. False when a rect is
      * outside the image or n does not match. */

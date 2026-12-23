@@ -83,7 +83,20 @@ if command -v journalctl >/dev/null 2>&1; then
         journalctl -b -o short-precise --no-pager -u "$unit" > "$DIR/journal-$unit.txt" 2>/dev/null
     done
     journalctl --list-boots --no-pager > "$DIR/boots.txt" 2>/dev/null
+    # Same clock as map-transitions.jsonl, so Dcsm2 heartbeat or RAMSES
+    # subscription events can be matched even when the MGU's date jumps.
+    journalctl -b -o short-monotonic --no-pager -n 300 -u cluster-render \
+        > "$DIR/journal-cluster-render-monotonic.txt" 2>/dev/null
 fi
+
+MAP_LOG=${WOC_LOGS_ROOT:-}/var/opt/fullmap-map/log/fullmap-map.log
+{
+    for log in "$MAP_LOG.1" "$MAP_LOG"; do
+        if [ -f "$log" ] && [ ! -L "$log" ]; then
+            sed -n 's/^[^ ]* [^ ]* I map transition: //p' "$log"
+        fi
+    done
+} | tail -n 96 > "$DIR/map-transitions.jsonl"
 
 HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
 NODE=$(command -v node || echo /usr/bin/node)

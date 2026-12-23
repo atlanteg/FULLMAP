@@ -843,6 +843,7 @@ void MapFeed::make_layer()
             edge = crk::PanelEdge::Soft;
     }
     layer_ = client_.video(lo_, vo, edge, panel_zoom_);
+    extension_selected_ = edge == crk::PanelEdge::Extended || edge == crk::PanelEdge::ExtendedUnshaded;
     layer_packed_ = vo.always_packed;
     if (hosted())
         target_size(client_.targets, host_.into, &tw, &th);
@@ -2315,6 +2316,7 @@ void MapFeed::poll(int64_t now_ms)
     send_pending(now_ms);
     if (connected_ && !client_.connected()) {
         connected_ = false;
+        report_.clear();
         log_warn("render: the cluster renderer went away; reconnecting");
         /* Its hosts went with it: the layer comes back on the feed's own
          * target, and in the host's scene again once it says so. */
@@ -3046,6 +3048,24 @@ bool StatusLog::due(const FeedStatus &s, int64_t now_ms)
     stream_ = s.stream_reason;
     logged_ = true;
     return true;
+}
+
+MapPresentation MapFeed::presentation() const
+{
+    MapPresentation p;
+    p.target = drawn_target();
+    p.connected = client_.connected();
+    if (p.connected) {
+        p.target_state = target_state_;
+        p.holder = holder_;
+        if (layer_ && refused_.empty()) {
+            p.layer = layer_;
+            p.layer_state = layer_state_;
+            p.extended = extension_selected_;
+            p.frame_submitted = client_.frame_submitted(layer_);
+        }
+    }
+    return p;
 }
 
 FeedStatus MapFeed::status(const std::string &decode, const std::string &stream) const

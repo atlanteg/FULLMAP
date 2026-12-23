@@ -1801,6 +1801,10 @@ static void id7_guidance_visibility_and_crop()
     ok("id7 e2e: More map shows the retained frame and keeps the same HUD layer",
        shaded_ref && b.svc->compositor().state(shaded_ref, &reason) == crs::LayerState::Shown &&
        hud_ref && content(2) && content(2)->id() == hud_ref);
+    const auto presentation = feeds.cluster()->presentation();
+    ok("transitions: retained frame submitted with the extended edge and a shown layer",
+       presentation.connected && presentation.layer && presentation.extended &&
+       presentation.frame_submitted && presentation.layer_state == "shown" && presentation.target == "panel");
     feeds.set_speed_limit_shade(false);
     pump(1000, false);
     panel = content(1);
