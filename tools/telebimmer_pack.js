@@ -9,12 +9,22 @@ const { packSource, readManifest } = require('./oap_link.js');
 const { parse } = require('../release/catalog.js');
 
 const app = path.join(__dirname, '..', 'apps', 'atlanteg_telebimmer');
-const { id, version } = readManifest(app);
+const { id, version, tree } = readManifest(app);
 const out = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'outputs', `Telebimmer-${version}`));
 const title = 'Telebimmer';
 const artifact = `${id}@${version}.tgz`;
+const icon = `${id}.png`;
 const tag = `telebimmer-v${version}`;
 const file = path.join(out, artifact);
+const download = `https://github.com/atlanteg/FULLMAP/releases/download/${tag}`;
+const rhmi = path.join(app, tree, 'rhmiData');
+const { application } = JSON.parse(fs.readFileSync(path.join(rhmi, 'application.json'), 'utf8'));
+const logo = fs.readFileSync(path.join(rhmi, application.variantGroups[0].resourcesPath,
+    application.entryPoints[0].icon));
+if (logo.length > 128 * 1024 || logo.slice(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+    throw new Error('Telebimmer: the Store icon must be a PNG of at most 128 KiB');
+}
+const iconSha256 = createHash('sha256').update(logo).digest('hex');
 
 fs.mkdirSync(out, { recursive: true });
 const members = packSource(app, file);
@@ -30,15 +40,18 @@ const entry = {
     mguHmi: ['ID7'],
     uninstallable: true,
     texts: { ru: { title, description: 'В разработке. Открывает информационный экран.' } },
+    icon: `${download}/${icon}`,
+    iconSha256,
     artifact: {
         name: artifact,
         sha256,
         size: bytes.length,
-        url: `https://github.com/atlanteg/FULLMAP/releases/download/${tag}/${artifact}`
+        url: `${download}/${artifact}`
     }
 };
 
 parse(JSON.stringify({ schema: 2, components: [entry] }));
+fs.writeFileSync(path.join(out, icon), logo);
 fs.writeFileSync(path.join(out, 'telebimmer-entry.json'), JSON.stringify(entry, null, 2) + '\n');
-fs.writeFileSync(path.join(out, 'SHA256SUMS.txt'), `${sha256}  ${artifact}\n`);
-console.log(JSON.stringify({ tag, file, sha256, size: bytes.length, members: members.length }));
+fs.writeFileSync(path.join(out, 'SHA256SUMS.txt'), `${sha256}  ${artifact}\n${iconSha256}  ${icon}\n`);
+console.log(JSON.stringify({ tag, file, sha256, size: bytes.length, members: members.length, icon, iconSha256 }));

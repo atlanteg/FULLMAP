@@ -5,7 +5,7 @@
     "type": "OnlineApp",
     "name": "atlanteg_telebimmer",
     "vendor": "atlanteg",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "defaultLanguage": "en_GB",
     "uiDescriptions": [
       {
