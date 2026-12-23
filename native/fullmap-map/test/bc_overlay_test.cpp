@@ -209,6 +209,25 @@ int main()
               "RGBA OEM ICE Trip renders fuel-only layout");
 
         /* 6a-2. Energy page (BEV/PHEV + ICE). */
+        ice.data.page = woc::kBcEnergy;
+        ice.data.inst_fuel_x10 = 96;
+        check(woc::bc_overlay_draw_rgba(ice, &ice_rgba), "RGBA OEM fuel consumption baseline renders");
+
+        std::vector<uint8_t> powertrain_rgba;
+        BcOverlaySpec startup = ice;
+        startup.data.drive_pct = 0;
+        startup.data.recup_pct = 0;
+        startup.data.inst_elec_x10 = 0;
+        check(woc::bc_overlay_draw_rgba(startup, &powertrain_rgba) && powertrain_rgba == ice_rgba,
+              "Startup powertrain zeros keep the fuel scale and reading");
+
+        startup.data.drive_pct = 22;
+        startup.data.recup_pct = 15;
+        startup.data.hv_soc = 72;
+        startup.data.inst_elec_x10 = 165;
+        check(woc::bc_overlay_draw_rgba(startup, &powertrain_rgba) && powertrain_rgba == ice_rgba,
+              "Power and charge telemetry alone keep the fuel scale and reading");
+
         std::vector<uint8_t> energy_rgba;
         BcOverlaySpec energy = oem;
         energy.data.page = woc::kBcEnergy;
@@ -219,6 +238,14 @@ int main()
         check(woc::bc_overlay_draw_rgba(energy, &energy_rgba) &&
                   energy_rgba.size() == (size_t)440 * 380 * 4 && energy_rgba != rgba,
               "RGBA OEM Energy page renders HV/powertrain telemetry");
+
+        startup.data.ev_range_km = 48;
+        check(woc::bc_overlay_draw_rgba(startup, &powertrain_rgba) && powertrain_rgba != ice_rgba,
+              "Confirmed electric range enables the electric scale alongside fuel data");
+        startup.data.ev_range_km = -1;
+        startup.data.elec_x10 = 165;
+        check(woc::bc_overlay_draw_rgba(startup, &powertrain_rgba) && powertrain_rgba != ice_rgba,
+              "Reported electric consumption enables the electric scale with no range data");
 
         /* 6b. Chinese TPMS page. */
         oem.data = woc::BcData();

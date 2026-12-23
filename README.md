@@ -10,6 +10,13 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.3 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.10
+
+- Виджет расхода сохраняет шкалу в л/100 км на мягком гибриде, когда машина
+  передаёт только данные о тяге, заряде или рекуперации.
+- При запуске FULLMAP восстанавливает правый виджет из профиля. Начальное
+  состояние кнопки BC больше не переключает «Медиа» на расход.
+
 ## Что изменено в 3.1.9
 
 - Виджет скорости принимает свежие показания автомобиля. Запоздавший ответ
@@ -217,6 +224,13 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.3, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.10
+
+- The consumption widget keeps the L/100 km scale on mild hybrids that
+  report only drive power, battery charge, or regeneration data.
+- FULLMAP restores the right widget from the driver profile. The initial BC
+  button state no longer switches Media to the consumption widget.
 
 ### What's new in 3.1.9
 

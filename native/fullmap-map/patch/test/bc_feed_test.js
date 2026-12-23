@@ -7,6 +7,7 @@ var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
 var path = require('path');
+var vm = require('vm');
 var bc = require('../bc_feed.js');
 
 var passed = 0, total = 0;
@@ -16,7 +17,7 @@ function ok(name, cond) {
     process.stdout.write((cond ? 'ok   ' : 'FAIL ') + name + '\n');
 }
 
-/* 1. Stalk bitmask 0x40 short press (<= 1200ms) cycles trip -> tpms -> media -> off -> trip */
+/* 1. Stalk bitmask 0x40 short press (<= 1200ms) cycles trip -> tpms -> media -> energy -> trip. */
 (function () {
     var emits = [];
     var sm = bc.createStateMachine('trip', function (snap, reason) {
@@ -71,6 +72,7 @@ function ok(name, cond) {
     fs.rmdirSync(dir);
     var reasons = [];
     var sm = bc.createStateMachine('media', function (snap, reason) { reasons.push(reason); });
+    sm.onStalk({ operationColumnStalks: 0 }, 900);
     sm.onStalk({ operationColumnStalks: bc.BC_BIT }, 1000);
     sm.selectPage('tpms', 1100);
     sm.onStalk({ operationColumnStalks: 0 }, 1200);
@@ -210,5 +212,103 @@ function ok(name, cond) {
     try { if (fs.existsSync(tmpCover)) fs.unlinkSync(tmpCover); } catch (e) {}
 })();
 
-console.log('bc_feed_test: ' + passed + '/' + total + ' passed');
-assert.strictEqual(passed, total);
+/* Run the actual entry point with temporary state files and a mocked vehicle bus. */
+async function testStartup() {
+    var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fullmap-bc-startup-'));
+    var profile = path.join(dir, 'bc.profile');
+    var state = path.join(dir, 'bc.state');
+    var output = path.join(dir, 'bc.out');
+    var a = 'a'.repeat(64), b = 'b'.repeat(64);
+    var short = 'IndicatorSteeringColumn', complete = 'IndicatorSteeringColumnComplete';
+    var power = 'statusPowerRelativHybrid', fuel = 'statusBordcomputerAverage';
+    var services = {
+        'de.bmw.body.Light': { events: { [short]: true, [complete]: true } },
+        'de.bmw.infotainment.KombiIF': { fields: { [fuel]: true } },
+        'de.bmw.infotainment.drivingexcitement.Efficiencytainment2': { fields: { [power]: true } }
+    };
+    var source = fs.readFileSync(require.resolve('../bc_feed.js'), 'utf8');
+    var subscriptions, profileChanged, now = 1000;
+    function send(field, value) {
+        now += 150;
+        subscriptions[field](value);
+    }
+    function read(file) { return fs.readFileSync(file, 'utf8'); }
+    async function boot() {
+        subscriptions = {};
+        var localModule = {};
+        var mockFs = Object.create(fs);
+        mockFs.readFileSync = function (file, encoding) {
+            return file === '/etc/oap/someip/someip-interfaces.json' ? '{}' : fs.readFileSync(file, encoding);
+        };
+        mockFs.watchFile = function (file, options, callback) { profileChanged = callback; };
+        function localRequire(name) {
+            if (name === 'fs') return mockFs;
+            if (name === './pmg_schema.js') return function (_, service) {
+                if (!services[service]) throw new Error('fixture has no such service');
+                return services[service];
+            };
+            if (name === '/usr/lib/someip.node') return {
+                buildProxy: function () { return {
+                    init: function () { return Promise.resolve(); },
+                    subscribe: function (spec) { subscriptions[spec.name] = spec.onReceive; },
+                    getValue: function () { return Promise.resolve(); }
+                }; }
+            };
+            return require(name);
+        }
+        localRequire.main = localModule;
+        vm.runInNewContext(source, {
+            module: localModule, require: localRequire,
+            process: { argv: [], pid: process.pid, env: {
+                WOC_BC_PROFILE: profile, WOC_BC_STATE: state, WOC_BC_OUT: output,
+                WOC_BC_COVER: path.join(dir, 'cover')
+            } },
+            console: { log: function () {}, error: console.error }, Date: { now: function () { return now; } },
+            setTimeout: function () {}, clearTimeout: function () {}, setInterval: function () {}
+        });
+        await new Promise(function (resolve) { setImmediate(resolve); });
+    }
+    try {
+        fs.writeFileSync(profile, a + '\n');
+        fs.writeFileSync(state, 'trip\n');
+        fs.writeFileSync(state + '.' + a, 'media\n');
+        fs.writeFileSync(state + '.' + b, 'tpms\n');
+        fs.writeFileSync(output, 'page=energy\n');
+        await boot();
+        ok('startup restores the active driver\'s Media from persistent state', /^page=media$/m.test(read(output)));
+        send(fuel, { consumptionAverage1BC1: 87 });
+        send(power, { displayActualValuePowerRelativeDrivingElectric: 15, displayActualValuePowerRelativeRecuperation: 15 });
+        ok('mild hybrid startup telemetry updates readings and keeps Media',
+            /^page=media$/m.test(read(output)) && /^fuel_x10=87$/m.test(read(output)) && /^drive_pct=15$/m.test(read(output)));
+        send(short, { operationColumnStalks: 0 });
+        send(complete, { operationColumnStalks: 0x40 });
+        send(complete, { operationColumnStalks: 0 });
+        ok('held startup sample cannot replace the saved Media page',
+            /^page=media$/m.test(read(output)) && read(state + '.' + a) === 'media\n');
+        send(complete, { operationColumnStalks: 0x40 });
+        send(complete, {});
+        send(short, { operationColumnStalks: 0 });
+        ok('invalid payload and the other channel cannot release a BC press', /^page=media$/m.test(read(output)));
+        send(short, { operationColumnStalks: 0x40 });
+        send(complete, { operationColumnStalks: 0 });
+        send(short, { operationColumnStalks: 0 });
+        ok('one real press mirrored by both channels switches once and persists',
+            /^page=energy$/m.test(read(output)) && read(state + '.' + a) === 'energy\n');
+        await boot();
+        ok('next restart keeps the deliberately selected Energy page', /^page=energy$/m.test(read(output)));
+        fs.writeFileSync(profile, b + '\n');
+        profileChanged();
+        ok('switching drivers restores their own BC page', /^page=tpms$/m.test(read(output)) && read(state) === 'trip\n');
+    } finally {
+        fs.readdirSync(dir).forEach(function (file) { fs.unlinkSync(path.join(dir, file)); });
+        fs.rmdirSync(dir);
+    }
+}
+
+testStartup().then(function () {
+    console.log('bc_feed_test: ' + passed + '/' + total + ' passed');
+    assert.strictEqual(passed, total);
+}).catch(function (err) {
+    console.error(err.stack);
+    process.exitCode = 1;
+});

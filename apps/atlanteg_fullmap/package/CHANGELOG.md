@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.10
+
+- Keep L/100 km on mild hybrids when the vehicle reports only power, charge, or regeneration data.
+- Preserve the saved right widget at startup and switch it only on a fresh BC press.
+
 ## 3.1.9
 
 - Keep fresh vehicle-speed readings ahead of fallback values and ignore late replies after a stop.

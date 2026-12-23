@@ -5,7 +5,7 @@
  * Subscribes (zero setters, zero UDS) to:
  *   - de.bmw.body.Light (instance '1'): IndicatorSteeringColumn /
  *     IndicatorSteeringColumnComplete, bitmask 0x40 on operationColumnStalks
- *     (short press <= 1200ms cycles trip -> tpms -> media -> off -> trip;
+ *     (short press <= 1200ms cycles trip -> tpms -> media -> energy -> trip;
  *     long press > 1200ms is ignored to preserve factory trip reset).
  *   - de.bmw.infotainment.KombiIF: travel distance, duration, avg fuel/elec,
  *     tank & EV range.
@@ -88,7 +88,7 @@ function createStateMachine(initialPage, onEmit) {
         dur_s: -1,
         cover_rev: 0
     };
-    var pressedAt = 0;
+    var stalks = Object.create(null);
     var lastEmitAt = 0;
     var lastMediaAt = 0;
     var timer = null;
@@ -145,28 +145,38 @@ function createStateMachine(initialPage, onEmit) {
         }
     }
 
-    function onStalk(val, nowMs) {
-        if (!val || typeof val !== 'object') return false;
-        var mask = finiteNum(val.operationColumnStalks) ? val.operationColumnStalks : 0;
+    function cancelStalkPresses() {
+        Object.keys(stalks).forEach(function (source) { stalks[source].pressedAt = null; });
+    }
+
+    function onStalk(val, nowMs, source) {
+        var mask = val && val.operationColumnStalks;
+        if (typeof mask !== 'number' || (mask >>> 0) !== mask) return false;
         var down = (mask & BC_BIT) !== 0;
-        if (down && !pressedAt) {
-            pressedAt = nowMs;
+        var stalk = stalks[source];
+        if (!stalk) {
+            /* The subscription can start with a snapshot taken while BC was held. */
+            stalks[source] = { down: down, pressedAt: null };
             return false;
         }
-        if (!down && pressedAt) {
-            var dt = nowMs - pressedAt;
-            pressedAt = 0;
-            if (dt >= 0 && dt <= SHORT_PRESS_MAX_MS) {
-                state.page = nextPage(state.page);
-                emitNow(nowMs, 'page');
-                return true;
-            }
+        if (down === stalk.down) return false;
+        stalk.down = down;
+        if (down) {
+            stalk.pressedAt = nowMs;
+            return false;
         }
-        return false;
+        var started = stalk.pressedAt;
+        stalk.pressedAt = null;
+        if (started === null || nowMs < started || nowMs - started > SHORT_PRESS_MAX_MS) return false;
+        /* An overlapping report from the other channel belongs to the same press. */
+        cancelStalkPresses();
+        state.page = nextPage(state.page);
+        emitNow(nowMs, 'page');
+        return true;
     }
 
     function selectPage(page, nowMs) {
-        pressedAt = 0;
+        cancelStalkPresses();
         if (PAGES.indexOf(page) < 0 || state.page === page) return;
         state.page = page;
         emitNow(nowMs, 'profile');
@@ -815,7 +825,7 @@ function main() {
             function (f, v) {
                 var now = Date.now();
                 syncDriver(now);
-                sm.onStalk(v, now);
+                sm.onStalk(v, now, f);
             }),
         subscribeSvc('KombiIF', KOMBI_SVC, '1',
             ['statusBordcomputerTravelData', 'statusBordcomputerAverage',
