@@ -31,6 +31,8 @@ TurnView или другим приложениям. Порядок перехо
 - **CLASSIC** использует центральную область. Режим входит в FULLMAP.
 - **Карточки** управляют цифровой скоростью, параметрами поездки и другими виджетами.
   Красная пульсация при превышении скорости по умолчанию выключена.
+- **Язык FULLMAP** задаёт язык меню и карточек. Выберите **Как в iDrive** или
+  один из 14 языков вручную.
 - **О программе** показывает версию и подпись **Enhanced by Atlant**.
 
 При показе TurnView на приборке FULLMAP уступает ему вывод и возвращает выбранный
@@ -55,6 +57,8 @@ See the [migration instructions](../../README.md#переход-с-обычны�
 
 FULLMAP includes three fullscreen styles, **CLASSIC** for the centre map area,
 adjustable cards and an **About** screen with the installed version and credit.
+Use **FULLMAP language** to follow iDrive or select one of 14 languages for
+settings and cluster cards.
 The speed warning glow is off by default. FULLMAP yields the display to TurnView
 and restores the chosen map layout after it closes. Navigation text and spoken
 directions are controlled by the phone app.

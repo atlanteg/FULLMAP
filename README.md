@@ -11,6 +11,14 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.1 с информационным экраном «В разработке».
 
+## Что изменено в 3.1.0
+
+В настройке **Язык FULLMAP** можно выбрать **Как в iDrive** или задать язык
+вручную. Настройка применяется к меню и карточкам приборки. К русскому и
+английскому добавлены македонский, сербский, немецкий, иврит, арабский,
+французский, китайский (мандаринский), хинди, испанский, португальский,
+японский и турецкий.
+
 ## Что изменено в 3.0.5
 
 В разделе **Вид и диагностика** появился отдельный вид **Полный экран · больше карты**.
@@ -125,6 +133,9 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 **Enhanced by Atlant.** CarPlay and Android Auto maps on BMW iDrive 7 instrument
 clusters. FULLMAP adds fullscreen styles, CLASSIC, configurable cards and Store
 updates. The main display modes have been tested.
+
+In 3.1.0, use **FULLMAP language** to follow iDrive or select the language
+for settings and cluster cards. Twelve languages join Russian and English.
 
 Add `atlanteg/FULLMAP` using Store's **Releases** channel. The same source also
 lists Telebimmer 0.0.1, which opens an information screen while in development.
