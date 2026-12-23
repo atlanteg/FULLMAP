@@ -2867,6 +2867,18 @@ void guidance_overlay_content(const GuidanceOverlaySpec &spec, std::vector<uint8
         turn_card_content(spec, mask);
 }
 
+bool GuidanceData::same_card(const GuidanceData &previous, int kind) const
+{
+    if (active(kind) != previous.active(kind))
+        return false;
+    if (kind == kCardTrip)
+        return remain_m == previous.remain_m && arrival_hh == previous.arrival_hh &&
+               arrival_mm == previous.arrival_mm && clock_12h == previous.clock_12h;
+    return turn == previous.turn && distance_m == previous.distance_m &&
+           next_turn == previous.next_turn && next_dist_m == previous.next_dist_m &&
+           road == previous.road && lanes == previous.lanes;
+}
+
 /* The card's content is three or four glyph runs and one arrow, but the arrow
  * is filled as a polygon with 4x4 subsamples over the whole pane: several
  * million edge tests a frame, which measured at 13..18 ms per card on the
@@ -2881,8 +2893,7 @@ static const std::vector<uint8_t> &guidance_content_cached(const GuidanceOverlay
         uint32_t w = 0, h = 0, cap = 0, feather = 0;
         unsigned locale_revision = 0;
         bool oem_box = false, plate = true;
-        int turn = 0, dist = 0, next_turn = 0, next_dist = 0, remain = 0, hh = 0, mm = 0, eta = 0, clock_12h = 0, nav = 0;
-        std::string road, lanes;
+        GuidanceData data;
         std::vector<uint8_t> mask;
     };
     static std::map<int, Slot> slots;
@@ -2894,10 +2905,7 @@ static const std::vector<uint8_t> &guidance_content_cached(const GuidanceOverlay
     const unsigned locale_revision = fullmap_locale().revision.load();
     if (!s.have || s.w != spec.w || s.h != spec.h || s.cap != spec.cap || s.oem_box != spec.oem_box ||
         s.plate != spec.plate || s.feather != spec.feather || s.locale_revision != locale_revision ||
-        s.turn != d.turn || s.dist != d.distance_m || s.next_turn != d.next_turn ||
-        s.next_dist != d.next_dist_m || s.remain != d.remain_m || s.hh != d.arrival_hh ||
-        s.mm != d.arrival_mm || s.eta != d.eta_min || s.clock_12h != d.clock_12h || s.nav != d.nav_active ||
-        s.road != d.road || s.lanes != d.lanes) {
+        !d.same_card(s.data, spec.kind)) {
         guidance_overlay_content(spec, &s.mask);
         s.have = true;
         s.w = spec.w;
@@ -2907,18 +2915,7 @@ static const std::vector<uint8_t> &guidance_content_cached(const GuidanceOverlay
         s.plate = spec.plate;
         s.feather = spec.feather;
         s.locale_revision = locale_revision;
-        s.turn = d.turn;
-        s.dist = d.distance_m;
-        s.next_turn = d.next_turn;
-        s.next_dist = d.next_dist_m;
-        s.remain = d.remain_m;
-        s.hh = d.arrival_hh;
-        s.mm = d.arrival_mm;
-        s.eta = d.eta_min;
-        s.clock_12h = d.clock_12h;
-        s.nav = d.nav_active;
-        s.road = d.road;
-        s.lanes = d.lanes;
+        s.data = d;
     }
     return s.mask;
 }

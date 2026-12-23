@@ -176,7 +176,7 @@ $(BUILD)/host/decoder_test: $(DEC_SRC) test/fake_msdk.h src/decoder_msdk.h src/s
 # The producer's picture pace against the fake MSDK, over its UDP source and FIFO.
 VP_SRC = test/video_producer_test.cpp test/fake_msdk.cpp src/video_producer.cpp src/decoder_msdk.cpp src/nal_reader.cpp \
          src/rtp_h264.cpp src/framing_probe.cpp src/sps_info.cpp src/stream_health.cpp src/freeze_watch.cpp \
-         src/h264_source.cpp src/udp_source.cpp src/avb_source.cpp $(KIT)/yuv_atlas.cpp $(CR)/src/log.cpp
+         src/h264_source.cpp src/udp_source.cpp src/avb_source.cpp src/layout_state.cpp $(KIT)/yuv_atlas.cpp $(CR)/src/log.cpp
 $(BUILD)/host/video_producer_test: $(VP_SRC) $(wildcard src/*.h) test/fake_msdk.h $(KIT)/yuv_atlas.h $(KIT)/frame_clock.h
 	mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -Isrc -I$(KIT) -I$(CR)/src -Iabi/include -o $@ $(VP_SRC) -lpthread

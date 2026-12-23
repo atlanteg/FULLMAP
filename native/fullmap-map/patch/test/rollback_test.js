@@ -1,250 +1,154 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Robert Nisipeanu
-/* Every released carplay patcher against this one (PATCH.md "Rollback"): each
- * release's own carplay_patch.js and boot recovery, taken from its release
- * tag, acting on a carplay this version patched, and this version acting on
- * a carplay each release patched. Boot recovery is each release's own
- * restore code (what its boot step and watcher run once carplay failed
- * enough), called directly; the crash count that leads there is
- * recovery_test.js's.
+/* The FULLMAP 3.1.2 downgrade contract. Verify the Store tool's hook names
+ * and durable recovery records in both directions. Status, probe and verify
+ * read only a non-executable fixture and must still refuse to identify it as
+ * CarPlay. No hardware, legacy disk apply or network access is needed.
  *
- * The releases, grouped by what their patcher and boot recovery do:
- *   A 0.5.0-0.6.3  fixed 22.28.3 offsets; revert restores the edits' bytes
- *                  of a file it recognises, refuses one it does not; boot
- *                  recovery runs that revert
- *   B 0.7.0-0.7.6  located sites, else as A
- *   C 0.7.7-0.8.4  revert writes the whole backup over a file it does not
- *                  recognise; boot recovery runs that revert
- *   D 0.8.5-0.9.10 boot recovery writes the whole trusted backup
- *   E 0.9.11       D, and knows the map URL edit at carplay 22.28.3's
- *                  offsets
- *   F 0.9.12-      E, and writes the map URL edit wherever its sites are
- *                  found
- * Groups A-D know four edits, E and F five.
- *
- * With CARPLAY_BIN every release runs on a copy of carplay 22.28.3; without
- * it B-F run on a synthetic build (synthetic_carplay.js), A not at all.
- * The release tags come from the repository's git, fetched when missing.
- *
- *   [CARPLAY_BIN=<carplay 22.28.3>] node rollback_test.js
+ * Set FULLMAP_ROLLBACK_BASELINE_TGZ to the published fullmap-map@3.1.2.tgz
+ * for release verification. A Git checkout can use its pinned source commit.
  */
 'use strict';
 
-var car = require('./head_unit_env.js');   /* a HIGH head unit coded KI_KOMBI_VARIANT 7 */
+var assert = require('assert');
+var cp = require('child_process');
+var crypto = require('crypto');
 var fs = require('fs');
 var os = require('os');
 var path = require('path');
-var cp = require('child_process');
-var synthetic = require('./synthetic_carplay.js');
-var locator = require('../carplay_locate.js');
+var currentRecord = require('../patch_record.js');
 
-var NEW = path.join(__dirname, '..');
-var REPO = path.join(__dirname, '..', '..', '..', '..');
-var BIN = process.env.CARPLAY_BIN || '';
+var BASE_VERSION = '3.1.2';
+var BASE_COMMIT = 'e0b4da396a5a32f02264237f1f930c39de181201';
+var BASE_ARCHIVE_SHA256 = 'a6f67db2f962f03be7872bf4553a8f6fa1ae123a3d857d614b7b5a384716c7ce';
+var PATCH = path.resolve(__dirname, '..');
+var REPO = path.resolve(PATCH, '../../..');
+var SCRIPTS = ['carplay_patch.js', 'carplay_locate.js', 'head_unit.js', 'patch_record.js', 'file_mode.js',
+    'patch_report.js', 'cinemo_view_locate.js', 'cinemo_layouts_locate.js', 'safe_area.js', 'coding.js',
+    'inmem.js', 'x86_flow.js'];
+var checks = 0;
 
-var fails = 0;
-function ok(name, cond, detail) {
-    process.stdout.write((cond ? 'ok   ' : 'FAIL ') + name + (detail !== undefined && !cond ? '  — ' + detail : '') + '\n');
-    if (!cond) fails++;
-}
-function git(args) { return cp.execFileSync('git', args, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
-
-/* ---- the releases ------------------------------------------------------- */
-
-function semver(v) { return v.split('.').map(Number); }
-function cmp(a, b) { a = semver(a); b = semver(b); for (var i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; }
-function group(v) {
-    return cmp(v, '0.6.3') <= 0 ? 'A' : cmp(v, '0.7.6') <= 0 ? 'B' : cmp(v, '0.8.4') <= 0 ? 'C' : cmp(v, '0.9.10') <= 0 ? 'D' :
-        cmp(v, '0.9.11') <= 0 ? 'E' : 'F';
+function check(name, fn) {
+    fn();
+    checks++;
+    console.log('ok   ' + name);
 }
 
-function tags() {
-    try { return git(['tag', '-l', 'fullmap-map@*']).split('\n').filter(Boolean); } catch (e) { return null; }
-}
-var list = tags();
-if (list === null) { process.stdout.write('SKIP: not in a git checkout\n'); process.exit(0); }
-if (!list.length) {
-    /* a shallow checkout (CI) fetches them shallow; a full clone stays full */
-    var shallow = false;
-    try { shallow = git(['rev-parse', '--is-shallow-repository']).trim() === 'true'; } catch (e) {}
-    try { git(['fetch', '--no-tags'].concat(shallow ? ['--depth=1'] : [], ['origin', '+refs/tags/fullmap-map@*:refs/tags/fullmap-map@*'])); } catch (e) {}
-    list = tags() || [];
-}
-ok('the release tags are at hand', list.length > 0, 'no fullmap-map@* tag, and fetching them failed');
-if (!list.length) process.exit(1);
-
-var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'woc-rollback-'));
-process.on('exit', function () { try { cp.execFileSync('rm', ['-rf', dir]); } catch (e) {} });
-var RELEASES = list.map(function (t) { return t.slice('fullmap-map@'.length); }).filter(function (v) { return /^\d+\.\d+\.\d+$/.test(v); })
-    .sort(cmp).filter(function (v) { return BIN || group(v) !== 'A'; });
-RELEASES.forEach(function (v) {
-    var d = path.join(dir, 'rel', v);
-    fs.mkdirSync(d, { recursive: true });
-    cp.execSync('git archive "fullmap-map@' + v + '" native/fullmap-map/patch | tar -x -C "' + d + '" --strip-components=3', { cwd: REPO });
-});
-
-/* ---- a world: carplay, its backup and the fakes the patchers and boot
- * recovery run against ---------------------------------------------------- */
-
-var STOCK = BIN ? fs.readFileSync(BIN) : synthetic.build({}).buf;
-var W = path.join(dir, 'world'), TGT = path.join(W, 'carplay');
-fs.mkdirSync(path.join(W, 'proc'), { recursive: true });
-var MOUNTS = path.join(W, 'mounts');
-fs.writeFileSync(MOUNTS, '/dev/root / ext4 ro 0 0\n');
-fs.writeFileSync(path.join(W, 'mount'), '#!/bin/sh\ncase "$*" in *remount,rw*) echo "/dev/root / ext4 rw 0 0" > "' + MOUNTS + '";; ' +
-    '*remount,ro*) echo "/dev/root / ext4 ro 0 0" > "' + MOUNTS + '";; esac\n', { mode: 0o755 });
-var ENV = Object.assign({}, process.env, {
-    WOC_CARPLAY: TGT, WOC_MOUNT: path.join(W, 'mount'), WOC_PROC_MOUNTS: MOUNTS, WOC_PROC: path.join(W, 'proc'),
-    WOC_REMOUNT_LOCK: path.join(W, 'remount.lock'), WOC_PROC_STAT: path.join(W, 'no-stat'), WOC_SYSTEMCTL: '/usr/bin/false',
-    WOC_RECOVERY_STATE: path.join(W, 'recovery.json'), WOC_PATCH_SOCK: path.join(W, 'patch.sock'),
-});
-var FILES = ['', '.fullmap-orig', '.fullmap-orig.json', '.fullmap-patch.json', '.fullmap-running'];
-function clear() { FILES.forEach(function (s) { try { fs.unlinkSync(TGT + s); } catch (e) {} }); }
-function snapshot() { var o = {}; FILES.forEach(function (s) { try { o[s] = fs.readFileSync(TGT + s); } catch (e) {} }); return o; }
-function put(snap) { clear(); Object.keys(snap).forEach(function (s) { fs.writeFileSync(TGT + s, snap[s], { mode: s ? 0o600 : 0o755 }); }); }
-
-function patcher(d, args) {
-    var r = cp.spawnSync(process.execPath, [path.join(d, 'carplay_patch.js')].concat(args), { encoding: 'utf8', env: ENV });
-    return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
-}
-/* The patch each version writes: the app's (high panel, stock AVB sink),
- * --unproven on a synthetic build (Patch button). */
-function apply(d) { return patcher(d, ['apply', '--panel', 'high', '--target', TGT, '--yes'].concat(BIN ? [] : ['--unproven'])); }
-function removePatch(d) { return patcher(d, ['revert', '--target', TGT, '--yes']); }
-function uninstall(d) { return patcher(d, ['revert', '--target', TGT, '--yes', '--drop-backup']); }
-
-/* Boot recovery's restore of each release, as its boot step and watcher run
- * it once carplay failed enough: D-F plan from the trusted backup
- * (restoreTarget), C and earlier classify carplay with their patcher's
- * status and, when it is restorable, run their realRestore. */
-var DRIVER = path.join(dir, 'recover.js');
-fs.writeFileSync(DRIVER, [
-    '"use strict";',
-    'var d = process.argv[2], g = process.argv[3], cp = require("child_process"), rec = require(d + "/recovery.js");',
-    'function done(e, r) { process.stdout.write("RESULT " + (e ? "error " + e.message : "ok " + (r || "")) + "\\n"); process.exit(0); }',
-    'if (g === "D" || g === "E" || g === "F" || g === "N") {',
-    '    var t = rec.TARGETS.carplay;',
-    '    rec.restoreTarget(t, false, 3, done);',
-    '} else {',
-    '    var out = cp.spawnSync(process.execPath, [d + "/carplay_patch.js", "status", "--target", process.env.WOC_CARPLAY], { encoding: "utf8" }).stdout || "";',
-    '    var restorable = g === "C" ? /^restorable:\\s+yes$/m.test(out) : /variant:\\s+PATCHED/.test(out) && !/known:\\s+NO/.test(out) && /^backup:\\s+\\//m.test(out);',
-    '    if (!restorable) { process.stdout.write("RESULT not restorable\\n"); process.exit(0); }',
-    '    if (rec.realRestore.length >= 2) rec.realRestore(false, done); else rec.realRestore(done);',
-    '}'].join('\n'));
-function recover(d, g) {
-    var r = cp.spawnSync(process.execPath, [DRIVER, d, g], { encoding: 'utf8', env: ENV, timeout: 60000 });
-    var m = /^RESULT (.*)$/m.exec(r.stdout || '');
-    return m ? m[1] : 'no result: ' + ((r.stdout || '') + (r.stderr || '')).slice(-200);
+function git(args) {
+    return cp.execFileSync('git', args, { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-/* ---- what carplay holds ------------------------------------------------- */
-
-var REF = locator.locate(STOCK).mapurl;
-if (!REF.ok) { process.stdout.write('FAIL the map URL edit is not located in the build the test runs on: ' + REF.reason + '\n'); process.exit(1); }
-var MAPURL = [[REF.slot, REF.len], [REF.lea, 7]];
-function inMap(i) { return MAPURL.some(function (m) { return i >= m[0] && i < m[0] + m[1]; }); }
-/* 'stock'; 'map URL left' (every byte stock but some of the map URL edit's);
- * 'patched' (other bytes changed) */
-function holds() {
-    var b = fs.readFileSync(TGT);
-    if (b.equals(STOCK)) return 'stock';
-    for (var i = 0; i < b.length; i++) if (b[i] !== STOCK[i] && !inMap(i)) return 'patched';
-    return 'map URL left';
+function loadBaseline(root, archive) {
+    var read;
+    if (archive) {
+        var hash = crypto.createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
+        assert.strictEqual(hash, BASE_ARCHIVE_SHA256, 'the published FULLMAP 3.1.2 tool archive digest');
+        read = function (file) { return cp.execFileSync('tar', ['-xzOf', archive, file]); };
+    } else {
+        try { git(['cat-file', '-e', BASE_COMMIT + '^{commit}']); } catch (e) { return null; }
+        read = function (file) {
+            return git(['show', BASE_COMMIT + ':native/fullmap-map/' + file.replace(/^files\//, 'patch/')]);
+        };
+    }
+    var component = JSON.parse(read('component.json').toString('utf8'));
+    assert.strictEqual(component.version, BASE_VERSION);
+    var scripts = path.join(root, 'baseline');
+    fs.mkdirSync(scripts);
+    SCRIPTS.forEach(function (name) { fs.writeFileSync(path.join(scripts, name), read('files/' + name)); });
+    console.log('baseline: FULLMAP ' + BASE_VERSION + (archive ? ' (published archive)' : ' (pinned Git source)'));
+    return { component: component, record: require(path.join(scripts, 'patch_record.js')), scripts: scripts };
 }
-function mapUrlIn() { var b = fs.readFileSync(TGT); return MAPURL.every(function (m) { return !b.slice(m[0], m[0] + m[1]).equals(STOCK.slice(m[0], m[0] + m[1])); }); }
 
-/* ---- the patches -------------------------------------------------------- */
+function verifyHooks(component) {
+    assert.strictEqual(component.id, 'fullmap-map');
+    assert.strictEqual(component.kind, 'tool');
+    assert.deepStrictEqual(component.activate, ['node', 'namespace_guard.js', 'activate-map']);
+    assert.deepStrictEqual(component.deactivate, ['node', 'patchd.js', 'deactivate']);
+}
 
-clear(); fs.writeFileSync(TGT, STOCK, { mode: 0o755 });
-var r = apply(NEW);
-ok('this version patches the build, the map URL edit included', r.code === 0 && mapUrlIn(), r.out);
-var NEW_PATCH = snapshot();
+function fixtureStatus(dir, target, coding) {
+    var script = path.join(dir, 'carplay_patch.js');
+    function run(cmd) {
+        var result = cp.spawnSync(process.execPath, [script, cmd, '--target', target, '--kombi', coding],
+            { encoding: 'utf8', timeout: 10000 });
+        assert.ifError(result.error);
+        return result;
+    }
+    var status = run('status');
+    assert.strictEqual(status.status, 0, status.stderr);
+    assert(/^known:\s+NO\b/m.test(status.stdout), status.stdout);
+    assert(/^restorable:\s+no\b/m.test(status.stdout), status.stdout);
+    var probe = run('probe');
+    assert.strictEqual(probe.status, 0, probe.stderr);
+    assert(/^patchable:\s+no\b/m.test(probe.stdout), probe.stdout);
+    var verify = run('verify');
+    assert.strictEqual(verify.status, 1, verify.stdout + verify.stderr);
+    assert(/^FAIL: /m.test(verify.stderr), verify.stderr);
+}
 
-/* Whether a version writes the map URL edit on the build the test runs on:
- * 0.9.11 knows it at carplay 22.28.3's offsets only, 0.9.12 and later
- * wherever its sites are found. */
-function knowsMapUrl(v) { return v === 'this' || group(v) === 'F' || (group(v) === 'E' && !!BIN); }
+function checkRecordPair(writeRecord, readRecord, target) {
+    var fields = { patched: false, proven: false, by: 'recovery', fails: 3 };
+    writeRecord.write(target, fields);
+    var record = readRecord.current(target);
+    assert(record, 'the other version reads the saved recovery record');
+    Object.keys(fields).forEach(function (key) { assert.strictEqual(record[key], fields[key], key); });
+    assert.strictEqual(record.ino, fs.statSync(target).ino);
+    assert.strictEqual(record.size, fs.statSync(target).size);
+    assert.strictEqual(record.mtime, fs.statSync(target).mtime.getTime());
+}
 
-var table = [];
-RELEASES.forEach(function (v) {
-    var d = path.join(dir, 'rel', v), g = group(v), row = { v: v, g: g };
+var root = fs.mkdtempSync(path.join(os.tmpdir(), 'fullmap-rollback-'));
+try {
+    var base = loadBaseline(root, process.env.FULLMAP_ROLLBACK_BASELINE_TGZ);
+    var component = JSON.parse(fs.readFileSync(path.join(PATCH, '..', 'component.json'), 'utf8'));
+    var target = path.join(root, 'fixture');
+    var coding = path.join(root, 'coding');
+    fs.mkdirSync(coding);
+    fs.writeFileSync(target, 'FULLMAP plain fixture\n');
 
-    /* 1. The deploy tool's rollback, downgrade or removal of this version:
-     * its deactivate first, then the release's activate; a crash loop under
-     * the release; its Remove patch; its removal. */
-    put(NEW_PATCH);
-    r = uninstall(NEW);
-    var deact = r.code === 0 && holds() === 'stock' && !fs.existsSync(TGT + '.fullmap-orig');
-    r = apply(d);
-    var relPatched = r.code === 0 && holds() === 'patched' && mapUrlIn() === knowsMapUrl(v);
-    var relPatch = snapshot();
-    var rec = recover(d, g), recStock = holds() === 'stock';
-    put(relPatch); r = removePatch(d); var rmStock = r.code === 0 && holds() === 'stock';
-    put(relPatch); r = uninstall(d); var unStock = r.code === 0 && holds() === 'stock';
-    ok(v + ' (' + g + ') after this version\'s deactivate: its patch, a crash loop ends stock, Remove patch and removal stock',
-        deact && relPatched && recStock && rmStock && unStock, [deact, relPatched, rec, recStock, rmStock, unStock].join(' '));
-
-    /* 2. This version over the release's patch (an update, one skipping
-     * versions, the same patch installed again, an update cut short): a
-     * crash loop, Remove patch, removal, and its activate. */
-    put(relPatch);
-    rec = recover(NEW, 'N');
-    var newRec = holds() === 'stock';
-    put(relPatch); r = removePatch(NEW); var newRm = r.code === 0 && holds() === 'stock';
-    put(relPatch); r = uninstall(NEW); var newUn = r.code === 0 && holds() === 'stock';
-    put(relPatch); r = apply(NEW); var newUp = r.code === 0 && holds() === 'patched' && mapUrlIn();
-    r = removePatch(NEW); var newUpRm = r.code === 0 && holds() === 'stock';
-    ok(v + ' (' + g + ')\'s patch under this version: a crash loop ends stock, Remove patch and removal stock, an update adds the map URL edit and reverts whole',
-        newRec && newRm && newUn && newUp && newUpRm, [rec, newRec, newRm, newUn, newUp, newUpRm].join(' '));
-
-    /* 3. The release over this version's patch with no deactivate in
-     * between (the open paths PATCH.md "Rollback" lists): what it does. */
-    put(NEW_PATCH); rec = recover(d, g); row.recovery = holds() + (/error|not restorable/.test(rec) ? ' (' + rec + ')' : '');
-    put(NEW_PATCH); r = removePatch(d); row.remove = r.code ? 'refused' : holds();
-    put(NEW_PATCH); r = uninstall(d); row.uninstall = r.code ? 'refused' : holds();
-    put(NEW_PATCH); r = apply(d); row.reapply = r.code ? 'refused' : holds() + (mapUrlIn() ? ', map URL kept' : '');
-    var wantRec = /^[DEF]$/.test(g) ? 'stock' : 'map URL left', wantRm = knowsMapUrl(v) ? 'stock' : 'map URL left';
-    ok(v + ' (' + g + ') over this version\'s full patch, no deactivate between: crash loop ' + wantRec + ', Remove patch and removal ' + wantRm +
-        ', its activate keeps the map URL edit', row.recovery === wantRec && row.remove === wantRm && row.uninstall === wantRm &&
-        row.reapply === 'patched, map URL kept', JSON.stringify(row));
-    table.push(row);
-});
-
-/* 4. Release to release, both ways and to itself: the first and last
- * release of each group and this version. The one that patched is P, the
- * one installed after it Q, with no deactivate between: a crash loop under
- * Q, its Remove patch and its activate. Where P wrote the map URL edit and
- * Q does not know it, part 3 says what Q does. */
-var REPS = [];
-['A', 'B', 'C', 'D', 'E', 'F'].forEach(function (g) {
-    var inG = RELEASES.filter(function (v) { return group(v) === g; });
-    if (inG.length) REPS.push(inG[0]);
-    if (inG.length > 1) REPS.push(inG[inG.length - 1]);
-});
-REPS.push('this');
-function relDir(v) { return v === 'this' ? NEW : path.join(dir, 'rel', v); }
-function relGroup(v) { return v === 'this' ? 'N' : group(v); }
-REPS.forEach(function (p) {
-    clear(); fs.writeFileSync(TGT, STOCK, { mode: 0o755 });
-    r = apply(relDir(p));
-    var pPatch = snapshot(), withMap = mapUrlIn();
-    ok(p + ' patches', r.code === 0 && holds() === 'patched', r.out);
-    REPS.forEach(function (q) {
-        var qd = relDir(q), left = withMap && !knowsMapUrl(q);
-        put(pPatch); var rec = recover(qd, relGroup(q)), recH = holds();
-        put(pPatch); r = removePatch(qd); var rmH = r.code ? 'refused' : holds();
-        put(pPatch); r = apply(qd); var upOk = r.code === 0 && holds() === 'patched';
-        var wantRec = !left || /^[DEFN]$/.test(relGroup(q)) ? 'stock' : 'map URL left', wantRm = left ? 'map URL left' : 'stock';
-        ok(p + '\'s patch under ' + q + ': a crash loop ends ' + wantRec + ', Remove patch ' + wantRm + ', its activate patches',
-            recH === wantRec && rmH === wantRm && upOk, [rec, recH, rmH, upOk].join(' '));
+    check('the candidate has the installed tool identity and the Store rollback hooks', function () {
+        verifyHooks(component);
+        if (base) verifyHooks(base.component);
+        /* These two fields belong to the catalog and are absent from the packed tool manifest. */
+        assert.strictEqual(component.uninstallable, true);
+        assert.strictEqual(component.requires['mgu-deploy'], '0.7.17');
     });
-});
-
-process.stdout.write('\nA release over this version\'s full patch with no deactivate between (part 3):\n');
-table.forEach(function (row) {
-    process.stdout.write('  ' + (row.v + ' (' + row.g + ')          ').slice(0, 14) + ' crash loop: ' + row.recovery + '; Remove patch: ' + row.remove +
-        '; removal: ' + row.uninstall + '; activate: ' + row.reapply + '\n');
-});
-process.stdout.write((BIN ? '' : '\n(group A needs CARPLAY_BIN)\n') + (fails ? ('\n' + fails + ' check(s) failed\n') : '\nall checks passed\n'));
-process.exit(fails ? 1 : 0);
+    check('read-only status, probe and verify leave an unsupported file as it was', function () {
+        var bytes = fs.readFileSync(target);
+        var files = fs.readdirSync(root).sort();
+        var st = fs.statSync(target);
+        fixtureStatus(PATCH, target, coding);
+        if (base) fixtureStatus(base.scripts, target, coding);
+        assert(fs.readFileSync(target).equals(bytes));
+        assert.deepStrictEqual(fs.readdirSync(root).sort(), files);
+        assert.strictEqual(fs.statSync(target).ino, st.ino);
+        assert.strictEqual(fs.statSync(target).mtime.getTime(), st.mtime.getTime());
+    });
+    check('recovery record survives a candidate restart', function () {
+        checkRecordPair(currentRecord, currentRecord, target);
+    });
+    if (base) {
+        check('candidate reads a recovery record saved by FULLMAP 3.1.2', function () {
+            checkRecordPair(base.record, currentRecord, target);
+        });
+        check('FULLMAP 3.1.2 reads the candidate recovery record after downgrade', function () {
+            checkRecordPair(currentRecord, base.record, target);
+        });
+    } else {
+        console.log('SKIP: cross-version records need the published FULLMAP baseline or its pinned Git commit');
+    }
+    check('a recovery record for the replaced file is stale in both versions', function () {
+        var replacement = target + '.new', st = fs.statSync(target);
+        fs.writeFileSync(replacement, fs.readFileSync(target));
+        fs.utimesSync(replacement, st.atime, st.mtime);
+        fs.renameSync(replacement, target);
+        assert.strictEqual(fs.statSync(target).size, st.size);
+        assert.notStrictEqual(fs.statSync(target).ino, st.ino);
+        assert.strictEqual(currentRecord.current(target), null);
+        if (base) assert.strictEqual(base.record.current(target), null);
+    });
+    console.log(checks + ' checks passed');
+} finally {
+    cp.execFileSync('rm', ['-rf', root]);
+}

@@ -443,6 +443,7 @@ private:
         int64_t last_ms = 0;
         int last_kmh = -2;
         AdasStatus last_adas;
+        bool background_pending = false;
         bool has_frame = false;      /* it has had a picture on this connection */
         bool refused = false;        /* a frame of its size was refused; said once */
         uint32_t dropped = 0;        /* a refused layer's ref: its echo is not an error */
@@ -497,6 +498,10 @@ private:
         std::vector<uint8_t> alpha_up, rgba, rgba_up;
         size_t want = 0;
         int64_t last_ms = 0;
+        GuidanceData last_data;
+        unsigned locale_revision = 0;
+        bool last_has_background = false;
+        bool background_pending = false;
         bool has_frame = false;
         bool card_active = false;    /* the PMG feed reports a maneuver */
         bool refused = false;
@@ -522,6 +527,7 @@ private:
         std::vector<uint8_t> atlas, alpha, alpha_up, rgba, rgba_up;
         size_t want = 0;
         int64_t last_ms = 0;
+        int64_t energy_anim_until_ms = 0;
         BcData last_data;
         bool has_frame = false;
         bool refused = false;

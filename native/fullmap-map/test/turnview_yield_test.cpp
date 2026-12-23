@@ -38,6 +38,10 @@ int main() {
  unlink(p.c_str());TurnViewYield f(true,p);f.poll(0);ok("missing status at startup remains optional",f.cluster_enabled());
  {std::ofstream out(p);out<<shown;}chmod(p.c_str(),0644);f.poll(300);ok("regular readable atomic-style snapshot observed",f.paused());
  const std::string other=p+".new";{std::ofstream out(other);out<<clear;}chmod(other.c_str(),0644);rename(other.c_str(),p.c_str());f.poll(600);ok("atomic replacement clear waits for confirmation",f.paused());
- unlink(p.c_str());symlink("/etc/passwd",p.c_str());f.poll(1000);ok("symlink rejected without dropping prior yield",f.paused());unlink(p.c_str());
+ unlink(p.c_str());
+ const bool linked = symlink("/etc/passwd", p.c_str()) == 0;
+ f.poll(1000);
+ ok("symlink rejected without dropping prior yield", linked && f.paused());
+ unlink(p.c_str());
  std::printf("%d failures\n",failures);return failures?1:0;
 }

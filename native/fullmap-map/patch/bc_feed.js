@@ -584,6 +584,7 @@ function createCoverManager(opts) {
     var outPath = (opts && opts.coverPath) || COVER_PATH;
     var onRev = opts && opts.onRev;
     var rev = 0;
+    var lastRevision = 0;
     var lastHash = '';
     var chunkState = null;
     var fileSeq = 0;
@@ -602,9 +603,11 @@ function createCoverManager(opts) {
         if (!buf || !buf.length || buf.length > MAX_COVER_BYTES) return false;
         var h = fnv1aHash(buf);
         if (h === lastHash && rev > 0) return false;
-        lastHash = h;
-        rev++;
         try { writeAtomicBytes(outPath, buf, 0o644); } catch (e) { return false; }
+        // Clear publishes zero, but its snapshot may be coalesced with the
+        // next cover. Never give that cover the revision of a prior one.
+        lastHash = h;
+        rev = ++lastRevision;
         if (onRev) onRev(rev, nowMs);
         return true;
     }

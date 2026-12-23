@@ -10,13 +10,14 @@
 var assert = require('assert');
 var cp = require('child_process');
 var fs = require('fs');
-var os = require('os');
 var path = require('path');
+var tmp = require('./tmp.js');
 
 var SCRIPT = path.join(__dirname, '..', '..', 'tools', 'collect-logs.sh');
-var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'woc-collect-'));
+var dir = tmp.dir();
 var bin = path.join(dir, 'bin');
 fs.mkdirSync(bin);
+fs.symlinkSync(process.execPath, path.join(bin, 'node'));
 var DEV = path.join(dir, 'net-dev'), BAND = path.join(dir, 'wifi-band.json');
 var KERNEL = path.join(dir, 'journal-kernel'), DMESG = path.join(dir, 'dmesg-out');
 
@@ -86,7 +87,7 @@ var VINS = ['WBA8E9C50GK123456', 'GK12345'];
 var U = path.join(dir, 'unit'), CUR = path.join(dir, 'current'), SNAP = path.join(dir, 'snapshot');
 function mk(rel, text) {
     var f = path.join(U, rel);
-    fs.mkdirSync(path.dirname(f), { recursive: true });
+    tmp.mkdirp(path.dirname(f));
     fs.writeFileSync(f, text);
     return f;
 }
@@ -105,7 +106,7 @@ coding[0x2c + 0x75a] = 7 << 1;
 coding.write('WBA8E9C50GK123456', 0x100);
 mk('dev/shm/rawcodingdata', coding);
 /* the deploy tool: its version, the tools, state.json with what must stay */
-fs.mkdirSync(path.join(U, 'var/opt/mgu-deploy/versions/0.8.9'), { recursive: true });
+tmp.mkdirp(path.join(U, 'var/opt/mgu-deploy/versions/0.8.9'));
 fs.symlinkSync('versions/0.8.9', path.join(U, 'var/opt/mgu-deploy/current'));
 ['fullmap-map@0.9.7', 'cluster-render@0.4.3'].forEach(function (t) {
     var id = t.split('@')[0], v = t.split('@')[1];
@@ -215,5 +216,3 @@ cp.execFileSync(process.execPath, [path.join(CUR, 'logs_extra.js'), 'snapshot', 
 assert.deepStrictEqual(fs.readdirSync(snap3).sort(), ['core-dumps.txt', 'restartInfo-crashhandler.xml']);
 assert(fs.readFileSync(path.join(snap3, 'core-dumps.txt'), 'utf8').indexOf('kerneldump') < 0);
 console.log('ok   a hung sqlite3 is killed at 2 s; what is absent is left out');
-
-try { fs.rmSync ? fs.rmSync(dir, { recursive: true, force: true }) : null; } catch (e) { /* left in tmp */ }

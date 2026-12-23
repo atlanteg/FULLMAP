@@ -306,6 +306,7 @@ struct GuidanceData {
         return turn > kTurnNone || arrival_hh >= 0 || distance_m >= 0 || eta_min >= 0 ||
                remain_m >= 0;
     }
+    bool same_card(const GuidanceData &previous, int kind) const;
 };
 
 /* A reading the feed has not refreshed in this long is a route that ended,

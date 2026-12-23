@@ -26,15 +26,23 @@ const dir='apps/atlanteg_fullmap';
 const a=JSON.parse(fs.readFileSync(dir+'/mgu-app.json')),release=JSON.parse(fs.readFileSync(dir+'/release.json'));
 if(a.id!=='atlanteg_fullmap'||a.version!==version||release.requires['fullmap-map']!==version)throw Error('App identity/version/dependency differs');
 const file=path.join(out,a.id+'@'+version+'.tgz');fs.copyFileSync(dir+'/'+a.id+'@'+version+'.src.tgz',file);
+const iconName='atlanteg_fullmap.png';
+const iconPath=path.join(dir,'package/rhmiData/variantGroups/Common/images/fullmap-eyes.png');
+const iconBytes=fs.readFileSync(iconPath);
+fs.writeFileSync(path.join(out,iconName),iconBytes);
 rows.push({c:Object.assign({id:a.id,kind:'app',version,title:'FULLMAP',description:'Fullscreen CarPlay / Android Auto maps with multilingual cluster widgets.',build:'unit'},release),file});
 const catalog={schema:2,components:rows.map(({c,file})=>{
  const b=fs.readFileSync(file),r={};
  for(const k of ['id','kind','version','title','description','requires','uninstallable','mguHmi','mguProvides'])if(c[k]!==undefined)r[k]=c[k];
- if(c.kind==='app')r.build='unit';
+ if(c.kind==='app') {
+  r.build='unit';
+  r.icon='https://github.com/atlanteg/fullmap/releases/download/v'+version+'/'+iconName;
+  r.iconSha256=sha(iconBytes);
+ }
  r.texts={ru:{title:'FULLMAP',description:'Полноэкранные карты и виджеты на приборке с выбором языка.'}};
  r.artifact={name:path.basename(file),size:b.length,sha256:sha(b),url:'https://github.com/atlanteg/fullmap/releases/download/v'+version+'/'+path.basename(file)};return r;
 })};
 require('../release/catalog.js').parse(JSON.stringify(catalog));
 fs.writeFileSync(path.join(out,'catalog.json'),JSON.stringify(catalog,null,2)+'\n');
-fs.writeFileSync(path.join(out,'SHA256SUMS.txt'),rows.map(({file})=>sha(fs.readFileSync(file))+'  '+path.basename(file)).concat(sha(fs.readFileSync(path.join(out,'catalog.json')))+'  catalog.json').join('\n')+'\n');
+fs.writeFileSync(path.join(out,'SHA256SUMS.txt'),rows.map(({file})=>sha(fs.readFileSync(file))+'  '+path.basename(file)).concat(sha(iconBytes)+'  '+iconName,sha(fs.readFileSync(path.join(out,'catalog.json')))+'  catalog.json').join('\n')+'\n');
 console.log(JSON.stringify(catalog,null,2));

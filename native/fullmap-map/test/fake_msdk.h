@@ -16,6 +16,7 @@
  *   "header WxH"        DecodeHeader read an SPS
  *   "init WxH"          the decoder set up for a sequence
  *   "vpp-init X,Y,W,H"  VPP set up for an input rect
+ *   "vpp-reset X,Y,W,H" VPP reset to a new input rect
  *   "decode-sync"       SyncOperation on a decode task
  *   "vpp X,Y,W,H"       VPP run on a picture with this input rect
  *   "vpp-sync"          SyncOperation on a VPP task
@@ -35,7 +36,7 @@ namespace fake_msdk {
 extern std::vector<std::string> calls;
 
 /* A failure to give in sessions made with GPU copy: call ("MFXInitEx",
- * "SetHandle", "DECODE_QueryIOSurf", "VPP_Init", "VPP_Run") returns status
+ * "SetHandle", "DECODE_QueryIOSurf", "VPP_Init", "VPP_Reset", "VPP_Run") returns status
  * after succeeding `after` times, `times` times (0: every time after). A
  * VPP run fails only into an output its GPU copy would take (planes and
  * pitch 16-byte aligned). */

@@ -55,16 +55,22 @@ function setMode(m) { fs.writeFileSync(MODE, m); }
  *   hold    nothing (connecting, or connected and silent); exit 3 on a change
  * Any start exits once the mode is quit or the file is gone. */
 var FAKE = path.join(dir, 'dlt-receive');
-fs.writeFileSync(FAKE, '#!' + process.execPath + '\n' + [
+fs.writeFileSync(FAKE, '#!/bin/sh\n' + [
+    'fixture_dir=${0%/*}',
+    'if [ "$(cat "$fixture_dir/mode" 2>/dev/null)" = refuse ]; then',
+    '    printf "%s\\n" "[ 1234.567890]~DLT~  321~ERROR    ~dlt_client_connect: ERROR: failed to connect! Connection refused"',
+    '    cat "$fixture_dir/refuse-stderr" >&2',
+    '    exit 1',
+    'fi',
+    'exec "$PATCHD_DLT_TEST_NODE" "$fixture_dir/dlt-stream.js"',
+].join('\n') + '\n', { mode: 0o755 });
+fs.writeFileSync(path.join(dir, 'refuse-stderr'), 'x'.repeat(3000) + '\nconnect: Connection refused\n');
+fs.writeFileSync(path.join(dir, 'dlt-stream.js'), [
     "var fs = require('fs');",
     "var MODE = " + JSON.stringify(MODE) + ";",
     "function mode() { try { return fs.readFileSync(MODE, 'utf8'); } catch (e) { return 'quit'; } }",
     "var m = mode();",
-    "if (m === 'refuse') {",
-    "    process.stdout.write('[ 1234.567890]~DLT~  321~ERROR    ~dlt_client_connect: ERROR: failed to connect! Connection refused\\n');",
-    "    process.stderr.write(new Array(3001).join('x') + '\\nconnect: Connection refused\\n');",
-    "    process.exitCode = 1;",
-    "} else if (m === 'stream' || m === 'hold') {",
+    "if (m === 'stream' || m === 'hold') {",
     "    if (m === 'stream') {",
     "        process.stdout.write('[ 1234.600000]~DLT~  321~INFO     ~dlt_client_connect: connected\\n');",
     "        process.stdout.write('2026/10/25 12:00:00.000000   1 000 ECU1 CPAA CPAA log info V 1 [Adding display: 2]\\n');",
@@ -81,7 +87,6 @@ fs.writeFileSync(FAKE, '#!' + process.execPath + '\n' + [
     "    }, 20);",
     "}",
 ].join('\n') + '\n');
-fs.chmodSync(FAKE, 0o755);
 
 /* A journalctl that ends at once, so the journal followers stay quiet. */
 var BIN = path.join(dir, 'bin');
@@ -93,6 +98,7 @@ function startPatchd(name, dltReceive, extraEnv) {
     var sock = path.join(dir, name, 'patch.sock');
     var env = Object.assign({}, process.env, {
         PATH: BIN + path.delimiter + process.env.PATH,
+        PATCHD_DLT_TEST_NODE: process.execPath,
         WOC_PATCH_SOCK: sock,
         WOC_CARPLAY: path.join(dir, 'no-carplay'),
         WOC_DLT_RECEIVE: dltReceive,
@@ -141,7 +147,7 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 /* Poll the logs reply until pred(reply) holds; resolves to the last reply. */
 async function waitFor(p, what, pred) {
     var r = null;
-    var until = Date.now() + 15000;
+    var until = Date.now() + 30000;
     while (Date.now() < until) {
         r = await logs(p);
         if (r && pred(r)) return r;
@@ -276,12 +282,12 @@ async function main() {
      * they run alongside the cases below, and end before the backoff case,
      * whose timing runs with nothing else in parallel. */
     var faultRuns = FAULT ? null : ['early', 'late', 'uncaught'].map(faultRun);
+    setMode('refuse');
     var p = startPatchd('a', FAKE);
     if (FAULT === 'early') throw new Error('injected early fault');
     var r;
 
     /* A dlt-receive that cannot connect, start after start. */
-    setMode('refuse');
     r = await waitFor(p, 'five failed starts', function (r) { return r.dlt.failed_runs >= 5; });
     if (FAULT === 'late') throw new Error('injected late fault');
     if (FAULT === 'uncaught') await new Promise(function () { setTimeout(function () { throw new Error('injected uncaught fault'); }, 0); });
@@ -347,24 +353,29 @@ async function main() {
 
     /* The respawn delay backs off over consecutive failed starts and stays
      * capped, so a DLT daemon that never accepts a local client is not
-     * respawned at a fixed short interval forever. A base well above a start's
-     * own duration keeps the delay the dominant term in each run-to-run gap. */
+     * respawned at a fixed short interval forever. Measure the wait from the
+     * previous exit to the next start, independent of process startup time. */
     var faultResults = await Promise.all(faultRuns);
-    var BK_BASE = 200, BK_CAP = 800;
-    var b = startPatchd('c', FAKE, { WOC_DLT_RETRY_MS: String(BK_BASE), WOC_DLT_RETRY_MAX_MS: String(BK_CAP) });
-    setMode('refuse');
-    var starts = [];
-    var until = Date.now() + 10000;
-    while (starts.length < 6 && Date.now() < until) {
+    var BK_BASE = 1000, BK_CAP = 4000;
+    var refuse = path.join(dir, 'dlt-refuse');
+    /* Keep each failure observable even when a logs reply needs a slow
+     * probe in the emulated runtime. The fake's run time is not measured. */
+    fs.writeFileSync(refuse, '#!/bin/sh\nsleep 2\nexit 1\n', { mode: 0o755 });
+    var b = startPatchd('c', refuse, { WOC_DLT_RETRY_MS: String(BK_BASE), WOC_DLT_RETRY_MAX_MS: String(BK_CAP) });
+    var exits = [];
+    var until = Date.now() + 45000;
+    while (exits.length < 5 && Date.now() < until) {
         r = await logs(b);
-        if (r && r.dlt.last_exit && starts[starts.length - 1] !== r.dlt.last_exit.started) starts.push(r.dlt.last_exit.started);
-        await sleep(15);
+        if (r && r.dlt.last_exit && exits.length < r.dlt.failed_runs) exits[r.dlt.failed_runs - 1] = r.dlt.last_exit;
+        await sleep(30);
     }
-    ok('backoff: enough failed starts observed', starts.length >= 5, starts.length);
-    var gaps = [];
-    for (var g = 1; g < starts.length; g++) gaps.push(starts[g] - starts[g - 1]);
-    ok('backoff: the delay grows with the streak', gaps.length >= 3 && gaps[1] > gaps[0] + 50 && gaps[2] > gaps[1] + 50, JSON.stringify(gaps));
-    ok('backoff: the delay stays capped', Math.max.apply(null, gaps) <= BK_CAP + 400, JSON.stringify(gaps));
+    var gaps = [1, 2, 3, 4].map(function (i) {
+        return exits[i] && exits[i - 1] ? exits[i].started - exits[i - 1].ended : null;
+    });
+    ok('backoff: the first five failed starts observed', gaps.every(function (gap) { return gap !== null; }), JSON.stringify(gaps));
+    ok('backoff: the delay doubles and stays capped', [BK_BASE, 2 * BK_BASE, BK_CAP, BK_CAP].every(function (want, i) {
+        return gaps[i] !== null && want - 200 <= gaps[i] && gaps[i] <= want + 400;
+    }), JSON.stringify(gaps));
     b.child.kill('SIGTERM');
 
     await capturePolls();

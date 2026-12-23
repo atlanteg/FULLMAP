@@ -1406,29 +1406,47 @@ void draw_oem_tpms_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, cons
 struct DecodedCover {
     int rev = 0;
     uint32_t side = 0;
+    uint64_t generation = 0;
+    struct stat file = {};
     std::vector<uint8_t> rgba;
     uint8_t glow_r = 56, glow_g = 178, glow_b = 246;
 };
+
+bool same_cover_file(const struct stat &a, const struct stat &b)
+{
+    if (a.st_dev != b.st_dev || a.st_ino != b.st_ino || a.st_size != b.st_size)
+        return false;
+#if defined(__APPLE__)
+    return a.st_mtimespec.tv_sec == b.st_mtimespec.tv_sec && a.st_mtimespec.tv_nsec == b.st_mtimespec.tv_nsec;
+#else
+    return a.st_mtim.tv_sec == b.st_mtim.tv_sec && a.st_mtim.tv_nsec == b.st_mtim.tv_nsec;
+#endif
+}
 
 const DecodedCover *load_cached_cover(int rev, uint32_t side)
 {
     static DecodedCover cache;
     if (rev <= 0 || !side)
         return nullptr;
-    if (cache.rev == rev && cache.side == side && cache.rgba.size() == (size_t)side * side * 4)
-        return &cache;
     const char *env_path = std::getenv("WOC_BC_COVER");
     const char *path = (env_path && env_path[0]) ? env_path : kBcCoverPath;
     auto fallback_cache = [&]() -> const DecodedCover * {
         return (cache.side == side && cache.rgba.size() == (size_t)side * side * 4) ? &cache : nullptr;
     };
     struct stat st;
-    if (stat(path, &st) != 0 || st.st_size <= 0 || st.st_size > 2 * 1024 * 1024) {
+    if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
         return fallback_cache();
-    }
+    /* A cover revision can be reused after the feed clears artwork or
+     * restarts. An atomic replacement of the file still changes its identity. */
+    if (cache.rev == rev && fallback_cache() && same_cover_file(st, cache.file))
+        return &cache;
     FILE *f = fopen(path, "rb");
     if (!f)
         return fallback_cache();
+    if (fstat(fileno(f), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > 2 * 1024 * 1024) {
+        fclose(f);
+        return fallback_cache();
+    }
     std::vector<uint8_t> raw((size_t)st.st_size);
     const size_t got = fread(raw.data(), 1, raw.size(), f);
     fclose(f);
@@ -1479,6 +1497,8 @@ const DecodedCover *load_cached_cover(int rev, uint32_t side)
         }
     }
     stbi_image_free(px);
+    cache.file = st;
+    ++cache.generation;
     if (cnt > 0) {
         cache.glow_r = (uint8_t)(sr / cnt);
         cache.glow_g = (uint8_t)(sg / cnt);
@@ -1487,6 +1507,32 @@ const DecodedCover *load_cached_cover(int rev, uint32_t side)
         cache.glow_r = 56; cache.glow_g = 178; cache.glow_b = 246;
     }
     return &cache;
+}
+
+void copy_wing_backdrop(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
+                        const DecodedCover *cover, int ox, int oy)
+{
+    struct Backdrop {
+        uint32_t w = 0, h = 0;
+        int ox = 0, oy = 0;
+        uint64_t cover_generation = 0;
+        std::vector<uint8_t> rgba;
+    };
+    static Backdrop cache;
+    const uint64_t generation = cover ? cover->generation : 0;
+    /* The pixels are independent of text, playback and language. A single
+     * entry covers progress updates as well as revisiting Media via BC. */
+    if (cache.w != w || cache.h != h || cache.ox != ox || cache.oy != oy || cache.cover_generation != generation) {
+        cache.rgba.assign((size_t)w * h * 4, 0);
+        fill_wing_backdrop(&cache.rgba, w, h, cover ? cover->rgba.data() : nullptr,
+                           cover ? cover->side : 0u, ox, oy);
+        cache.w = w;
+        cache.h = h;
+        cache.ox = ox;
+        cache.oy = oy;
+        cache.cover_generation = generation;
+    }
+    *rgba = cache.rgba;
 }
 
 void blit_cover_rounded(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
@@ -1534,7 +1580,7 @@ void draw_oem_media_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, con
 
     /* The wing wash first, artwork or not. The glow underneath is only for
      * the empty tile: with a cover the artwork itself carries the light. */
-    fill_wing_backdrop(rgba, w, h, cov ? cov->rgba.data() : nullptr, cov ? cov->side : 0u, ox, oy);
+    copy_wing_backdrop(rgba, w, h, cov, ox, oy);
     if (!cov) {
         rgba_radial_glow(rgba, w, h, (double)mid_x, (double)cover_y + cover_side * 0.5,
                          (double)f.L(138), 56, 178, 246, has_media ? 38 : 24);
@@ -1674,6 +1720,37 @@ bool BcData::same(const BcData &o) const
     return true;
 }
 
+bool BcData::same_for_render(const BcData &o, bool rgba) const
+{
+    if (page != o.page || fullmap_revision != o.fullmap_revision)
+        return false;
+    switch (page) {
+    case kBcEnergy:
+        if (rgba) {
+            return fuel_x10 == o.fuel_x10 && inst_fuel_x10 == o.inst_fuel_x10 &&
+                   elec_x10 == o.elec_x10 && inst_elec_x10 == o.inst_elec_x10 &&
+                   range_km == o.range_km && ev_range_km == o.ev_range_km &&
+                   hv_soc == o.hv_soc && drive_pct == o.drive_pct && recup_pct == o.recup_pct;
+        }
+        // The video overlay renders Trip in the Energy slot.
+        // fall through
+    case kBcTrip:
+        return trip_km_x10 == o.trip_km_x10 && drive_min == o.drive_min && fuel_x10 == o.fuel_x10 &&
+               elec_x10 == o.elec_x10 && range_km == o.range_km && ev_range_km == o.ev_range_km;
+    case kBcTpms:
+        for (int i = 0; i < 4; i++)
+            if (press_kpa[i] != o.press_kpa[i] || target_kpa[i] != o.target_kpa[i] ||
+                temp_c[i] != o.temp_c[i] || warn[i] != o.warn[i])
+                return false;
+        return true;
+    case kBcMedia:
+        return title == o.title && artist == o.artist && playing == o.playing &&
+               pos_s == o.pos_s && dur_s == o.dur_s && (!rgba || cover_rev == o.cover_rev);
+    default:
+        return true;
+    }
+}
+
 BcStore &BcStore::instance()
 {
     static BcStore s;
@@ -1808,7 +1885,8 @@ bool bc_overlay_draw_rgba(const BcOverlaySpec &spec, std::vector<uint8_t> *rgba)
 {
     if (!rgba || !bc_spec_valid(spec) || spec.data.page == kBcOff)
         return false;
-    rgba->assign((size_t)spec.w * spec.h * 4, 0);
+    if (spec.data.page != kBcMedia)
+        rgba->assign((size_t)spec.w * spec.h * 4, 0);
     /* No plate. The reference draws its right widget straight onto the gauge
      * face: the only background it has is the wing-shaped artwork wash on the
      * media page, and the trip / TPMS pages are bare text over the dial. The

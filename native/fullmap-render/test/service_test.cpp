@@ -801,12 +801,23 @@ static void repeats()
         c.frame(map, &b, 1);
         s.pump(c, &now);
         ok("to a service without repeats: the frame", has(s.take(), frame));
-        c.repeat(map, 2);
-        c.repeat(map, 3);
+        const bool second = c.repeat(map, 2);
         s.pump(c, &now);
-        const std::vector<std::string> m = s.take();
-        ok("and each repeat as the last frame whole again, newest id",
-           m.size() == 2 && m[0] == "F 2 " + std::to_string(f1.size()) && m[1] == "F 3 " + std::to_string(f1.size()));
+        const std::string bytes = std::to_string(f1.size());
+        ok("and a repeat as the last frame whole again, with its id",
+           second && s.take() == std::vector<std::string>{"F 2 " + bytes});
+
+        /* Keep the next whole-frame repeat in flight regardless of the
+         * kernel's default socket buffer size. Another identical repeat
+         * can use that frame instead of filling the socket twice. */
+        const int send_buffer = 64 * 1024;
+        const bool limited = setsockopt(c.fd(), SOL_SOCKET, SO_SNDBUF, &send_buffer, sizeof send_buffer) == 0;
+        const bool third = c.repeat(map, 3);
+        const bool in_flight = c.wants_write() && !c.frame_waiting(map);
+        const bool fourth = c.repeat(map, 4);
+        s.pump(c, &now);
+        ok("back-to-back repeats on a legacy service share one whole frame in flight",
+           limited && third && in_flight && fourth && s.take() == std::vector<std::string>{"F 3 " + bytes});
         std::vector<uint8_t> copy;
         ok("the last frame is kept", c.latest(map, &copy) && copy == f1);
     }

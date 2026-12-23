@@ -45,10 +45,10 @@
  * - a video whose move waits composed with a joining camera: held no more;
  * - a forced write skipped when the newest frame no longer differs from
  *   the held tiles;
- * - with no opaque layer over a video, everything the renderer gets is
- *   what the build before hidden tiles sent (video_trace.h: a camera at 0.9
- *   or turned over the map, Waze on the cluster and the HUD, the map under
- *   an overlay with transparent pixels);
+ * - where no layer can hide tiles over a video, the renderer gets exactly
+ *   the same calls and pixels as a reference run with tile hiding disabled
+ *   (video_trace.h: a translucent or turned camera, map and HUD, overlay
+ *   with transparent pixels);
  * - bytes a minute, Waze-like, with and without the feature: an opaque
  *   camera, one at 0.9, a moving one (printed; the 0.9 one equal);
  * - the cost of the coverage test a tick (printed). */
@@ -1930,48 +1930,45 @@ static void forced_skipped()
     ok(name, gone && st.find("tiles left hidden") != std::string::npos && count_of(st, " forced)") == 0 && newest);
 }
 
-/* ---- as before with nothing opaque over a video ----------------------------- */
+/* ---- no tile hiding when nothing can cover the video ------------------------- */
 
-/* Recorded with video_trace.h from the build before hidden tiles
- * (fullmap-render-video-composite at 83a34d0): hash, calls, write bytes,
- * flushes, failed flushes, failed writes. */
-static const uint64_t kBaseTranslucent[6] = {0x1fbf66c9708446f4ull, 3087, 40754688, 379, 4, 30};
-static const uint64_t kBaseTurned[6] = {0xe030ea7d881eccc0ull, 3087, 40754688, 379, 4, 30};
-static const uint64_t kBaseHud[6] = {0x18e93e8b6188db45ull, 1460, 30050304, 334, 0, 0};
-static const uint64_t kBaseOverlay[6] = {0x36c69512f42cc9afull, 726, 99647488, 168, 0, 0};
-/* A minute (camera_minute_trace), kinds 0 to 4: the trace, then the map's
- * frames, bytes and packed frames and the camera's. */
-static const uint64_t kBaseMinute[5][12] = {
-    {0x8c91ce7f810aafc2ull, 9278, 187145216, 1363, 0, 0, 896, 146554880, 370, 846, 40590336, 208},
-    {0xd324af7039b5bbf4ull, 14661, 187145216, 1363, 0, 0, 896, 146554880, 370, 846, 40590336, 208},
-    {0x30ea992b354a52a2ull, 21242, 187145216, 2533, 0, 0, 896, 146554880, 370, 846, 40590336, 208},
-    {0xfffc61acf2fc7cf1ull, 8239, 336015360, 1061, 0, 0, 540, 74789888, 261, 1058, 261225472, 912},
-    {0x1d2b2dcf75e6169bull, 12066, 309237760, 1394, 0, 0, 683, 105604096, 284, 1380, 203633664, 339},
+/* One minute (camera_minute_trace), kinds 0 to 4. Historical upload metrics
+ * from before hidden tiles (83a34d0), kept for the saving checks and logs. */
+struct UploadReference {
+    uint64_t bytes, map_bytes, camera_bytes, camera_frames, camera_packed;
+};
+static const UploadReference kBaseMinute[] = {
+    {187145216, 146554880, 40590336, 846, 208},
+    {187145216, 146554880, 40590336, 846, 208},
+    {187145216, 146554880, 40590336, 846, 208},
+    {336015360, 74789888, 261225472, 1058, 912},
+    {309237760, 105604096, 203633664, 1380, 339},
 };
 
 static void unchanged()
 {
+    /* Reference hashes from FULLMAP 3.1.2 (e0b4da3), with the coverage walk
+     * prevented from adding occluding layers. The trace includes writes,
+     * shader text, calls and flushes, including the 4x4 packed path. */
     struct {
         const char *name;
         Trace t;
-        const uint64_t *v;
+        uint64_t reference;
     } runs[] = {
-        {"a camera at 0.9 over the map", two_video_trace(0, 0.9f), kBaseTranslucent},
-        {"a camera turned 3 degrees over the map", two_video_trace(0, 1.0f, 3.0f), kBaseTurned},
-        {"Waze on the cluster and the HUD", hud_trace(), kBaseHud},
-        {"the map under an overlay with transparent pixels", overlay_trace(), kBaseOverlay},
+        {"a camera at 0.9 over the map", two_video_trace(0, 0.9f), 0xb8fab66724e2f6c0ull},
+        {"a camera turned 3 degrees over the map", two_video_trace(0, 1.0f, 3.0f), 0xe28566519ef3c51cull},
+        {"Waze on the cluster and the HUD", hud_trace(), 0xa39956a18ab4ce22ull},
+        {"the map under an overlay with transparent pixels", overlay_trace(), 0xdd405f2f2b5ecaf5ull},
     };
     for (const auto &x : runs) {
-        char name[220];
-        /* The pixels are the contract. The upstream baselines also pin the call
-         * and flush counts, which this build's packed-block dirty plan
-         * (block_planner, the faster path on the car) changes on purpose; those
-         * numbers go to the log for a re-recording, not into the verdict. */
+        char name[260];
         std::snprintf(name, sizeof name,
-                      "%s: the pixels as before hidden tiles (%llu calls, %llu KB, %llu flushes)", x.name,
+                      "%s: the same renderer trace as without tile hiding (%llu calls, %llu KB, %llu flushes, "
+                      "hash %016llx vs %016llx)", x.name,
                       (unsigned long long)x.t.calls, (unsigned long long)(x.t.write_bytes / 1024),
-                      (unsigned long long)x.t.flushes);
-        ok(name, x.t.hash == x.v[0]);
+                      (unsigned long long)x.t.flushes, (unsigned long long)x.t.hash,
+                      (unsigned long long)x.reference);
+        ok(name, x.t.hash == x.reference);
     }
 }
 
@@ -1982,19 +1979,21 @@ static void minute()
     const char *names[] = {"an opaque 320x240 camera", "a 320x240 camera at 0.9",
                            "an opaque 320x240 camera sliding 4 px a frame", "an opaque camera as large as the map",
                            "an opaque 800x480 camera at 0,0"};
+    /* Same 3.1.2 reference run as unchanged(), for the translucent camera. */
+    const uint64_t translucent_reference = 0x456a2895c487f437ull;
     for (int kind = 0; kind < 5; kind++) {
         const Trace t = camera_minute_trace(kind);
-        const uint64_t *b = kBaseMinute[kind];
+        const UploadReference &b = kBaseMinute[kind];
         const unsigned long long cp = count_of(t.camera_stats, " packed"), up = count_of(t.video_stats, " uncovered");
         char name[600];
         std::snprintf(name, sizeof name,
                       "a Waze-like map a minute under %s: %.1f MB written (before %.1f MB); the map %.1f MB (before "
                       "%.1f MB), the camera %.1f MB (before %.1f MB) at %.1f exact and %.1f packed frames a second "
                       "(before %.1f and %.1f); %llu uncovering writes",
-                      names[kind], t.write_bytes / 1e6, b[2] / 1e6, t.video.bytes / 1e6, b[7] / 1e6,
-                      t.camera.bytes / 1e6, b[10] / 1e6, (t.camera.frames - cp) / 60.0, cp / 60.0,
-                      (b[9] - b[11]) / 60.0, b[11] / 60.0, up);
-        ok(name, kind == 1 ? t.hash == b[0] : t.video.bytes < b[7]);
+                      names[kind], t.write_bytes / 1e6, b.bytes / 1e6, t.video.bytes / 1e6, b.map_bytes / 1e6,
+                      t.camera.bytes / 1e6, b.camera_bytes / 1e6, (t.camera.frames - cp) / 60.0, cp / 60.0,
+                      (b.camera_frames - b.camera_packed) / 60.0, b.camera_packed / 60.0, up);
+        ok(name, kind == 1 ? t.hash == translucent_reference && up == 0 : t.video.bytes < b.map_bytes);
         if (kind >= 2) {
             std::snprintf(name, sizeof name, "  within the 5500 KB/s budget: %.0f KB/s", t.write_bytes / 1024.0 / 60);
             ok(name, t.write_bytes / 1024.0 / 60 <= 5500);

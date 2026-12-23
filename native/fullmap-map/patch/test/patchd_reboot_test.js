@@ -73,12 +73,9 @@ function daemon(t) {
     c.stdout.on('data', function (b) { log += b; });
     c.stderr.on('data', function (b) { log += b; });
     return new Promise(function (resolve, reject) {
+        var connected = false;
         (function wait(n) {
-            if (!fs.existsSync(t.sock)) {
-                if (n > 200) { reject(new Error('patchd did not listen: ' + log)); return; }
-                setTimeout(function () { wait(n + 1); }, 50);
-                return;
-            }
+            if (n > 200 || c.exitCode !== null) { reject(new Error('patchd did not listen: ' + log)); return; }
             var s = net.connect(t.sock), buf = '', waiters = [];
             var api = {
                 send: function (o) { s.write(JSON.stringify(o) + '\n'); },
@@ -99,7 +96,13 @@ function daemon(t) {
                     waiters = waiters.filter(function (w) { if (w.pred(m)) { w.res(m); return false; } return true; });
                 }
             });
-            s.on('connect', function () { resolve(api); });
+            s.on('error', function (err) {
+                s.destroy();
+                if (!connected && (err.code === 'ENOENT' || err.code === 'ECONNREFUSED')) {
+                    setTimeout(function () { wait(n + 1); }, 50);
+                } else if (!connected) reject(err);
+            });
+            s.on('connect', function () { connected = true; resolve(api); });
         })(0);
     });
 }
@@ -121,9 +124,10 @@ async function main() {
     var before = await status(p);
 
     fs.writeFileSync(t.mode, 'error');
+    var result = p.next(refused);
     p.send({ cmd: 'reboot' });
     var first = await p.next(reply);
-    var rb = await p.next(refused);
+    var rb = await result;
     var st = await status(p);
     ok('the request is NSM\'s normal restart', first.ok === true && calls(t)[0] === '--requestRestart 7 --normal', calls(t).join('; '));
     ok('"[Error. …]" with exit 0: the restart failed, refused, with its reason; CarPlay\'s state as it was', rb.reason === 'ProxyLifecycleControl not available!' &&
@@ -131,9 +135,10 @@ async function main() {
         st.state === before.state && st.carplay === 'deferred' && st.busy === null, JSON.stringify([rb, st]));
 
     fs.writeFileSync(t.mode, 'exit');
+    result = p.next(refused);
     p.send({ cmd: 'reboot' });
     first = await p.next(reply);
-    rb = await p.next(refused);
+    rb = await result;
     st = await status(p);
     ok('a failed request is no restart: the next one runs; a non-zero exit ends it with stderr', first.ok === true &&
         rb.reason === 'nsm_control: cannot reach NSM' && st.restart.code === 'error' && calls(t).length === 2, JSON.stringify([first, rb]));
@@ -155,9 +160,10 @@ async function main() {
     var u = unit(300);
     fs.writeFileSync(u.mode, 'ok');
     var q = await daemon(u);
+    result = q.next(refused, 5000);
     q.send({ cmd: 'reboot' });
     first = await q.next(reply);
-    rb = await q.next(refused, 5000);
+    rb = await result;
     st = await status(q);
     q.send({ cmd: 'reboot' });
     var again = await q.next(reply);
@@ -193,8 +199,10 @@ async function main() {
     var cpm = path.join(k.d, 'shm', 'activation-pending');
     fs.utimesSync(cpm, stepped, stepped);
     var pk = await daemon(k);
-    st = await pk.next(function (m) { return m.ev === 'status' && m.pending; }, 5000).catch(function () { return null; });
-    ok('this boot\'s marker is kept however old it looks', !!st && st.pending === 'apply' && fs.existsSync(cpm), JSON.stringify(st));
+    var pending = pk.next(function (m) { return m.ev === 'status' && m.pending; }, 15000);
+    pk.send({ cmd: 'status' });
+    st = await pending;
+    ok('this boot\'s marker is kept however old it looks', st.pending === 'apply' && fs.existsSync(cpm), JSON.stringify(st));
     var k2 = unit(0, 'aa-pending');
     var aam = path.join(k2.d, 'shm', 'aa-pending');
     fs.writeFileSync(aam, JSON.stringify({ action: 'apply' }) + '\n');

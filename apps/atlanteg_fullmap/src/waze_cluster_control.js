@@ -329,6 +329,7 @@ function shownOnOf(rs) {
         return null;
     }
     const cluster = rs.cluster === 1, hud = rs.hud === 1;
+    if (cluster && hud) return 'both';
     return cluster ? 'cluster' : hud ? 'hud' : 'off';
 }
 

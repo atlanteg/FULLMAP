@@ -16,6 +16,7 @@ var os = require('os');
 var path = require('path');
 var cp = require('child_process');
 var synthetic = require('./synthetic_carplay.js');
+var legacy = require('./legacy_carplay_fixture.js');
 var gate = require('../head_unit.js');
 
 var CASES = path.join(__dirname, '..', '..', '..', 'fullmap-render', 'test', 'head_unit_cases.jsonl');
@@ -40,34 +41,34 @@ cases.forEach(function (c) {
 });
 
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'woc-hu-patch-'));
-var tgt = path.join(dir, 'carplay'), stock = synthetic.build({}).buf;
+var tgt = path.join(dir, 'carplay'), planFile = path.join(dir, 'map.plan'), stock = synthetic.build({}).buf;
 function fresh() {
-    [tgt + '.fullmap-orig', tgt + '.fullmap-orig.json'].forEach(function (f) { try { fs.unlinkSync(f); } catch (e) {} });
+    [tgt + '.fullmap-orig', tgt + '.fullmap-orig.json', planFile].forEach(function (f) { try { fs.unlinkSync(f); } catch (e) {} });
     fs.writeFileSync(tgt, stock, { mode: 0o755 });
 }
-function apply(extra) { return run(CARPLAY_PATCH, ['apply', '--panel', 'high', '--target', tgt, '--yes'].concat(extra || ['--unproven'])); }
+function plan(extra) { return run(CARPLAY_PATCH, ['plan', '--panel', 'high', '--target', tgt, '--out', planFile].concat(extra || [])); }
 function untouched() { return fs.readFileSync(tgt).equals(stock) && !fs.existsSync(tgt + '.fullmap-orig'); }
 
 try {
     [['HIGH', headUnit.HIGH], ['MID', headUnit.MID], ['HIGH F', headUnit.HIGHF]].forEach(function (u) {
         fresh();
         headUnit.set(u[1]);
-        var r = apply();
-        ok(u[0] + ': carplay apply patches', r.code === 0 && /patched OK/.test(r.out) && !fs.readFileSync(tgt).equals(stock), r.out);
+        var r = plan();
+        ok(u[0] + ': carplay builds a plan without changing the executable', r.code === 0 && fs.existsSync(planFile) && untouched(), r.out);
     });
     [['no kernel command line', null, 'head unit: unknown variant is not supported (kernel command line unreadable)'],
      ['no hwvariant=', headUnit.NONE, headUnit.REFUSED]].forEach(function (u) {
         fresh();
         headUnit.set(u[1]);
-        var r = apply([]);
-        ok(u[0] + ': carplay apply refuses with the reason line, writes nothing', r.code !== 0 && r.out === 'error: refusing: ' + u[2] + '\n' && untouched(), r.out);
-        r = apply(['--unproven']);
+        var r = plan();
+        ok(u[0] + ': carplay plan refuses with the reason line, writes nothing', r.code !== 0 && r.out === 'error: refusing: ' + u[2] + '\n' && untouched() && !fs.existsSync(planFile), r.out);
+        r = plan(['--unproven']);
         ok(u[0] + ': --unproven does not get past it', r.code !== 0 && r.out === 'error: refusing: ' + u[2] + '\n' && untouched(), r.out);
     });
 
     fresh();
     headUnit.set(headUnit.HIGH);
-    apply();
+    legacy.seed(tgt, stock);
     headUnit.set(headUnit.NONE);
     var r = run(CARPLAY_PATCH, ['revert', '--target', tgt, '--yes']);
     ok('no hwvariant=: carplay revert restores the original', r.code === 0 && fs.readFileSync(tgt).equals(stock), r.out);

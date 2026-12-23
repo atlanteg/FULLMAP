@@ -66,6 +66,16 @@ function dir() {
     return d;
 }
 
+/* Recursive mkdir options were added after the unit's Node 8. */
+function mkdirp(d) {
+    try { fs.mkdirSync(d); } catch (e) {
+        if (e.code === 'EEXIST' && fs.statSync(d).isDirectory()) return;
+        if (e.code !== 'ENOENT') throw e;
+        mkdirp(path.dirname(d));
+        mkdirp(d);
+    }
+}
+
 cp.spawn = function () {
     var c = spawn.apply(this, arguments);
     children.add(c);
@@ -76,4 +86,4 @@ cp.spawn = function () {
 
 process.on('exit', cleanup);
 
-module.exports = { dir: dir, root: root };
+module.exports = { dir: dir, root: root, mkdirp: mkdirp };

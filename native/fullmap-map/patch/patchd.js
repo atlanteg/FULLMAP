@@ -522,22 +522,18 @@ function profilesInUse(p) { return Object.keys(p.own).length > 0; }
 function profilesKept(p) { return profilesInUse(p) || !!p.shared; }
 /* The settings in effect as PROFILES_FILE keeps them. */
 function profileEntry(p) { return p.active ? p.own[p.active] : p.shared; }
-/* Settings as PROFILES_FILE holds them, or null when any key is missing or out
- * of range. fullview_mode is the one word among the numbers;
- * hud_keep_shown missing (a set saved before it) is its default. */
+/* Settings as PROFILES_FILE holds them. Older records lack hud_keep_shown
+ * and the FullView keys. Default those fields when absent and reject an
+ * invalid value that was actually stored. */
 function profileSettings(o) {
     if (!o || typeof o !== 'object') return null;
     var s = {};
     for (var i = 0; i < MAP_KEYS.length; i++) {
         var k = MAP_KEYS[i];
-        if (k === 'fullview_mode') {
-            if (typeof o[k] !== 'string' || !mapValueOk(k, o[k])) return null;
-            s[k] = o[k];
-            continue;
-        }
-        var v = typeof o[k] === 'number' ? String(o[k]) : k === 'hud_keep_shown' && !(k in o) ? String(MAP_DEFAULTS[k]) : null;
-        if (v === null || !mapValueOk(k, v)) return null;
-        s[k] = Number(v);
+        var value = o[k];
+        if (!(k in o) && (k === 'hud_keep_shown' || k.indexOf('fullview_') === 0)) value = MAP_DEFAULTS[k];
+        if (typeof value !== (k === 'fullview_mode' ? 'string' : 'number') || !mapValueOk(k, String(value))) return null;
+        s[k] = value;
     }
     return s;
 }

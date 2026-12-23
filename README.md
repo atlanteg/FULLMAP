@@ -9,7 +9,14 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
-и Telebimmer 0.0.1 с информационным экраном «В разработке».
+и Telebimmer 0.0.2 со своим значком и информационным экраном «В разработке».
+
+## Что изменено в 3.1.3
+
+- В режиме **Полный экран · больше карты** смягчён нижний переход слева и справа от стрелки.
+- Виджеты перерисовываются при изменении отображаемых данных. Размытый фон обложки переиспользуется.
+- Восстановлено управление HUD, когда карта включена на обоих экранах. Исправлен выбор цветов карты и чтение настроек старых водительских профилей.
+- У FULLMAP появился собственный значок в меню iDrive и Store.
 
 ## Что изменено в 3.1.2
 
@@ -153,6 +160,12 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 clusters. FULLMAP adds fullscreen styles, CLASSIC, configurable cards and Store
 updates. The main display modes have been tested.
 
+Version 3.1.3 softens the lower map edge on both sides of the vehicle marker
+in **Fullscreen with map extension**. Widgets redraw when their visible data
+changes and reuse blurred album artwork. The update restores HUD controls when
+both displays are active and fixes the map colour picker and older driver settings.
+FULLMAP has its own icon in the iDrive menu and Store.
+
 In 3.1.2, widgets reuse the retained fullscreen frame. Small changes in
 right-edge source padding keep the map steady in fullscreen and Classic.
 
@@ -167,7 +180,7 @@ Use **FULLMAP language** to follow iDrive or select the language
 for settings and cluster cards. Twelve languages join Russian and English.
 
 Add `atlanteg/FULLMAP` using Store's **Releases** channel. The same source also
-lists Telebimmer 0.0.1, which opens an information screen while in development.
+lists Telebimmer 0.0.2 with its own icon and an information screen while in development.
 The public `catalog` release supplies standard checks and **Update all**;
 packages use HTTPS and size/SHA-256 verification. No unattended installer is
 included. The two independent package IDs are `atlanteg_fullmap` and `fullmap-map`.

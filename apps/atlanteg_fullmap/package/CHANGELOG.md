@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.3
+
+- Soften the lower map edge on both sides of the vehicle marker in Fullscreen with map extension.
+- Redraw widgets when their visible data changes and reuse the blurred album cover.
+- Restore HUD controls for simultaneous displays and fix the cluster map colour picker.
+- Preserve saved settings in older driver profiles.
+- Add a new FULLMAP icon to the iDrive menu and Store.
+
 ## 3.1.2
 
 - Reuse the retained fullscreen frame for widget updates.

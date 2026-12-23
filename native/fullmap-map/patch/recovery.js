@@ -574,6 +574,16 @@ function remountRo(tries, cb) {
     });
 }
 
+/* A failed mount command can still have changed the mount. Keep the lock
+ * until the original read-only state has been checked or restored. */
+function failedWritableRemount(err, finish) {
+    var message = 'remount rw: ' + err.message;
+    if (rootIsReadOnly()) { finish(new Error(message)); return; }
+    remountRo(RO_TRIES, function (roErr) {
+        finish(new Error(message + (roErr ? '; ' + roErr.message : '')));
+    });
+}
+
 /* What a restore of t.files[i] writes, or null when it has no backup of
  * ours: { out, want } (out null when the file holds it already; want, the
  * original's mode and owner, file_mode.js), { other } (another build or
@@ -619,7 +629,7 @@ function repairModes(t, waitMs, cb) {
         writing = true;
         function finish(err) { writing = false; lock.release(); cb(err, err ? 0 : list.length); }
         remount(true, function (mErr) {
-            if (mErr) { finish(new Error('remount rw: ' + mErr.message)); return; }
+            if (mErr) { failedWritableRemount(mErr, finish); return; }
             var wErr = null;
             try {
                 list.forEach(function (x) {
@@ -678,7 +688,7 @@ function restoreTarget(t, onlyIfRunning, fails, cb, waitMs, why) {
         writing = true;
         function finish(err, outcome) { if (!released) { released = true; writing = false; lock.release(); } cb(err, outcome); }
         remount(true, function (mErr) {
-            if (mErr) { finish(new Error('remount rw: ' + mErr.message)); return; }
+            if (mErr) { failedWritableRemount(mErr, finish); return; }
             var wErr = null;
             try {
                 if (writes.length && !lock.holds(t.running, t.target) && (!onlyIfRunning || lock.inUse(t.target))) {

@@ -270,6 +270,8 @@ int main()
         oem.data.pos_s = 83;
         oem.data.dur_s = 225;
         oem.data.cover_rev = 7;
+        oem.ox = 1244;
+        oem.oy = 88;
         check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba.size() == (size_t)440 * 380 * 4,
               "RGBA OEM Media page renders decoded cover art & slant progress bar");
         /* Center of art square (x=220, y=121) should hold the decoded bright red pixel. */
@@ -285,8 +287,60 @@ int main()
             }
         }
         check(slant_cyan > 80, "RGBA OEM Media renders cyan slanted progress fill");
+
+        const size_t wing_px = ((size_t)32 * 440 + 200) * 4;
+        const size_t cover_px = ((size_t)121 * 440 + 220) * 4;
+        const auto red = rgba;
+        check(red[wing_px] > 230 && red[wing_px + 2] < 30 && red[wing_px + 3] == 98,
+              "RGBA media wash shows the cover through the wing contour");
+        oem.data.pos_s = 116;
+        check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba != red &&
+                  std::memcmp(&rgba[wing_px], &red[wing_px], 4) == 0,
+              "RGBA media redraws progress over the same backdrop");
+        const auto progressed = rgba;
+        oem.ox += 40;
+        check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba != progressed,
+              "RGBA media invalidates the backdrop when the layer moves");
+        oem.ox -= 40;
+        oem.w = 536;
+        oem.h = 520;
+        check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba.size() == (size_t)536 * 520 * 4,
+              "RGBA media invalidates the backdrop when the layer resizes");
+        oem.w = 440;
+        oem.h = 380;
+        check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba == progressed,
+              "RGBA media restores identical pixels at its original geometry");
+
+        static const uint8_t kTinyBluePng[] = {
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+            0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+            0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41,
+            0x54, 0x78, 0x9c, 0x63, 0x60, 0x60, 0xf8, 0x0f,
+            0x00, 0x01, 0x03, 0x01, 0x00, 0x08, 0x89, 0xc2,
+            0xec, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+            0x44, 0xae, 0x42, 0x60, 0x82,
+        };
+        const std::string next_cover = cov_tmp + ".new";
+        bool replaced = false;
+        if (FILE *cf = std::fopen(next_cover.c_str(), "wb")) {
+            const bool wrote = std::fwrite(kTinyBluePng, 1, sizeof kTinyBluePng, cf) == sizeof kTinyBluePng;
+            replaced = std::fclose(cf) == 0 && wrote && std::rename(next_cover.c_str(), cov_tmp.c_str()) == 0;
+        }
+        check(replaced && woc::bc_overlay_draw_rgba(oem, &rgba) &&
+                  rgba[wing_px + 2] > 230 && rgba[cover_px + 2] > 230,
+              "RGBA media replaces cached art and backdrop even if the revision is reused");
+        const auto blue = rgba;
+        oem.data.cover_rev = 0;
+        check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba[wing_px + 2] < 100,
+              "RGBA media uses the gradient when artwork is cleared");
+        oem.data.cover_rev = 7;
+        check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba == blue,
+              "RGBA media restores the artwork backdrop after the gradient");
         unsetenv("WOC_BC_COVER");
         ::unlink(cov_tmp.c_str());
+        ::unlink(next_cover.c_str());
     }
 
     /* 7. BcData::same & BcStore check. */
@@ -296,6 +350,37 @@ int main()
     check(!a.same(b), "BcData::same detects changed pos_s");
     woc::BcStore::instance().set(a);
     check(woc::BcStore::instance().get().same(a), "BcStore stores and retrieves BcData");
+
+    a.page = woc::kBcTrip;
+    b = a;
+    b.title = "New track";
+    b.press_kpa[0] = 233;
+    b.inst_fuel_x10 = 86;
+    check(a.same_for_render(b, true), "Trip ignores media, tyre and instantaneous energy updates");
+    b.range_km = 401;
+    check(!a.same_for_render(b, true), "Trip redraws when its range changes");
+    a.page = woc::kBcTpms;
+    b = a;
+    b.range_km = 400;
+    check(a.same_for_render(b, true), "TPMS ignores trip range");
+    b.warn[0] = true;
+    check(!a.same_for_render(b, true), "TPMS redraws for a tyre warning");
+    a.page = woc::kBcMedia;
+    b = a;
+    ++b.cover_rev;
+    check(!a.same_for_render(b, true) && a.same_for_render(b, false),
+          "Cover revision invalidates only the media renderer using artwork");
+    b = a;
+    ++b.fullmap_revision;
+    check(!a.same_for_render(b, true), "Language invalidates the media page");
+    a.page = woc::kBcEnergy;
+    b = a;
+    b.inst_elec_x10 = 54;
+    check(!a.same_for_render(b, true) && a.same_for_render(b, false),
+          "Live consumption redraws Energy but leaves the legacy Trip fallback");
+    b = a;
+    b.page = woc::kBcTrip;
+    check(!a.same_for_render(b, true), "A BC page switch invalidates unchanged readings");
 
     std::printf("bc_overlay_test: %d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

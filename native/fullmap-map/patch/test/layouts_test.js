@@ -17,6 +17,7 @@
  * code, a hard link, a folder, codes per connection). */
 'use strict';
 var fs = require('fs');
+var cp = require('child_process');
 var path = require('path');
 var tmp = require('./tmp.js');
 var L = require('../layouts.js');
@@ -29,9 +30,9 @@ function ok(name, cond, detail) {
     process.stdout.write((cond ? 'ok   ' : 'FAIL ') + name + (cond || detail === undefined ? '' : ' (' + detail + ')') + '\n');
 }
 
-function mkdirp(d) { fs.mkdirSync(d, { recursive: true }); }
+var mkdirp = tmp.mkdirp;
 function write(f, text) { mkdirp(path.dirname(f)); fs.writeFileSync(f, typeof text === 'string' ? text : JSON.stringify(text)); }
-function rmrf(p) { try { fs.rmSync(p, { recursive: true, force: true }); } catch (e) {} }
+function rmrf(p) { cp.execFileSync('rm', ['-rf', p]); }
 
 var WIDE = { name: 'wide', w: 1632, h: 720, safe: { w: 1000, h: 560, x: 316, y: 80 } };
 var ROUND = { name: 'round', w: 800, h: 600, safe: { w: 600, h: 500, x: 100, y: 50 } };

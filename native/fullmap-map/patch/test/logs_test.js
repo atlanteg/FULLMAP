@@ -38,7 +38,7 @@ function start(name, extra) {
     var sock = path.join(tmp, name + '.sock');
     var child = cp.spawn(process.execPath, [path.join(__dirname, '..', 'logs.js')], {
         env: Object.assign({}, process.env, { WOC_LOGS_DIR: dir, WOC_LOGS_SOCK: sock, WOC_LOGS_COLLECT: collect,
-            WOC_LOGS_DF: df, WOC_LOGS_IFACE: LO, WOC_LOGS_PORT: '0', WOC_LOGS_IDLE_MS: '300',
+            WOC_LOGS_DF: df, WOC_LOGS_IFACE: LO, WOC_LOGS_PORT: '0', WOC_LOGS_IDLE_MS: '1000',
             WOC_LOGS_AFTER_SAVE_MS: '1500', WOC_LOGS_POLL_MS: '200', WOC_LOGS_SAVE_GAP_MS: '1' }, extra || {}),
         stdio: ['ignore', 'pipe', 'inherit'] });
     var out = '';
@@ -56,6 +56,9 @@ function app(sock) {
         a.close = function () { c.destroy(); };
         c.setEncoding('utf8');
         c.on('error', reject);
+        c.on('close', function () {
+            if (!a.state) reject(new Error('logs socket closed before sending its initial state'));
+        });
         c.on('data', function (d) {
             buf += d;
             var i;
@@ -64,13 +67,23 @@ function app(sock) {
                 a.states.push(a.state);
                 buf = buf.slice(i + 1);
             }
-            resolve(a);
+            if (a.state) resolve(a);
         });
     });
 }
-async function connect(sock) {
-    await until('the socket', function () { return fs.existsSync(sock); });
-    return app(sock);
+async function connect(service) {
+    var client;
+    await until('a state from ' + service.sock, async function () {
+        if (service.exited) throw new Error('logs service exited before accepting a client: ' + service.out());
+        /* A socket path can exist between bind and listen. The first state
+         * on the real connection marks readiness without a probe client. */
+        try { client = await app(service.sock); return true; }
+        catch (e) {
+            if (e.code !== 'ENOENT' && e.code !== 'ECONNREFUSED') throw e;
+            return false;
+        }
+    });
+    return client;
 }
 
 /* one raw request line to host:port; resolves the status code, or 0 when the server closed without one */
@@ -105,7 +118,7 @@ function get(url, opts) {
 
     /* ---- the app saves; the page lists and sends ---- */
     var s = start('main');
-    var a = await connect(s.sock);
+    var a = await connect(s);
     await until('the page url', function () { return a.state && a.state.url; });
     var m = /^http:\/\/127\.0\.0\.1:(\d+)\/([0-9a-f]{32})\/$/.exec(a.state.url);
     assert(m, 'url ' + a.state.url);
@@ -176,7 +189,7 @@ function get(url, opts) {
     fs.writeFileSync(path.join(capDir, '.fullmap-logs-20260101T000007Z.tar.gz.part'), 'partial');
     fs.writeFileSync(path.join(capDir, 'keep.txt'), 'not ours');
     var c = start('caps');
-    var ca = await connect(c.sock);
+    var ca = await connect(c);
     assert(!fs.existsSync(path.join(capDir, '.fullmap-logs-20260101T000007Z.tar.gz.part')), 'a partial archive is removed at start');
     assert.strictEqual(logs.archives(capDir).length, logs.ARCHIVES, 'the oldest past the count removed at start');
     fs.writeFileSync(sizeFile, String(12 << 20));
@@ -211,7 +224,7 @@ function get(url, opts) {
     fs.writeFileSync(sizeFile, String(8 << 20));
     fs.writeFileSync(freeFile, String(logs.MIN_FREE / 1024 + 1));
     var o = start('odd', { WOC_LOGS_SAVE_TIMEOUT_MS: '700' });
-    var oa = await connect(o.sock);
+    var oa = await connect(o);
     oa.send({ cmd: 'save' });
     await until('saved', function () { return oa.state.saved && !oa.state.saving && oa.state.url; });
     var ohost = /^http:\/\/([^/]+)\//.exec(oa.state.url)[1], obase = oa.state.url, oname = oa.state.saved;
@@ -247,7 +260,7 @@ function get(url, opts) {
     fs.writeFileSync(hang, 'n=woc-logs-20260101T000009Z.tar.gz\n(echo $$ >> ' + pids + '; exec sleep 30) &\n' +
         'echo partial > "$2/.$n.part"\nsleep 30\n');
     var h = start('hang', { WOC_LOGS_COLLECT: hang, WOC_LOGS_SAVE_TIMEOUT_MS: '500' });
-    var ha = await connect(h.sock);
+    var ha = await connect(h);
     ha.send({ cmd: 'save' });
     await until('timed out', function () { return ha.state.error === 'failed' && !ha.state.saving; });
     await delay(200);
@@ -270,8 +283,9 @@ function get(url, opts) {
 
     fs.writeFileSync(sizeFile, '100');
     fs.writeFileSync(freeFile, String(logs.MIN_FREE / 1024 + 1));
-    var w = start('window');
-    var wa = await connect(w.sock);
+    var windowIdle = { WOC_LOGS_IDLE_MS: '300' };
+    var w = start('window', windowIdle);
+    var wa = await connect(w);
     var t0 = Date.now();
     wa.send({ cmd: 'save' });
     await until('saved', function () { return wa.state.saved; });
@@ -285,11 +299,11 @@ function get(url, opts) {
     console.log('ok   after a save the page stays for the window, then the service exits (' + ran + ' ms)');
 
     /* a start with a fresh archive and no app (the deploy tool's restart) */
-    var r2 = start('window');
+    var r2 = start('window', windowIdle);
     await delay(500);
     assert.strictEqual(r2.exited, null, 'a fresh archive keeps the window');
     await until('restart stopped', function () { return r2.exited; });
-    var cold = start('window');
+    var cold = start('window', windowIdle);
     await until('no window', function () { return cold.exited; });
     assert.strictEqual(cold.exited.code, 0);
     console.log('ok   a start with no app: on for what is left of the last save\'s window, else it exits');

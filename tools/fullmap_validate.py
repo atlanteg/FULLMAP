@@ -22,6 +22,7 @@ def elf(data):
     assert struct.unpack_from('<H', data, 18)[0] == 62
 
 guards = []
+icon_files = set()
 for c in catalog['components']:
     a = c['artifact']; assert a['name'] == c['id']+'@'+version+'.tgz'
     data = (root / a['name']).read_bytes()
@@ -78,15 +79,25 @@ for c in catalog['components']:
             assert app['stringBundleUuid'] == '1b0d7b52-3484-5f39-ad0f-7147ee27271a'
             assert app['resourceBundleUuid'] == 'a1cea25b-9f9f-5972-b11f-6af0acdb5314'
             assert app['entryPoints'][0]['uuid'] == '8497e8b7-8145-534b-a0ec-fa9c88fc01a4'
+            if 'icon' in c:
+                icon_name = c['id'] + '.png'
+                icon_files.add(icon_name)
+                assert c['icon'] == 'https://github.com/atlanteg/fullmap/releases/download/v' + version + '/' + icon_name
+                icon = (root / icon_name).read_bytes()
+                assert icon[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack_from('>II', icon, 16) == (140, 140)
+                assert sha(icon) == c['iconSha256']
+                icon_path = 'package/rhmiData/variantGroups/Common/images/' + app['entryPoints'][0]['icon']
+                assert icon == tar.extractfile(icon_path).read()
             assert len(tar.extractfile('package/LICENSE').read()) > 500
     for dependency, minimum in c['requires'].items():
         if dependency not in {'mgu-deploy', 'cluster-render'}:
             assert minimum == version and any(r['id'] == dependency for r in catalog['components'])
 assert len(guards) == 1
 checksums = dict(line.split('  ', 1)[::-1] for line in (root / 'SHA256SUMS.txt').read_text().splitlines())
-expected_files = {c['artifact']['name'] for c in catalog['components']} | {'catalog.json'}
+packages = {c['artifact']['name'] for c in catalog['components']}
+expected_files = packages | {'catalog.json'} | icon_files
 assert set(checksums) == expected_files
-assert {p.name for p in root.glob('*.tgz')} == expected_files - {'catalog.json'}
+assert {p.name for p in root.glob('*.tgz')} == packages
 for name, digest in checksums.items():
     assert sha((root / name).read_bytes()) == digest
 print(json.dumps({'ok':True,'version':version,'components':len(catalog['components']),'verified':'archive bytes, SHA256SUMS, tool payload SHA-256/modes, x86-64 ELF, private app IDs/UUIDs, guards, font licenses, build marker, dependencies'},indent=2))

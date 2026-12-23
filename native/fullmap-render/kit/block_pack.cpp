@@ -91,9 +91,9 @@ vec3 edge_sample(vec2 scene) {
 }
 void extend_map_edge(inout vec3 color, inout float mask) {
     vec2 p = vec2(144.0, 32.0) + v_uv * vec2(1632.0, 608.0);
-    // Keep the low route marker in the original pixels through the bottom feather.
-    if (p.x > 866.0 && p.x < 1030.0 && p.y > 562.0 && p.y < 637.0) {
-        float marker = smoothstep(866.0, 904.0, p.x) * (1.0 - smoothstep(987.0, 1030.0, p.x)) *
+    // Preserve the marker's core and blend the lift into the bottom edge on both sides.
+    if (p.x > 826.0 && p.x < 1065.0 && p.y > 562.0 && p.y < 637.0) {
+        float marker = smoothstep(826.0, 904.0, p.x) * (1.0 - smoothstep(987.0, 1065.0, p.x)) *
                        smoothstep(562.0, 583.0, p.y) * (1.0 - smoothstep(615.0, 637.0, p.y));
         mask += (1.0 - mask) * marker;
         return;

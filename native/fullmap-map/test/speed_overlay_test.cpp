@@ -630,6 +630,20 @@ int main()
           "a fresh PMG reading is a card");
     check(!GuidanceStore::instance().get(1000 + kGuidanceStaleMs + 1).active(),
           "a route that went quiet hides the card");
+    GuidanceData route = stale;
+    route.arrival_hh = 18;
+    route.arrival_mm = 30;
+    GuidanceData updated = route;
+    updated.arrival_mm++;
+    check(updated.same_card(route, kCardTurn) && !updated.same_card(route, kCardTrip),
+          "changing arrival time invalidates only the trip card");
+    updated = route;
+    updated.next_turn = kTurnLeft;
+    check(!updated.same_card(route, kCardTurn) && updated.same_card(route, kCardTrip),
+          "changing next maneuver invalidates only the turn card");
+    updated.nav_active = 0;
+    check(!updated.same_card(route, kCardTurn) && !updated.same_card(route, kCardTrip),
+          "route expiry invalidates both visible cards");
     GuidanceStore::instance().set_test(kTurnLeft);
     check(GuidanceStore::instance().get(0).turn == kTurnLeft, "the bench can force a turn");
     GuidanceStore::instance().set_test(-1);

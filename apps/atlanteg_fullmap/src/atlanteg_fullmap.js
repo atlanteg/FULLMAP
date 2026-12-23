@@ -271,6 +271,7 @@ class WazeClusterApp extends OnlineApp {
                 NAV_ABOUT_NAME, ABOUT_TITLE_NAME, ABOUT_VERSION_NAME,
                 LOGS_NAME, LOGS_SAVE, LOGS_USB, LOGS_STATUS, LOGS_QR, LOGS_URL], LOGS_ROW_NAMES);
         names.forEach((name) => { this._components[name] = rhmi.getByName(name); });
+        this._components[MAP_COLOURS_NAME] = rhmi.getByName(MAP_COLOURS_NAME);
         const missing = names.filter((name) => !this._components[name]);
         if (missing.length) {
             return Promise.reject(new Error(`uiDescription lacks ${missing.join(', ')}`));
@@ -698,9 +699,11 @@ class WazeClusterApp extends OnlineApp {
         this._setVisibleComp(WIFI_HINT_NAME, hint !== '');
         const hide = c.hideGuidance();
         const unavailable = c.guidanceUnavailable();
-        /* where the map shows: the choice, '—' in its place until the render has said */
+        /* Both outputs can still be active in a saved configuration. Keep
+         * Map mode visible and let a selection switch the other output off. */
+        const shownOn = c.shownOn();
         this._writeDropDown(SHOW_ON_NAME, t('Show on'), [t('Map mode'), t('HUD mode'), t('Off')],
-            SHOWN_ON.indexOf(c.shownOn()));
+            SHOWN_ON.indexOf(shownOn === 'both' ? 'cluster' : shownOn));
         this._setEnabled(SHOW_ON_NAME, c.canChooseShownOn());
         if (this._components[MAP_COLOURS_NAME]) {
             this._writeDropDown(MAP_COLOURS_NAME, t('Cluster map colours'), [t('Auto'), t('Light'), t('Dark')],

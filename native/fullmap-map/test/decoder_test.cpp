@@ -414,6 +414,22 @@ int main()
         expect(count("decode-sync") == 0, "no crop: no wait for the decode task");
         expect(count("header 1280x720") == 1 && count("header 1088x480") == 0, "no crop: no header read while running");
     }
+    {
+        Run r("");
+        r.feed(kCarPlay, true, 100);
+        woc::LayoutCrop layout;
+        layout.crop = {1088, 480, 16, 0, 1056, 480};
+        layout.out_w = 1088;
+        layout.out_h = 480;
+        r.dec.set_layout(layout);
+        r.feed(nullptr, false, 101);
+        r.dec.set_layout(woc::LayoutCrop());
+        r.feed(nullptr, false, 102);
+        expect(r.pictures == std::vector<uint8_t>({100, 101, 102}), "layout: every picture after resetting VPP");
+        expect(count("vpp-reset 16,0,1056,480") == 1 && count("vpp-reset 0,0,1088,480") == 1,
+               "layout: VPP resets for the crop and for the whole picture");
+        expect(count("vpp-init 0,0,1088,480") == 1, "layout: a successful reset keeps the existing VPP instance");
+    }
     if (failures) {
         fprintf(stderr, "decoder_test: %d failures\n", failures);
         return 1;

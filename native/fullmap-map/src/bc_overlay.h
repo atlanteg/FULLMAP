@@ -68,6 +68,8 @@ struct BcData {
     int cover_rev = 0;
 
     bool same(const BcData &o) const;
+    /* Compare only the inputs consumed by the selected page's renderer. */
+    bool same_for_render(const BcData &o, bool rgba) const;
 };
 
 const char *const kBcSharedPath = "/dev/shm/fullmap-map-bc";

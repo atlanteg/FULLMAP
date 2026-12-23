@@ -64,7 +64,7 @@ g++ -std=c++14 -O2 -Wall -Wextra -Werror -Isrc /work/tools/fullmap_preview.cpp s
 
 The native preview opens temporary files only; it opens no vehicle sockets.
 
-## Inherited test limitations
+## Historical test results before 3.1.3
 
 `test_control.js` returns48/54 in both the unmodified pinned AuraMap source and
 FULLMAP on this local fixture. The six failures are the same HUD size/position/
@@ -75,6 +75,12 @@ The upstream `test_page.js` fails before starting its harness because its
 expected old page layout does not match the compact shipped UI (`wocMapColours`
 has no HeaderText in the JSON). The unmodified pinned source fails identically.
 The new language row is separately checked by fullmap.test.js.
+
+In 3.1.3, the control fixture covers simultaneous display state and the page
+fixture uses the shipped multipage ID7 interface. The original control failures
+reproduced on 3.1.2. Both suites pass on Node 8.16.2 with 54 control checks and
+24 page test groups. The published 3.1.2 map package is used as the baseline
+for the current rollback and compatibility checks.
 
 FULLMAP2.2.0 has not been installed or tested on a physical MGU. No live CarPlay
 or Android Auto image/audio claim is made for this release. Earlier AuraMap

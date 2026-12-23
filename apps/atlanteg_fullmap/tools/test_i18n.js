@@ -59,7 +59,9 @@ Object.values(require(path.join(SRC, 'waze_cluster_control.js')).FULLVIEW_MODE_W
 (() => {
     const appSrc = fs.readFileSync(path.join(SRC, 'atlanteg_fullmap.js'), 'utf8');
     const block = appSrc.match(/const MODE_WORDS = \{([\s\S]*?)\};/);
-    [...block[1].matchAll(/'([^']+)':\s*'([^']+)'/g)].forEach((m) => used.add(m[2]));
+    const entries = /'([^']+)':\s*'([^']+)'/g;
+    let match;
+    while ((match = entries.exec(block[1]))) used.add(match[2]);
 })();
 Object.values(require(path.join(SRC, 'waze_cluster_control.js')).FULLVIEW_COMPAT_WORDS).forEach((w) => used.add(w));
 Object.values(require(path.join(SRC, 'waze_cluster_control.js')).CARD_NAME_WORDS).forEach((w) => used.add(w));

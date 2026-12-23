@@ -255,6 +255,12 @@ mfxStatus MFXVideoVPP_Init(mfxSession, mfxVideoParam *par)
     return fault("VPP_Init", g.gpu_copy);
 }
 
+mfxStatus MFXVideoVPP_Reset(mfxSession, mfxVideoParam *par)
+{
+    calls.push_back("vpp-reset " + rect(par->vpp.In));
+    return fault("VPP_Reset", g.gpu_copy);
+}
+
 mfxStatus MFXVideoVPP_Close(mfxSession) { return MFX_ERR_NONE; }
 
 mfxStatus MFXVideoVPP_RunFrameVPPAsync(mfxSession, mfxFrameSurface1 *in, mfxFrameSurface1 *out, mfxExtVppAuxData *,

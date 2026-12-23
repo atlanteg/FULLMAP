@@ -109,7 +109,7 @@ async function main() {
         const log = quiet();
         const read = sessionReader(builders(() => v), log);
         for (v of ['', 'x'.repeat(129), 'a/b', '../x', '__proto__', 42, null, { value: 'A' }, ['A']]) {
-            await assert.rejects(read(), /no profile id read/, JSON.stringify(v));
+            await assert.rejects(read, /no profile id read/, JSON.stringify(v));
         }
         assert.strictEqual(log.lines.filter((l) => /^warn: driver profiles/.test(l)).length, 1, log.lines.join('\n'));
     });
@@ -126,20 +126,20 @@ async function main() {
     });
     await check('the reader: a read that fails is rejected (nothing changes)', async () => {
         const read = sessionReader(builders(() => 'A', { readFails: true }), quiet());
-        await assert.rejects(read());
+        await assert.rejects(read);
     });
     await check('the reader: a proxy slow to set up, or failing to start, is rejected and set up again later, with backoff', async () => {
         for (const opts of [{ buildHangs: 2 }, { initHangs: 2 }, { initFails: 2 }]) {
             const b = builders(() => 'driverA', opts);
             const read = sessionReader(b, quiet(), { readMs: 40, retryMs: 200, retryMaxMs: 2000 });
-            await assert.rejects(read(), JSON.stringify(opts));
-            await assert.rejects(read(), /set up again later/, 'not set up again before the backoff');
+            await assert.rejects(read, JSON.stringify(opts));
+            await assert.rejects(read, /set up again later/, 'not set up again before the backoff');
             assert.strictEqual(b.built.length, 1);
             await sleep(260);
-            await assert.rejects(read(), JSON.stringify(opts));
+            await assert.rejects(read, JSON.stringify(opts));
             assert.strictEqual(b.built.length, 2);
             await sleep(100);
-            await assert.rejects(read(), /set up again later/, 'the backoff doubled');
+            await assert.rejects(read, /set up again later/, 'the backoff doubled');
             await sleep(360);
             assert.strictEqual(await read(), 'driverA', `${JSON.stringify(opts)}: set up at the third try`);
             assert.strictEqual(b.built.length, 3);

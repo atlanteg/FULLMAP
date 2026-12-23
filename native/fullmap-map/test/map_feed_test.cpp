@@ -84,6 +84,7 @@
 #include "src/log.h"
 #include "../src/map_feeds.h"
 #include "../src/atlas_scale.h"
+#include "../src/fullmap_locale.h"
 
 using namespace woc;
 
@@ -127,9 +128,9 @@ static bool has_uniform(crs::FakeGraph *g, const crs::Layer *layer, const std::s
     return shown_uniform(g, layer, name) == want;
 }
 
-static bool has_picture(crs::FakeGraph *g, const crs::Layer *layer)
+static const std::vector<uint8_t> *shown_pixels(crs::FakeGraph *g, const crs::Layer *layer)
 {
-    if (!g || !layer) return false;
+    if (!g || !layer) return nullptr;
     for (const auto &kv : g->shown.quads) {
         const auto &q = kv.second;
         if (!q.visible || q.r.x != layer->params.rect.x || q.r.y != layer->params.rect.y ||
@@ -137,9 +138,14 @@ static bool has_picture(crs::FakeGraph *g, const crs::Layer *layer)
         auto image = q.textures.find("u_image");
         if (image == q.textures.end()) continue;
         auto b = g->shown.buffers.find(image->second);
-        if (b != g->shown.buffers.end() && !b->second.px.empty()) return true;
+        if (b != g->shown.buffers.end() && !b->second.px.empty()) return &b->second.px;
     }
-    return false;
+    return nullptr;
+}
+
+static bool has_picture(crs::FakeGraph *g, const crs::Layer *layer)
+{
+    return shown_pixels(g, layer) != nullptr;
 }
 
 static void ok(const char *name, bool cond)
@@ -224,8 +230,11 @@ struct Rig {
         if (!svc->start(&err))
             std::printf("start: %s\n", err.c_str());
     }
-    /* Simulated time; each step runs the socket exchange until idle. */
-    void pump(int64_t ms, const std::vector<uint8_t> *frame = nullptr, int64_t frame_every = 65)
+    /* Simulated time; each step runs the socket exchange until idle. A
+     * bounded first poll can give an explicitly awaited socket event time
+     * to become ready without advancing the simulated clock. */
+    void pump(int64_t ms, const std::vector<uint8_t> *frame = nullptr, int64_t frame_every = 65,
+              int first_poll_wait_ms = 0)
     {
         for (int64_t t = 0; t < ms; t += 5) {
             now += 5;
@@ -253,7 +262,7 @@ struct Rig {
                 size_t first = 0;
                 if (svc)
                     first = svc->poll_fds(&fds);
-                const int n = ::poll(fds.data(), fds.size(), 0);
+                const int n = ::poll(fds.data(), fds.size(), round == 0 ? first_poll_wait_ms : 0);
                 if (svc) {
                     port.tick(now);
                     svc->after_poll(fds, first, now);
@@ -576,10 +585,25 @@ static void hosting()
        r.svc->compositor().layers().empty() && r.st().state == "idle" && r.st().reason == MapFeed::kHostHidden &&
            r.svc->slots().status(map_i).state == crs::TargetState::Idle);
     h.shown = true;
-    design.host(sc, h);
-    r.pump(1500);
-    ok("shown again: the newest picture's part first", r.st().state == "showing" &&
-                                                         r.drawing("panel", crop_of(f2, 264, 40, 560, 400), &with) && with);
+    const bool requested = design.host(sc, h);
+    const auto newest = crop_of(f2, 264, 40, 560, 400);
+    std::vector<uint8_t> packed(crk::block_bytes(560, 400));
+    crk::pack_blocks(newest.data(), 560, 400, packed.data(), 1);
+    const int panel_i = r.svc->slots().index("panel");
+    bool first_seen = false, newest_first = false;
+    /* The host message and the renderer's reply travel over the socket.
+     * Observe the first visible map rather than just the final snapshot. */
+    for (int step = 0; step < 300 && (!first_seen || r.st().state != "showing"); ++step) {
+        r.pump(5, nullptr, 65, 1);
+        const crs::Layer *layer = r.map_layer();
+        if (first_seen || !layer || layer->target() != panel_i || !layer->on_display()) continue;
+        const auto *pixels = shown_pixels(r.gpu.graph("panel"), layer);
+        if (!pixels) continue;
+        first_seen = true;
+        newest_first = *pixels == newest || *pixels == packed;
+    }
+    ok("shown again: the newest picture's part first",
+       requested && newest_first && r.st().hosted && r.st().state == "showing");
 
     design.drop(sc);
     r.pump(2000, &f2);
@@ -1581,6 +1605,84 @@ static void id7_guidance_visibility_and_crop()
        h_turn->params.rect.x == 368 && h_turn->params.rect.y == 196 &&
        h_trip && h_trip->params.visible &&
        h_trip->params.rect.x == 368 && h_trip->params.rect.y == 310);
+
+    const auto snapshot = [&](const char *target, const crs::Layer *widget) {
+        const auto *pixels = shown_pixels(b.gpu.graph(target), widget);
+        return pixels ? *pixels : std::vector<uint8_t>();
+    };
+    GuidanceStore::instance().set_test(-1);
+    GuidanceData reading;
+    reading.nav_active = 1;
+    reading.turn = kTurnLeft;
+    reading.distance_m = 300;
+    reading.remain_m = 11300;
+    reading.arrival_hh = 18;
+    reading.arrival_mm = 30;
+    GuidanceStore::instance().set(reading, b.now);
+    pump(1100, false);
+    const auto turn_before = snapshot("hud", h_turn);
+    const auto trip_before = snapshot("hud", h_trip);
+    reading.arrival_mm++;
+    GuidanceStore::instance().set(reading, b.now);
+    pump(900, false);
+    const auto trip_arrival = snapshot("hud", h_trip);
+    ok("widgets: changing the arrival time preserves the turn pixels",
+       !turn_before.empty() && !trip_arrival.empty() && trip_arrival != trip_before &&
+           snapshot("hud", h_turn) == turn_before);
+
+    auto &locale = fullmap_locale();
+    const int old_locale = locale.effective.load();
+    locale.effective.store(old_locale == 1 ? 2 : 1);
+    locale.revision.fetch_add(1);
+    pump(900, false);
+    const auto trip_localized = snapshot("hud", h_trip);
+    ok("widgets: language changes redeliver the current trip reading",
+       !trip_localized.empty() && trip_localized != trip_arrival);
+    locale.effective.store(old_locale);
+    locale.revision.fetch_add(1);
+
+    PodShift shift;
+    shift.turn_dx = 2;
+    feeds.set_pod_shift(shift);
+    pump(150, false);
+    const auto old_glass = snapshot("panel", p_turn);
+    spare.assign(f1632.size(), 176);
+    feeds.offer(&spare, (uint64_t)b.now, b.now);
+    pump(80, false);
+    ok("widgets: a new plate background arriving before its cadence is deferred",
+       !old_glass.empty() && snapshot("panel", p_turn) == old_glass);
+    pump(850, false);
+    const auto drawn_glass = snapshot("panel", p_turn);
+    ok("widgets: the next due repeat draws the deferred plate background",
+       !drawn_glass.empty() && drawn_glass != old_glass);
+    feeds.set_pod_shift(PodShift());
+
+    GuidanceStore::instance().set(reading, b.now - kGuidanceStaleMs - 1);
+    pump(800, false);
+    ok("widgets: stale guidance hides both retained HUD cards",
+       h_turn && !h_turn->params.visible && h_trip && !h_trip->params.visible);
+    GuidanceStore::instance().set_test(3);
+
+    const crs::Layer *bc = find_layer(1, "image", 536, 520);
+    BcData onboard;
+    onboard.trip_km_x10 = 345;
+    onboard.range_km = 270;
+    onboard.press_kpa[0] = 231;
+    onboard.title = "Bench track";
+    onboard.inst_fuel_x10 = 76;
+    std::vector<uint8_t> previous;
+    for (const int page : {kBcTrip, kBcTpms, kBcMedia, kBcEnergy}) {
+        onboard.page = page;
+        BcStore::instance().set(onboard);
+        pump(550, false);
+        const auto pixels = snapshot("panel", bc);
+        const std::string label = std::string("widgets: BC shows the selected ") + bc_page_name(page) + " page";
+        ok(label.c_str(), !pixels.empty() && pixels != previous);
+        previous = pixels;
+    }
+    BcStore::instance().set(BcData());
+    pump(100, false);
+    ok("widgets: BC Off hides the selected panel page", bc && !bc->params.visible);
 
     ok("id7 e2e: switch to stock map", feeds.set_fullview(fv_stock, &err));
     /* Stationary stream (repeat only) AND moving stream must both show turn & trip cards. */

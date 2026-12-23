@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "fullmap_locale.h"
 #include "log.h"
 #include "map_geometry.h"
 
@@ -1414,8 +1415,10 @@ void MapFeed::show_pod(bool want)
 void MapFeed::apply_pod_shift()
 {
     const PodShift &sh = active_shift();
-    if (pod_.layer && pod_.base.set()) {
-        const MapRect r = shifted_rect(pod_.base, sh.speed_dx, sh.speed_dy, pod_.tw, pod_.th);
+    const MapRect speed_rect = shifted_rect(pod_.base, sh.speed_dx, sh.speed_dy, pod_.tw, pod_.th);
+    if (pod_.layer && pod_.base.set() &&
+        (speed_rect.x != pod_.pod.rect.x || speed_rect.y != pod_.pod.rect.y)) {
+        const MapRect &r = speed_rect;
         pod_.pod.rect = r;
         pod_.window = speed_cover_window((int32_t)pod_.q.x, (int32_t)pod_.q.y, pod_.q.w, pod_.q.h,
                                          cfg_.video.w, cfg_.video.h, (int32_t)r.x, (int32_t)r.y, r.w, r.h,
@@ -1443,6 +1446,8 @@ void MapFeed::apply_pod_shift()
         const int dx = c == 0 ? sh.turn_dx : sh.trip_dx;
         const int dy = c == 0 ? sh.turn_dy : sh.trip_dy;
         const MapRect r = shifted_rect(gs.base, dx, dy, gs.tw, gs.th);
+        if (r.x == gs.pod.rect.x && r.y == gs.pod.rect.y)
+            continue;
         gs.pod.rect = r;
         gs.window = speed_cover_window((int32_t)gs.q.x, (int32_t)gs.q.y, gs.q.w, gs.q.h, cfg_.video.w,
                                        cfg_.video.h, (int32_t)r.x, (int32_t)r.y, r.w, r.h, gs.cover);
@@ -2319,6 +2324,8 @@ bool MapFeed::sending() const
 void MapFeed::update_speed_pod(const uint8_t *src, uint32_t src_w, uint32_t src_h,
                                uint64_t id, int64_t now_ms, bool is_repeat)
 {
+    if (pod_.layer && !pod_.is_image && !is_repeat && src)
+        pod_.background_pending = true;
     if (!pod_.layer || !pod_.pod.enabled || !client_.connected() || test_on_ || !sending())
         return;
     if (pod_.pod.plate && (scaling_ || !src)) {
@@ -2333,7 +2340,7 @@ void MapFeed::update_speed_pod(const uint8_t *src, uint32_t src_w, uint32_t src_
     const int64_t interval_ms = (int64_t)(1000 / (pod_.pod.fps ? pod_.pod.fps : 1));
     const bool due = !pod_.has_frame || pod_.last_ms == 0 || cur_kmh != pod_.last_kmh ||
                      cur_adas != pod_.last_adas ||
-                     (!pod_.is_image && now_ms - pod_.last_ms >= interval_ms);
+                     (!pod_.is_image && pod_.background_pending && now_ms - pod_.last_ms >= interval_ms);
     if (!due) {
         if (is_repeat && pod_.has_frame && (pod_.is_image || client_.repeat(pod_.layer, id)))
             show_pod(map_shown());
@@ -2392,6 +2399,7 @@ void MapFeed::update_speed_pod(const uint8_t *src, uint32_t src_w, uint32_t src_
             pod_.last_kmh = cur_kmh;
             pod_.has_frame = true;
             pod_.refused = false;
+            pod_.background_pending = false;
             show_pod(map_shown());
         } else if (!pod_.refused) {
             pod_.refused = true;
@@ -2405,8 +2413,15 @@ void MapFeed::update_guidance_pods(const uint8_t *src, uint32_t src_w, uint32_t 
 {
     const unsigned only = guidance_rr_;
     guidance_rr_ = (guidance_rr_ + 1) % kGuidanceCards;
+    GuidanceData reading;
+    bool have_reading = false;
+    const unsigned locale_revision = fullmap_locale().revision.load();
     for (unsigned c = 0; c < kGuidanceCards; c++) {
         GuidancePodSlot &gs = guidance_[c];
+        // A fresh frame may miss this card's cadence or round-robin slot.
+        // Keep its background pending until a later repeat can draw it.
+        if (gs.layer && !gs.is_image && !is_repeat && src)
+            gs.background_pending = true;
         if (!gs.layer || !gs.pod.enabled || !client_.connected() || test_on_ || !sending())
             continue;
         const bool hud_pill = cfg_.target == "hud" && gs.pod.plate;
@@ -2438,6 +2453,33 @@ void MapFeed::update_guidance_pods(const uint8_t *src, uint32_t src_w, uint32_t 
         const bool glass_needs_frame = !hud_pill && !src && !scaling_;
         if (gs.pod.plate && ((cfg_.hud_cards_only && !hud_pill) || (!is_repeat && glass_needs_frame)))
             continue;
+        if (!have_reading) {
+            reading = GuidanceStore::instance().get(now_ms);
+            have_reading = true;
+        }
+        const bool was_active = gs.card_active;
+        gs.card_active = reading.active(gs.pod.kind);
+        if (gs.card_active != was_active)
+            log_info("render: %s %s card %s", target_.c_str(), c ? "trip" : "turn",
+                     gs.card_active ? "active" : "inactive");
+        if (!gs.card_active) {
+            gs.last_ms = now_ms;
+            show_guidance_slot(c, false);
+            continue;
+        }
+        const uint8_t *src_ptr = (scaling_ && hud_pill) ? nullptr : src;
+        const bool has_background = !gs.is_image && src_ptr;
+        const bool background_dirty = (has_background && gs.background_pending) ||
+                                      has_background != gs.last_has_background;
+        const bool drawing_needed = !gs.has_frame || !was_active || gs.refused || gs.last_ms == 0 ||
+                                    locale_revision != gs.locale_revision || background_dirty ||
+                                    !reading.same_card(gs.last_data, gs.pod.kind);
+        gs.last_ms = now_ms;
+        if (!drawing_needed) {
+            if (gs.is_image || client_.repeat(gs.layer, id))
+                show_guidance_slot(c, map_shown());
+            continue;
+        }
         GuidanceOverlaySpec spec;
         spec.w = gs.pod.rect.w;
         spec.h = gs.pod.rect.h;
@@ -2450,17 +2492,17 @@ void MapFeed::update_guidance_pods(const uint8_t *src, uint32_t src_w, uint32_t 
         if (cfg_.target == "hud")
             spec.cap = gs.pod.hud_cap;
         spec.oem_box = true;
-        spec.data = GuidanceStore::instance().get(now_ms);
-        const bool was_active = gs.card_active;
-        gs.card_active = spec.data.active(gs.pod.kind);
-        if (gs.card_active != was_active)
-            log_info("render: %s %s card %s", target_.c_str(), c ? "trip" : "turn",
-                     gs.card_active ? "active" : "inactive");
-        gs.last_ms = now_ms;
-        if (!gs.card_active) {
-            show_guidance_slot(c, false);
-            continue;
-        }
+        spec.data = reading;
+        const auto remember_frame = [&] {
+            gs.has_frame = true;
+            gs.refused = false;
+            gs.last_data = reading;
+            gs.locale_revision = locale_revision;
+            gs.last_has_background = has_background;
+            if (has_background)
+                gs.background_pending = false;
+            show_guidance_slot(c, map_shown());
+        };
         if (gs.is_image) {
             if (!guidance_overlay_draw_rgba(spec, &gs.rgba))
                 continue;
@@ -2477,16 +2519,13 @@ void MapFeed::update_guidance_pods(const uint8_t *src, uint32_t src_w, uint32_t 
                                                         spec.h)
                                    : true;
             if (ok_up) {
-                gs.has_frame = true;
-                gs.refused = false;
-                show_guidance_slot(c, map_shown());
+                remember_frame();
             } else if (!gs.refused) {
                 gs.refused = true;
                 log_warn("render: the %s card's pixels were refused", c ? "trip" : "turn");
             }
             continue;
         }
-        const uint8_t *src_ptr = (scaling_ && hud_pill) ? nullptr : src;
         const uint32_t sw = src_ptr ? src_w : 0;
         const uint32_t sh = src_ptr ? src_h : 0;
         if (guidance_overlay_draw(src_ptr, sw, sh, gs.window, spec, &gs.atlas, nullptr)) {
@@ -2497,9 +2536,7 @@ void MapFeed::update_guidance_pods(const uint8_t *src, uint32_t src_w, uint32_t 
                              c ? "trip" : "turn", gs.atlas.size(), gs.want);
                 }
             } else if (client_.frame(gs.layer, gs.atlas.data(), gs.atlas.size(), id)) {
-                gs.has_frame = true;
-                gs.refused = false;
-                show_guidance_slot(c, map_shown());
+                remember_frame();
             } else if (!gs.refused) {
                 gs.refused = true;
                 log_warn("render: the %s card's frame was refused", c ? "trip" : "turn");
@@ -2519,13 +2556,13 @@ void MapFeed::update_bc_pod(const uint8_t *src, uint32_t src_w, uint32_t src_h,
         return;
     }
     const bool page_changed = !bc_.has_frame || cur.page != bc_.last_data.page;
-    static double s_energy_anim_active_until_ms = 0.0;
-    const bool energy_animating = (cur.page == kBcEnergy) && ((double)now_ms < s_energy_anim_active_until_ms);
-    const bool data_dirty = page_changed || !cur.same(bc_.last_data);
-    if (data_dirty && cur.page == kBcEnergy)
-        s_energy_anim_active_until_ms = (double)now_ms + 700.0;
+    const bool animated = bc_.is_image && cur.page == kBcEnergy;
+    const bool energy_animating = animated && now_ms < bc_.energy_anim_until_ms;
+    const bool data_dirty = page_changed || !cur.same_for_render(bc_.last_data, bc_.is_image);
+    if (data_dirty && animated)
+        bc_.energy_anim_until_ms = now_ms + 700;
     const bool dirty = data_dirty || energy_animating;
-    const uint32_t eff_fps = (cur.page == kBcEnergy) ? std::max<uint32_t>(bc_.pod.fps, 12u) : bc_.pod.fps;
+    const uint32_t eff_fps = animated ? std::max<uint32_t>(bc_.pod.fps, 12u) : bc_.pod.fps;
     if (dirty && (page_changed || band_due(now_ms, bc_.last_ms, eff_fps))) {
         BcOverlaySpec spec;
         spec.w = bc_.pod.rect.w;

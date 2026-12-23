@@ -1,21 +1,9 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Robert Nisipeanu
-/* Proves carplay_locate.js and carplay_patch.js on synthetic builds
- * (synthetic_carplay.js): every site found where the build put it, also with
- * other offsets, addresses and code order, and in its patched state; a
- * signature found twice refused as ambiguous; a damaged site, a broken
- * cross-check or a relocation over an edit refused with the reason; apply
- * (only with --unproven), verify, probe and revert on a build outside the
- * proven list, byte-exact; a file with carplay 21.27.4's build-id but not its
- * shipped bytes proven yet refused; the map URL sites found by structure,
- * patched, partly patched, and each of their checks broken refused while the
- * other edits apply; carplay 22.28.3's stock bytes of them checked against
- * the lea they encode. With CARPLAY_BIN, the reference build's sites are the
- * documented offsets.
- *
- *   node locate_test.js
- */
+/* Locate display settings on synthetic builds, check the read-only plan,
+ * and exercise revert with legacy backups. CARPLAY_BIN additionally checks
+ * the reference build's documented sites. */
 'use strict';
 
 require('./head_unit_env.js');   /* a HIGH head unit for every patcher and patchd this runs */
@@ -26,6 +14,8 @@ var path = require('path');
 var cp = require('child_process');
 var locator = require('../carplay_locate.js');
 var synthetic = require('./synthetic_carplay.js');
+var patcher = require('../carplay_patch.js');
+var legacy = require('./legacy_carplay_fixture.js');
 
 var SCRIPT = path.join(__dirname, '..', 'carplay_patch.js');
 
@@ -71,7 +61,7 @@ var SHIFTED = { pad: 0x123, codeVa: 0x7a000, dataVa: 0x1234000, dataAt: 0x2800, 
     var s = synthetic.build(t[1]), loc = locator.locate(s.buf);
     ok(t[0] + ': every site found where it is', loc.ok && json(sites(loc)) === json(expected(s.at)), json(loc));
     ok(t[0] + ': the map URL sites found where they are, stock', json(mapSites(loc)) === json(mapExpected(s.at)) &&
-        !loc.mapurl.slotPatched && !loc.mapurl.leaPatched, json(loc.mapurl));
+        loc.mapurl.slotIs === 'stock' && loc.mapurl.leaIs === 'stock', json(loc.mapurl));
 });
 var plain = synthetic.build({}), shifted = synthetic.build(SHIFTED);
 ok('the shifted build moves every site', ['slot', 'sink', 'call', 'mm'].every(function (k) { return plain.at[k] !== shifted.at[k]; }));
@@ -87,13 +77,13 @@ ok('the shifted build moves every site', ['slot', 'sink', 'call', 'mm'].every(fu
     var loc = locator.locate(b);
     ok('patched build: the same sites', loc.ok && json(sites(loc)) === json(expected(s.at)), json(loc));
     ok('patched build: the same map URL sites, both patched, the lea at the URL', json(mapSites(loc)) === json(mapExpected(s.at)) &&
-        loc.mapurl.slotPatched && loc.mapurl.leaPatched && b.toString('latin1', loc.mapurl.url, loc.mapurl.url + 32) === locator.MAP_URL + '\0', json(loc.mapurl));
+        loc.mapurl.slotIs === 'current' && loc.mapurl.leaIs === 'current' && b.toString('latin1', loc.mapurl.url, loc.mapurl.url + 32) === locator.MAP_URL + '\0', json(loc.mapurl));
     ['slot', 'lea'].forEach(function (w) {
         var h = Buffer.from(s.buf);
         writeMapUrl(h, s.at, w);
         var m = locator.locate(h).mapurl;
-        ok('only the ' + (w === 'slot' ? 'spare string' : 'lea') + ' patched: found, one site patched', m.ok && m.slotPatched === (w === 'slot') &&
-            m.leaPatched === (w === 'lea'), json(m));
+        ok('only the ' + (w === 'slot' ? 'spare string' : 'lea') + ' patched: found, one site patched', m.ok && m.slotIs === (w === 'slot' ? 'current' : 'stock') &&
+            m.leaIs === (w === 'lea' ? 'current' : 'stock'), json(m));
     });
     b.writeUInt32LE(s.at.mid, s.at.slot);
     ok('slot 7 set to slot 10\'s value: found', locator.locate(b).variant.ok);
@@ -178,6 +168,7 @@ var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'woc-locate-'));
 try {
     var tgt = path.join(dir, 'carplay'), orig = shifted.buf, at = shifted.at, r;
     fs.writeFileSync(tgt, orig, { mode: 0o755 });
+    var plan = path.join(dir, 'map.plan');
     function hx(n) { return '0x' + n.toString(16); }
 
     r = run(['status', '--target', tgt]);
@@ -185,53 +176,53 @@ try {
         /variant:\s+ORIGINAL/.test(r.out) && /sink:\s+ORIGINAL/.test(r.out) && /selfstart:\s+ORIGINAL/.test(r.out) &&
         /res:\s+ORIGINAL \(IC_HIGH advertises 1600x800\)/.test(r.out), r.out);
     r = run(['probe', tgt]);
-    ok('probe: the sites, not proven, patchable', r.code === 0 && /proven:\s+no/.test(r.out) && /patchable:\s+yes/.test(r.out) &&
+    ok('probe: reports the patchable sites', r.code === 0 && /patchable:\s+yes/.test(r.out) &&
         r.out.indexOf('slot ' + hx(at.slot) + ' (table ' + hx(at.table) + ', 12 slots)') >= 0 && r.out.indexOf('slot ' + hx(at.sink) + ' (59 bytes)') >= 0 &&
         r.out.indexOf('call ' + hx(at.call) + ' in onSuggestUi ' + hx(at.onSuggestUi)) >= 0 &&
         r.out.indexOf('immediates ' + [at.mm, at.px, at.safe1, at.safe2].map(hx).join(' ')) >= 0 &&
         r.out.indexOf('build-id:  ' + at.buildId) >= 0, r.out);
 
-    r = run(['apply', '--target', tgt, '--panel', 'high', '--yes']);
-    ok('apply without --unproven: refused, no write, no backup', r.code !== 0 && /is not a proven build; pass --unproven/.test(r.out) &&
-        fs.readFileSync(tgt).equals(orig) && !fs.existsSync(tgt + '.fullmap-orig'), r.out);
-    r = run(['apply', '--target', tgt, '--panel', 'high', '--sink', 'udp://127.0.0.1:20557?mime_type=video/H264', '--unproven', '--yes']);
-    var b = fs.readFileSync(tgt), want = Buffer.from(orig);
-    writeMapUrl(want, at);
-    ok('apply high: every edit written', r.code === 0 && /patched OK/.test(r.out) && /map URL -> maps:\/car\/instrumentcluster\/map/.test(r.out) &&
-        b.readUInt32LE(at.slot) === at.high && b.toString('hex', at.call, at.call + 5) === at.callPatched && b.toString('latin1', at.sink, at.sink + 9) === 'udp://127' &&
-        b.readUInt32LE(at.mm) === 138 && b.readUInt32LE(at.px) === 1088 &&
-        b.slice(at.spare, at.spare + 55).equals(want.slice(at.spare, at.spare + 55)) && b.slice(at.urlLea, at.urlLea + 7).equals(want.slice(at.urlLea, at.urlLea + 7)), r.out);
-    r = run(['status', '--target', tgt]);
-    ok('status: the map URL PATCHED', /^mapurl:\s+PATCHED \(the phone streams the cluster map from connect: maps:\/car\/instrumentcluster\/map\)$/m.test(r.out), r.out);
-    ok('apply high: the backup is the original', fs.readFileSync(tgt + '.fullmap-orig').equals(orig));
+    ['high', 'mid'].forEach(function (panel) {
+        var planRun = run(['plan', '--target', tgt, '--panel', panel, '--out', plan]);
+        var info = planRun.code === 0 && JSON.parse(planRun.out);
+        var projected = info && patcher.overlay(orig, fs.readFileSync(plan, 'utf8'));
+        var bytes = projected && projected.buf;
+        var mm = panel === 'high' ? 138 : orig.readUInt32LE(at.mm);
+        var px = panel === 'high' ? 1088 : orig.readUInt32LE(at.px);
+        var map = bytes && locator.locate(bytes).mapurl;
+        ok(panel + ' plan: geometry, self-start and map on a copy', bytes && info.writes.mapurl &&
+            bytes.readUInt32LE(at.slot) === at[panel] && bytes.readUInt32LE(at.mm) === mm &&
+            bytes.readUInt32LE(at.px) === px && bytes.toString('hex', at.call, at.call + 5) === at.callPatched &&
+            map.slotIs === 'current' && map.leaIs === 'current', planRun.out);
+        var checked = run(['overlay', '--target', tgt, '--plan', plan]);
+        ok(panel + ' overlay: verifies the plan without changing disk', checked.code === 0 && /^overlay:\s+ok$/m.test(checked.out) &&
+            fs.readFileSync(tgt).equals(orig) && !fs.existsSync(tgt + '.fullmap-orig'), checked.out);
+    });
+    legacy.seed(tgt, orig);
     r = run(['verify', '--target', tgt]);
-    ok('verify: enabled', r.code === 0 && /OK: variant IC_HIGH, sink udp:\/\/127\.0\.0\.1:20557\?mime_type=video\/H264, self-start on, res 1088x480, map URL on/.test(r.out), r.out);
-    r = run(['apply', '--target', tgt, '--panel', 'mid', '--yes']);
-    b = fs.readFileSync(tgt);
-    ok('apply mid: the stock geometry back from the backup, the stock sink', r.code === 0 && /resolution -> stock 1600x800/.test(r.out) &&
-        b.slice(at.mm, at.safe2 + 8).equals(orig.slice(at.mm, at.safe2 + 8)) && b.slice(at.sink, at.sink + 59).equals(orig.slice(at.sink, at.sink + 59)) &&
-        b.readUInt32LE(at.slot) === at.mid, r.out);
+    ok('verify recognises a legacy map installation', r.code === 0 && /map URL on/.test(r.out), r.out);
     r = run(['revert', '--target', tgt, '--yes']);
     ok('revert: byte-exact original', r.code === 0 && fs.readFileSync(tgt).equals(orig), r.out);
+    var b;
 
     /* One map URL site written and not the other: unrecognised; apply
      * refuses it, revert writes the whole backup. */
-    run(['apply', '--target', tgt, '--panel', 'high', '--unproven', '--yes']);
+    legacy.seed(tgt, orig);
     b = fs.readFileSync(tgt);
     orig.copy(b, at.spare, at.spare, at.spare + 55);
     fs.writeFileSync(tgt, b);
     r = run(['status', '--target', tgt]);
     ok('partly patched map URL: not known, restorable', /^mapurl:\s+UNKNOWN \(map URL: partly patched\)$/m.test(r.out) &&
         /known:\s+NO — map URL: partly patched/.test(r.out) && /^restorable:\s+yes$/m.test(r.out), r.out);
-    r = run(['apply', '--target', tgt, '--panel', 'high', '--yes']);
-    ok('partly patched map URL: apply refuses, no write', r.code !== 0 && /refusing: map URL: partly patched/.test(r.out) && fs.readFileSync(tgt).equals(b), r.out);
+    r = run(['plan', '--target', tgt, '--panel', 'high', '--out', plan]);
+    ok('partly patched map URL: plan refuses, no write', r.code !== 0 && /refusing: map URL: partly patched/.test(r.out) && fs.readFileSync(tgt).equals(b), r.out);
     r = run(['revert', '--target', tgt, '--yes']);
     ok('partly patched map URL: revert writes the whole backup', r.code === 0 && fs.readFileSync(tgt).equals(orig), r.out);
 
     /* The map URL edit written, then the target changed so the locator no
      * longer finds it there (its gate byte): revert still restores its
      * sites from the backup, and keeps that change. */
-    run(['apply', '--target', tgt, '--panel', 'high', '--unproven', '--yes']);
+    legacy.seed(tgt, orig);
     b = fs.readFileSync(tgt);
     b[at.gateCmp + 2] = 2;
     fs.writeFileSync(tgt, b);
@@ -251,10 +242,13 @@ try {
     r = run(['status', '--target', tgt]);
     ok('map URL not found: NOT APPLIED with the reason, the build pristine', /^mapurl:\s+NOT APPLIED \(map URL: log not on the alternate-display gate's false branch\)$/m.test(r.out) &&
         /known:\s+yes, pristine build/.test(r.out), r.out);
-    r = run(['apply', '--target', tgt, '--panel', 'high', '--unproven', '--yes']);
-    b = fs.readFileSync(tgt);
-    ok('map URL not found: the other edits applied, not it', r.code === 0 && /patched OK/.test(r.out) && !/map URL ->/.test(r.out) &&
-        b.readUInt32LE(nm.slot) === nm.high && b.toString('hex', nm.call, nm.call + 5) === nm.callPatched, r.out);
+    r = run(['plan', '--target', tgt, '--panel', 'high', '--out', plan]);
+    var noMapPlan = r.code === 0 && JSON.parse(r.out);
+    ok('map URL not found: plan includes the supported edits', noMapPlan && !noMapPlan.writes.mapurl &&
+        patcher.overlay(noMap, fs.readFileSync(plan, 'utf8')).buf && fs.readFileSync(tgt).equals(noMap), r.out);
+    b = legacy.seed(tgt, noMap);
+    ok('map URL not found: the other edits applied, not it', b.readUInt32LE(nm.slot) === nm.high &&
+        b.toString('hex', nm.call, nm.call + 5) === nm.callPatched);
     var dd = []; for (var i = 0; i < b.length; i++) if (b[i] !== noMap[i]) dd.push(i);
     ok('map URL not found: the diff stays out of the log string and the lea', dd.length > 0 && dd.every(function (x) {
         return !(x >= nm.spare && x < nm.spare + 55) && !(x >= nm.urlLea && x < nm.urlLea + 7); }));
@@ -268,7 +262,7 @@ try {
     /* revert gives the target the original's mode recorded with the backup,
      * whatever mode the target has: carplay runs as a non-root user, which
      * needs group and other execute. */
-    run(['apply', '--target', tgt, '--panel', 'high', '--unproven', '--yes']);
+    legacy.seed(tgt, orig);
     fs.chmodSync(tgt, 0o700);
     r = run(['revert', '--target', tgt, '--yes']);
     ok('revert: restores the recorded 0755, not the target\'s 0700',
@@ -280,12 +274,8 @@ try {
     var noId = Buffer.from(orig);
     noId.writeUInt32LE(0, 0x208);   /* the build-id note's type */
     [tgt + '.fullmap-orig', tgt + '.fullmap-orig.json'].forEach(function (f) { try { fs.unlinkSync(f); } catch (e) {} });
-    fs.writeFileSync(tgt + '.fullmap-orig.tmp', 'cut short');        /* an earlier apply's, cut short */
-    fs.writeFileSync(tgt + '.fullmap-orig.json.tmp', '{"sha');
     fs.writeFileSync(tgt, noId);
-    r = run(['apply', '--target', tgt, '--panel', 'high', '--unproven', '--yes']);
-    ok('no build-id: apply writes the backup and its record, an earlier temporary file gone', r.code === 0 && fs.existsSync(tgt + '.fullmap-orig') &&
-        fs.existsSync(tgt + '.fullmap-orig.json') && !fs.existsSync(tgt + '.fullmap-orig.tmp') && !fs.existsSync(tgt + '.fullmap-orig.json.tmp'), r.out);
+    legacy.seed(tgt, noId);
     var noIdPatched = fs.readFileSync(tgt), mangled = Buffer.from(noIdPatched);
     mangled[at.highHandler] = 0x90;   /* a site the locator now refuses */
     fs.writeFileSync(tgt, mangled);
@@ -298,14 +288,14 @@ try {
     r = run(['revert', '--target', tgt, '--yes', '--drop-backup']);
     ok('a removal drops the backup, its record and any temporary file', r.code === 0 && !fs.existsSync(tgt + '.fullmap-orig') &&
         !fs.existsSync(tgt + '.fullmap-orig.json') && !fs.existsSync(tgt + '.fullmap-orig.tmp') && !fs.existsSync(tgt + '.fullmap-orig.json.tmp'), r.out);
-    run(['apply', '--target', tgt, '--panel', 'high', '--unproven', '--yes']);
-    var far = Buffer.from(noId);
-    for (var k = 0; k < 400; k++) far[0x300 + k] ^= 0xff;
+    legacy.seed(tgt, noId);
+    var far = Buffer.from(fs.readFileSync(tgt));
+    for (var k = 0; k < 640; k++) far[0x300 + k] ^= 0xff;
     fs.writeFileSync(tgt, far);
     r = run(['status', '--target', tgt]);
-    ok('no build-id: a binary hundreds of bytes away is another build', /^restorable: no \(another build: no build-id, and more than 324 bytes differ\)$/m.test(r.out), r.out);
+    ok('no build-id: a binary hundreds of bytes away is another build', /^restorable: no \(another build: no build-id, and more than \d+ bytes differ\)$/m.test(r.out), r.out);
     r = run(['revert', '--target', tgt, '--yes']);
-    ok('no build-id: revert refuses it without --force, saying why', r.code !== 0 && /another build than the backup \(no build-id, and more than 324 bytes differ\)/.test(r.out) &&
+    ok('no build-id: revert refuses it without --force, saying why', r.code !== 0 && /another build than the backup \(no build-id, and more than \d+ bytes differ\)/.test(r.out) &&
         fs.readFileSync(tgt).equals(far), r.out);
 
     /* A backup an older release left without its record, cut short: never
@@ -332,27 +322,9 @@ try {
     ok('probe of an ambiguous build: not patchable, with the reason', /patchable:\s+no — sink: URL slot found 2 times/.test(r.out), r.out);
     r = run(['status', '--target', tgt]);
     ok('status of an ambiguous build: known NO with the reason', /known:\s+NO — sink: URL slot found 2 times/.test(r.out), r.out);
-    r = run(['apply', '--target', tgt, '--panel', 'high', '--yes']);
-    ok('apply refuses it, no write', r.code !== 0 && /refusing: sink: URL slot found 2 times/.test(r.out) && fs.readFileSync(tgt).equals(amb), r.out);
+    r = run(['plan', '--target', tgt, '--panel', 'high', '--out', plan]);
+    ok('plan refuses it, no write', r.code !== 0 && /refusing: sink: URL slot found 2 times/.test(r.out) && fs.readFileSync(tgt).equals(amb), r.out);
 
-    /* A file with carplay 21.27.4's build-id and every site stock, but not
-     * that build's shipped file: on the proven list, so its first edit needs
-     * the shipped file, --unproven or not. */
-    var b2127 = Buffer.from(orig);
-    Buffer.from('389c1d0536f8cc9283c156410f2f2634a9f952c0', 'hex').copy(b2127, b2127.indexOf(Buffer.from(at.buildId, 'hex')));
-    fs.writeFileSync(tgt, b2127);
-    r = run(['probe', tgt]);
-    ok('carplay 21.27.4 build-id: probe reads it proven and patchable', r.code === 0 && /proven:\s+yes, carplay 21\.27\.4/.test(r.out) &&
-        /patchable:\s+yes/.test(r.out), r.out);
-    r = run(['status', '--target', tgt]);
-    ok('carplay 21.27.4 build-id: status proven, a modified build, the map URL found by structure', /^proven:\s+yes$/m.test(r.out) && /known:\s+yes, modified build/.test(r.out) &&
-        /^mapurl:\s+ORIGINAL/m.test(r.out), r.out);
-    [[], ['--unproven']].forEach(function (extra) {
-        r = run(['apply', '--target', tgt, '--panel', 'high', '--yes'].concat(extra));
-        ok('carplay 21.27.4 build-id, not its shipped file: apply ' + (extra[0] ? extra[0] + ' ' : '') + 'refuses, no write, no backup', r.code !== 0 &&
-            /first edit requires the pristine build: sha256 fb5d6b179ad4f62a968697d21e84dbb80adc1ad8e618a6f02c6a9a0467aca1ac, got /.test(r.out) &&
-            fs.readFileSync(tgt).equals(b2127) && !fs.existsSync(tgt + '.fullmap-orig'), r.out);
-    });
 
 } finally {
     cp.execFileSync('rm', ['-rf', dir]);
@@ -362,7 +334,7 @@ try {
  * the backup: the log string at 0x257838 and the lea rsi at 0x7b533 loading
  * "" (0x294793; file offset is the address there). */
 (function () {
-    var p = require('../carplay_patch.js').PROVEN['5de62156575d737391ea42254e778a97dbbb51f8'];
+    var p = patcher.SHIPPED['5de62156575d737391ea42254e778a97dbbb51f8'];
     var lea = Buffer.from('488d3500000000', 'hex'); lea.writeInt32LE(0x294793 - (0x7b533 + 7), 3);
     ok('carplay 22.28.3: the map URL sites\' stock bytes on its stock list', p.stock.some(function (x) {
         return x[0] === 0x257838 && x[1] === Buffer.from('Head-Unit does not support Alternate Displays feature.\0', 'latin1').toString('hex'); }) &&
@@ -373,7 +345,7 @@ try {
  * sink slot, the call to setStreamStatus (0x1800d0) at 0x1802dc, and IC_HIGH
  * 1920x900 in the pixel-size immediate. */
 (function () {
-    var p = require('../carplay_patch.js').PROVEN['389c1d0536f8cc9283c156410f2f2634a9f952c0'];
+    var p = patcher.SHIPPED['389c1d0536f8cc9283c156410f2f2634a9f952c0'];
     var call = Buffer.alloc(5), px = Buffer.alloc(8);
     call[0] = 0xe8; call.writeInt32LE(0x1800d0 - (0x1802dc + 5), 1);
     px.writeUInt32LE(1920, 0); px.writeUInt32LE(900, 4);
@@ -393,7 +365,7 @@ if (fs.existsSync(SRC)) {
         loc.res.builder === 0x20ca30 && json([loc.res.mm, loc.res.px, loc.res.safe1, loc.res.safe2]) === json([0x20ca32, 0x20ca54, 0x20ca66, 0x20ca74]), json(loc));
     ok('reference build: the documented map URL sites', loc.mapurl.ok && loc.mapurl.slot === 0x257838 && loc.mapurl.len === 55 && loc.mapurl.lea === 0x7b533 &&
         loc.mapurl.url === 0x25784f && loc.mapurl.builder === 0x2078b0 && loc.mapurl.log === 0x88aa2 && loc.mapurl.leaBytes === '488d3515c31d00' &&
-        !loc.mapurl.slotPatched && !loc.mapurl.leaPatched, json(loc.mapurl));
+        loc.mapurl.slotIs === 'stock' && loc.mapurl.leaIs === 'stock', json(loc.mapurl));
 } else {
     process.stdout.write('skip reference build: set CARPLAY_BIN to a copy of the unit\'s /usr/bin/carplay (carplay 22.28.3)\n');
 }

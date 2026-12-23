@@ -174,8 +174,11 @@ function ok(name, cond) {
     ok('transient empty coverArt keeps cover intact (anti-flicker)',
         cm.rev() === 2 && fs.existsSync(tmpCover));
     cm.clearCover(1350);
-    ok('explicit clearCover removes file and resets rev',
+    ok('explicit clearCover removes file and advertises no artwork',
         cm.rev() === 0 && !fs.existsSync(tmpCover));
+    ok('artwork after clear uses a new revision even when the zero snapshot is coalesced',
+        cm.applyBytes(sample1, 1360) && cm.rev() === 3 &&
+        revs.join(',') === '1,2,0,3' && Buffer.compare(fs.readFileSync(tmpCover), sample1) === 0);
     try { if (fs.existsSync(tmpCover)) fs.unlinkSync(tmpCover); } catch (e) {}
 })();
 

@@ -628,11 +628,10 @@ removal drops that record with the backup.
 
 ## Rollback
 
-Every release up to 0.9.10 knows four edits, so the revert of a release
-that finds the map URL edit (Edit 5) in carplay never fully restores the
-file, nor does boot recovery up to 0.8.4. What each
-release does with a carplay this version patched (`rollback_test.js` runs
-each one from its release tag):
+The table below records upstream behavior before FULLMAP. Every release up
+to 0.9.10 knows four edits, so the revert of a release that finds the map
+URL edit (Edit 5) in carplay never fully restores the file, nor does boot
+recovery up to 0.8.4.
 
 | releases | boot recovery after failed starts | Remove patch, removal | activate, Patch button |
 |---|---|---|---|
@@ -651,9 +650,7 @@ whole backup, so older releases are kept from meeting Edit 5:
 - **Before a rollback, a downgrade or a removal, this version's
   `deactivate` reverts the whole patch.** This tool requires mgu-deploy 0.7.17 or later, which runs
   it before a rollback, a downgrade, an install from another source and a
-  removal. The release installed next then patches a stock carplay and
-  handles its own patch fully (`rollback_test.js`: every release's boot
-  recovery, Remove patch and removal end stock).
+  removal. The older upstream release then starts from a restored file.
 - **This version restores every release's patch.** Its boot recovery
   writes the whole trusted backup, and its revert restores Edits 1–4 and
   Edit 5 wherever their bytes read as ours, whichever release wrote them
@@ -1431,14 +1428,12 @@ repository carries no BMW binary.
   the locator does not recognise restored whole, another build over the backup
   refused unless `--force`, a build outside the proven list, a backup of
   another build refused.
-- `rollback_test.js`: every release from its tag (A only with
-  `CARPLAY_BIN`; B–E also on a synthetic build). After this version's
-  `deactivate`, each release patches and its boot recovery, Remove patch
-  and removal end stock. Each release's patch under this version: boot
-  recovery, Remove patch and removal end stock, and an update adds Edit 5.
-  Each release over this version's full patch with no `deactivate`
-  between: what the table under "Rollback" says. And release to release, both ways and to itself, for the
-  first and last release of each group and this version.
+- `rollback_test.js`: checks the Store hook contract against FULLMAP 3.1.2,
+  reads the recovery record written by either version in the other, and
+  checks that a replaced file makes the record stale. The status, probe and
+  verify commands refuse a non-executable fixture without changing it.
+  Set `FULLMAP_ROLLBACK_BASELINE_TGZ` to the published 3.1.2 map tool for the
+  release run. A Git checkout can use the pinned 3.1.2 source commit.
 - `undo_test.js` (`CARPLAY_BIN`): builds an older release patched where the
   locator now refuses a site (`carplay_mutations.js`): `status` restorable,
   `revert` writes the original whole without `--force`, also with no
