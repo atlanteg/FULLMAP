@@ -2738,10 +2738,17 @@ void MapFeed::repeat(uint64_t id, int64_t now_ms)
         const size_t whole = (size_t)cfg_.video.w * (cfg_.video.h + cfg_.video.h / 2);
         std::vector<uint8_t> bg;
         const uint8_t *bg_ptr = nullptr;
-        if (held_.size() == whole)
-            bg_ptr = held_.data();
-        else if (latest(&bg) && bg.size() == whole)
-            bg_ptr = bg.data();
+        /* An effect video keeps its current input even after upload. Its atlas
+         * can serve all widgets on this tick. A staged picture still takes
+         * priority, and ordinary video layers retain the copying fallback. */
+        if (!held_new_ && !elsewhere_ && !in_worker_ && !scaling_)
+            bg_ptr = client_.retained_atlas(layer_, whole);
+        if (!bg_ptr) {
+            if (held_.size() == whole)
+                bg_ptr = held_.data();
+            else if (latest(&bg) && bg.size() == whole)
+                bg_ptr = bg.data();
+        }
         const uint32_t bg_w = bg_ptr ? cfg_.video.w : 0;
         const uint32_t bg_h = bg_ptr ? cfg_.video.h : 0;
         update_speed_pod(bg_ptr, bg_w, bg_h, id, now_ms, true);

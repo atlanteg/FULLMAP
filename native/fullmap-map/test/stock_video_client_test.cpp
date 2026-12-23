@@ -71,11 +71,16 @@ int main() {
     for(const auto &j:p.messages)if(j.at("op")=="asset") {asset=(uint32_t)std::stoul(j.at("ref"));assert(j.at("w")=="32"&&j.at("h")=="8");}
     assert(asset&&p.frames.empty());std::vector<uint8_t> raw(64*32*3/2,128);
     for(unsigned y=0;y<32;y++)for(unsigned x=0;x<64;x++)raw[y*64+x]=(uint8_t)(32+(x>=32?60:0)+(y>=16?100:0));
+    const auto first_picture = raw;
+    const uint8_t *first_input = raw.data();
     assert(c.frame(ref,&raw,1));p.pump(c,100);assert(raw.size()==64*32*3/2);
+    assert(c.retained_atlas(ref, raw.size()) == first_input && raw.data() != first_input);
+    assert(!c.retained_atlas(ref, raw.size() - 1));
     assert(p.frames.size()==1&&p.frames[0].ref==asset&&p.frames[0].px.size()==crk::block_bytes(64,32));
     uint8_t a[3],b[3];crk::block_rgb(p.frames[0].px.data(),64,0,0,a);crk::block_rgb(p.frames[0].px.data(),64,63,31,b);assert(a[0]<b[0]);
-    assert(p.last("set",ref).at("visible")=="1");std::vector<uint8_t> latest;assert(c.latest(ref,&latest)&&latest==raw);
+    assert(p.last("set",ref).at("visible")=="1");std::vector<uint8_t> latest;assert(c.latest(ref,&latest)&&latest==first_picture);
     assert(c.repeat(ref,2));p.pump(c,500);assert(p.frames.size()==1);
+    assert(c.retained_atlas(ref, raw.size()) == first_input);
     assert(!c.frame(ref,raw.data(),raw.size()-1,3)&&!c.frame(ref,nullptr,raw.size(),3));
     p.pump(c,1500);assert(p.last("set",ref).at("visible")=="0");assert(c.repeat(ref,4));p.pump(c,1500);assert(p.last("set",ref).at("visible")=="1");
     cr::AssetOptions mask;mask.target="panel";mask.w=8;mask.h=8;mask.r8=true;uint32_t m=c.asset(mask);c.bind(ref,"u_mask",m);p.pump(c,1500);
@@ -86,11 +91,15 @@ int main() {
     c.alert(ref,255,80,10,90);p.pump(c,1600);assert(!p.last("uniform",ref,"u_alert").empty());
     // A burst of new raw pictures keeps only its newest one until the
     // 10Hz pack deadline. Pixel updates are dirty rectangles, not full RGB.
-    raw[0]=220;assert(c.frame(ref,&raw,5));p.pump(c,1600);
+    raw = first_picture;raw[0]=220;assert(c.frame(ref,&raw,5));p.pump(c,1600);
     const size_t burst_start=p.frames.size();
-    p.pump(c,1601);raw[0]=20;assert(c.frame(ref,&raw,6));
-    p.pump(c,1650);raw[0]=240;assert(c.frame(ref,&raw,7));
-    assert(c.frame_waiting(ref));assert(c.latest(ref,&latest)&&latest==raw);
+    p.pump(c,1601);raw = first_picture;raw[0]=20;assert(c.frame(ref,&raw,6));
+    p.pump(c,1650);raw = first_picture;raw[0]=240;
+    const auto newest_picture = raw;
+    const uint8_t *newest_input = raw.data(), *replaced = c.retained_atlas(ref, raw.size());
+    assert(c.frame(ref,&raw,7));assert(raw.data()==replaced);
+    assert(c.retained_atlas(ref, raw.size()) == newest_input);
+    assert(c.frame_waiting(ref));assert(c.latest(ref,&latest)&&latest==newest_picture);
     p.pump(c,1699);assert(p.frames.size()==burst_start);
     p.pump(c,1700);assert(p.frames.size()==burst_start+1&&!c.frame_waiting(ref));
     assert(p.frames.back().px.size()<crk::block_bytes(64,32));
@@ -104,6 +113,7 @@ int main() {
     c.drop(padded);
     cr::LayerOptions plain;plain.target="map";plain.w=64;plain.h=32;cr::VideoOptions simple;simple.w=64;simple.h=32;
     uint32_t ordinary=c.video(plain,simple);p.pump(c,1700);assert(p.last("layer",ordinary).at("kind")=="video");
+    assert(!c.retained_atlas(ordinary, raw.size()));
     auto bad=v;bad.w=63;assert(c.video(lo,bad)==0);bad.w=1924;assert(c.video(lo,bad)==0);
     size_t before=p.frames.size();close(p.fd);p.fd=-1;p.input.clear();p.pump(c,1800);p.pump(c,3000);assert(c.connected()&&p.frames.size()>before);
     uint32_t rejected=0;std::string rejected_op;c.on_error=[&](const std::string &op,uint32_t r,const std::string &){rejected=r;rejected_op=op;};

@@ -192,11 +192,21 @@ bool StockVideoClient::frame(uint32_t ref, const uint8_t *atlas, size_t n, uint6
 {
     auto i = videos_.find(ref);
     if (i == videos_.end()) return cr::Client::frame(ref, atlas, n, id);
-    Video &v = i->second;
+    return frame_effect(ref, i->second, atlas, n, nullptr);
+}
+bool StockVideoClient::frame_effect(uint32_t ref, Video &v, const uint8_t *atlas, size_t n,
+                                    std::vector<uint8_t> *owned)
+{
     if (!connected() || v.failed || !atlas || n != frame_bytes(ref)) return false;
     v.seen_ms = now_ms_;
     if (v.raw.size() == n && !std::memcmp(atlas, v.raw.data(), n)) { visibility(ref, v); return true; }
-    v.raw.assign(atlas, atlas + n); v.pending = true;
+    if (owned) {
+        v.raw.swap(*owned);
+        owned->resize(n);
+    } else {
+        v.raw.assign(atlas, atlas + n);
+    }
+    v.pending = true;
     upload(ref, v); visibility(ref, v); return true;
 }
 bool StockVideoClient::upload(uint32_t ref, Video &v)
@@ -258,8 +268,9 @@ bool StockVideoClient::upload(uint32_t ref, Video &v)
 }
 bool StockVideoClient::frame(uint32_t ref, std::vector<uint8_t> *atlas, uint64_t id)
 {
-    if (!videos_.count(ref)) return cr::Client::frame(ref, atlas, id);
-    return atlas && frame(ref, atlas->data(), atlas->size(), id);
+    auto i = videos_.find(ref);
+    if (i == videos_.end()) return cr::Client::frame(ref, atlas, id);
+    return atlas && frame_effect(ref, i->second, atlas->data(), atlas->size(), atlas);
 }
 bool StockVideoClient::repeat(uint32_t ref, uint64_t id)
 {
@@ -274,6 +285,12 @@ bool StockVideoClient::latest(uint32_t ref, std::vector<uint8_t> *out) const
     if (i == videos_.end()) return cr::Client::latest(ref, out);
     if (!out || i->second.raw.empty()) return false;
     *out = i->second.raw; return true;
+}
+const uint8_t *StockVideoClient::retained_atlas(uint32_t ref, size_t bytes) const
+{
+    auto i = videos_.find(ref);
+    if (i == videos_.end() || !bytes || i->second.raw.size() != bytes) return nullptr;
+    return i->second.raw.data();
 }
 bool StockVideoClient::frame_waiting(uint32_t ref) const
 { auto i = videos_.find(ref); return i == videos_.end() ? cr::Client::frame_waiting(ref) : i->second.pending; }

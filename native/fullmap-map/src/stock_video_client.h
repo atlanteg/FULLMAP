@@ -20,6 +20,9 @@ public:
     bool frame(uint32_t, std::vector<uint8_t> *, uint64_t);
     bool repeat(uint32_t, uint64_t);
     bool latest(uint32_t, std::vector<uint8_t> *) const;
+    // Retained input of an effect video. Valid until the layer takes another
+    // frame or is dropped. Ordinary video frames still use latest().
+    const uint8_t *retained_atlas(uint32_t ref, size_t bytes) const;
     bool frame_waiting(uint32_t) const;
     size_t frame_bytes(uint32_t) const;
     static bool needs_effect(const cr::LayerOptions &, const cr::VideoOptions &);
@@ -40,6 +43,7 @@ private:
     void uniforms(uint32_t, Video &);
     void visibility(uint32_t, Video &);
     void alert_uniform(uint32_t, Video &);
+    bool frame_effect(uint32_t, Video &, const uint8_t *, size_t, std::vector<uint8_t> *);
     bool upload(uint32_t, Video &);
 };
 }
