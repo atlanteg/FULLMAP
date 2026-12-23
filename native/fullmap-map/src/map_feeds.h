@@ -83,6 +83,7 @@ public:
     void set_guide_hold(bool hold);
     bool overspeed_alert() const { return base_.overspeed_alert; }
     void set_overspeed_alert(bool on);
+    void set_speed_limit_shade(bool shade);
     /* Where the cluster's cards sit (MapFeed::set_pod_shift), kept in the
      * feed's config so a cluster feed made later starts there. */
     void set_pod_shift(const PodShift &shift, const PodShift &map_shift = PodShift());

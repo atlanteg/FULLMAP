@@ -6,7 +6,6 @@
 #include <sys/stat.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -879,7 +878,8 @@ void fill_wing_backdrop(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
 
 
 static void draw_bc_glass_card(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
-                               const RwFrame &f, double lx, double ly, double lw, double lh)
+                               const RwFrame &f, double lx, double ly, double lw, double lh,
+                               RgbaCol rim = {92, 148, 210, 170})
 {
     const int cx = f.X(lx);
     const int cy = f.Y(ly);
@@ -891,7 +891,7 @@ static void draw_bc_glass_card(std::vector<uint8_t> *rgba, uint32_t w, uint32_t 
                          (double)(cw - f.L(20)), (double)std::max(3, f.L(10)),
                          6.0 * f.s, {165, 215, 255, 24});
     rgba_stroke_round_rect(rgba, w, h, cx, cy, (double)cw, (double)ch,
-                           18.0 * f.s, std::max(1, f.L(2)), {92, 148, 210, 170});
+                           18.0 * f.s, std::max(1, f.L(2)), rim);
 }
 
 void draw_oem_trip_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const BcData &d)
@@ -982,22 +982,17 @@ void draw_oem_trip_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, cons
     }
 }
 
-void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const BcData &d)
+void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const BcData &d,
+                          BcEnergyMotion *motion, int64_t now_ms)
 {
-    /* BMW iDrive 7 OEM right-dial Consumption gauge (upright orientation matching photo):
-     *   - Vertical right-convex arc (`)` bracket): `0` at BOTTOM -> `60` (EV) / `30` (ICE) at TOP
-     *   - Fills upward from `0` (bottom) toward `60` (top)
-     *   - Scale numbers `60, 40, 20, 0` on the LEFT (inner) side of the arc
-     *   - White average tick line + `Ø xx.x` on the RIGHT (outer) side of the arc
-     *   - Large `xx.x` + `kWh/` + `100km` centered on the LEFT of the arc. */
     const RwFrame f = rw_frame(w, h);
     /* Power and charge fields can be populated on ICE cars, including by the
      * FES estimate. Require electric range or consumption reported by Kombi. */
     const bool has_ev = (d.ev_range_km > 0 || d.elec_x10 > 0);
 
     /* Unified dark frosted glass card + subtle cyan glow so daytime bright maps never wash out text. */
-    draw_bc_glass_card(rgba, w, h, f, 62, 122, 304, 298);
-    rgba_radial_glow(rgba, w, h, (double)f.X(214), (double)f.Y(258), (double)f.L(140), 56, 178, 246, 22);
+    draw_bc_glass_card(rgba, w, h, f, 62, 122, 304, 298, {92, 148, 210, 78});
+    rgba_radial_glow(rgba, w, h, (double)f.X(214), (double)f.Y(258), (double)f.L(140), 56, 178, 246, 14);
 
     const double scale_max = has_ev ? 60.0 : 30.0;
     double avg_val = -1.0;
@@ -1022,7 +1017,7 @@ void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, co
             live_val = std::min(scale_max, (double)dp * 0.6);
         }
     } else if (d.inst_fuel_x10 >= 0) {
-        live_val = std::min(scale_max, (double)d.inst_fuel_x10 / 10.0);
+        live_val = (double)d.inst_fuel_x10 / 10.0;
     }
 
     /* Vertical right-convex arc parameterized by t in [0, 1]:
@@ -1043,21 +1038,7 @@ void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, co
     const double bar_half_w = 13.5;
 
     const double target_fill_t = (live_val >= 0.0) ? std::max(0.0, std::min(1.0, live_val / scale_max)) : 0.0;
-    static double s_smooth_fill_t = -1.0;
-    static int64_t s_smooth_ms = 0;
-    const int64_t now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                               std::chrono::steady_clock::now().time_since_epoch()).count();
-    if (s_smooth_fill_t < 0.0 || s_smooth_ms <= 0 || now_ms < s_smooth_ms || (now_ms - s_smooth_ms) > 1500) {
-        s_smooth_fill_t = target_fill_t;
-    } else {
-        const double dt_s = std::min(0.25, std::max(0.005, (double)(now_ms - s_smooth_ms) * 0.001));
-        const double alpha = 1.0 - std::exp(-dt_s / 0.14);
-        s_smooth_fill_t += (target_fill_t - s_smooth_fill_t) * alpha;
-        if (std::fabs(target_fill_t - s_smooth_fill_t) < 0.002)
-            s_smooth_fill_t = target_fill_t;
-    }
-    s_smooth_ms = now_ms;
-    const double fill_t = s_smooth_fill_t;
+    const double fill_t = motion ? motion->sample(target_fill_t, now_ms) : target_fill_t;
     const double avg_t = (avg_val >= 0.0) ? std::max(0.0, std::min(1.0, avg_val / scale_max)) : -1.0;
 
     const int x_lo = std::max(0, f.X(196));
@@ -1075,10 +1056,15 @@ void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, co
         const bool is_cap = (t >= -0.013 && t <= 0.013) || (t >= 0.987 && t <= 1.013);
         const bool is_avg_line = (avg_t >= 0.0 && std::fabs(t - avg_t) <= 0.015);
         const bool is_tick_line = (std::fabs(t - 1.0 / 3.0) <= 0.007 || std::fabs(t - 2.0 / 3.0) <= 0.007);
+        const bool is_fuel_marker = !has_ev && live_val >= 0.0 && std::fabs(t - fill_t) <= 0.011;
 
         for (int px = x_lo; px <= x_hi; px++) {
             const double lx = ((double)px - f.ox) / f.s;
             const double dx = lx - cx;
+            if (is_fuel_marker && dx >= -bar_half_w - 4.0 && dx <= -2.0) {
+                blend_px(rgba, w, h, px, py, 225, 65, 79, 255);
+                continue;
+            }
             if (is_cap) {
                 /* Top/bottom horizontal white bracket caps */
                 if (lx >= cx - bar_half_w - 5.0 && lx <= cx + bar_half_w + 2.0)
@@ -1099,7 +1085,7 @@ void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, co
                 } else if (ev_regen && t <= std::max(0.08, std::min(0.38, (double)rp * 0.004))) {
                     blend_px(rgba, w, h, px, py, 52, 232, 98, 240);
                 } else if (t <= fill_t && fill_t > 0.0) {
-                    const RgbaCol fc = has_ev ? RgbaCol{56, 178, 246, 238} : RgbaCol{245, 166, 56, 238};
+                    const RgbaCol fc = has_ev ? RgbaCol{56, 178, 246, 238} : RgbaCol{129, 147, 163, 242};
                     blend_px(rgba, w, h, px, py, fc.r, fc.g, fc.b, fc.a);
                 } else {
                     blend_px(rgba, w, h, px, py, 26, 36, 52, 175);
@@ -1108,30 +1094,12 @@ void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, co
         }
     }
 
-    /* White `Ø xx.x` average readout on the RIGHT (outer) side of the arc */
+    /* Keep the average marker on the arc and its reading inside the card. */
     if (avg_t >= 0.0) {
         char avg_buf[24];
         std::snprintf(avg_buf, sizeof avg_buf, "%.1f", avg_val);
-        const int ox = f.X(arc_cx(avg_t) + bar_half_w + 15.0);
-        const int oy = f.Y(arc_y(avg_t));
-        const double r_out = std::max(4.5, 5.5 * f.s);
-        const double r_in = std::max(2.8, 3.6 * f.s);
-        const int gx0 = std::max(0, (int)std::floor(ox - r_out - 2));
-        const int gx1 = std::min((int)w - 1, (int)std::ceil(ox + r_out + 2));
-        const int gy0 = std::max(0, (int)std::floor(oy - r_out - 2));
-        const int gy1 = std::min((int)h - 1, (int)std::ceil(oy + r_out + 2));
-        for (int py = gy0; py <= gy1; py++) {
-            for (int px = gx0; px <= gx1; px++) {
-                const double dx = (double)px + 0.5 - (double)ox;
-                const double dy = (double)py + 0.5 - (double)oy;
-                const double dist = std::sqrt(dx * dx + dy * dy);
-                if ((dist >= r_in && dist <= r_out) ||
-                    (std::fabs(dx + dy) <= 1.1 * f.s && dist <= r_out + 1.5))
-                    blend_px(rgba, w, h, px, py, 240, 246, 255, 245);
-            }
-        }
-        rgba_text_bold(rgba, w, h, avg_buf, ox + f.L(10), oy + f.L(7),
-                       f.cap(21), f.han(21), kColWhite, kAlignLeft);
+        rgba_labeled_reading(rgba, w, h, fullmap_text("Средний", "Avg."), avg_buf,
+                             f.X(158), f.Y(312), f.cap(18), f.han(18), kColMediaSub, kAlignCenter, true);
     }
 
     /* Scale numbers `0, 20, 40, 60` (`0, 10, 20, 30` ICE) on the LEFT (inner) side of the arc */
@@ -1147,16 +1115,15 @@ void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, co
                        RgbaCol{220, 228, 240, 240}, kAlignRight);
     }
 
-    /* Hero consumption readout centered on the LEFT of the arc (matches `8.5 / kWh/ / 100km` in photo) */
     char hero_val[16] = "--";
-    if (live_val >= 0.0)
+    if (!has_ev && live_val > scale_max)
+        std::snprintf(hero_val, sizeof hero_val, "%.0f+", scale_max);
+    else if (live_val >= 0.0)
         std::snprintf(hero_val, sizeof hero_val, "%.1f", live_val);
     rgba_text_bold(rgba, w, h, hero_val, f.X(158), f.Y(246), f.cap(35), f.han(35),
                    ev_regen ? RgbaCol{52, 232, 98, 255} : kColWhite, kAlignCenter);
-    rgba_text_bold(rgba, w, h, has_ev ? "kWh/" : "L/", f.X(158), f.Y(270),
-                   f.cap(17), f.han(17), RgbaCol{225, 234, 246, 245}, kAlignCenter);
-    rgba_text_bold(rgba, w, h, "100km", f.X(158), f.Y(290),
-                   f.cap(17), f.han(17), RgbaCol{225, 234, 246, 245}, kAlignCenter);
+    const char *unit = has_ev ? "kWh/100 km" : fullmap_text("л/100 км", "L/100 km");
+    rgba_text_bold(rgba, w, h, unit, f.X(158), f.Y(274), f.cap(17), f.han(17), kColMediaSub, kAlignCenter);
 
     /* Compact footer (HV SOC + Range, or Fuel Range) */
     if (fullmap_has_card_fonts()) {
@@ -1682,6 +1649,23 @@ void draw_oem_media_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, con
 
 }  // namespace
 
+double BcEnergyMotion::sample(double target, int64_t now_ms)
+{
+    if (started_ms_ < 0 || now_ms < started_ms_) {
+        started_ms_ = now_ms;
+        from_ = to_ = target;
+        return target;
+    }
+    const double t = std::min(1.0, (now_ms - started_ms_) / (double)kDurationMs);
+    const double current = t >= 1.0 ? to_ : from_ + (to_ - from_) * t * t * (3.0 - 2.0 * t);
+    if (target != to_) {
+        started_ms_ = now_ms;
+        from_ = current;
+        to_ = target;
+    }
+    return current;
+}
+
 const char *bc_page_name(int page)
 {
     switch (page) {
@@ -1882,7 +1866,8 @@ bool bc_overlay_draw(const uint8_t *src, uint32_t src_w, uint32_t src_h,
     return overlay_draw_glass_masked(src, src_w, src_h, win, shape, fg, &fg_u, &fg_v, atlas, alpha);
 }
 
-bool bc_overlay_draw_rgba(const BcOverlaySpec &spec, std::vector<uint8_t> *rgba)
+bool bc_overlay_draw_rgba(const BcOverlaySpec &spec, std::vector<uint8_t> *rgba,
+                          BcEnergyMotion *motion, int64_t now_ms)
 {
     if (!rgba || !bc_spec_valid(spec) || spec.data.page == kBcOff)
         return false;
@@ -1915,7 +1900,7 @@ bool bc_overlay_draw_rgba(const BcOverlaySpec &spec, std::vector<uint8_t> *rgba)
         draw_oem_media_rgba(rgba, spec.w, spec.h, spec.data, spec.ox, spec.oy);
         return true;
     case kBcEnergy:
-        draw_oem_energy_rgba(rgba, spec.w, spec.h, spec.data);
+        draw_oem_energy_rgba(rgba, spec.w, spec.h, spec.data, motion, now_ms);
         return true;
     default:
         rgba->clear();

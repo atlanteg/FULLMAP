@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.11
+
+- Add a per-driver switch for map dimming behind the speed limit sign in Soft edge and More map.
+- Keep average consumption inside the widget, lighten its border, and show the unit on one line.
+- Ease the fuel consumption arc between readings, follow the live value with a red marker, and show `30+` above the scale limit.
+
 ## 3.1.10
 
 - Keep L/100 km on mild hybrids when the vehicle reports only power, charge, or regeneration data.

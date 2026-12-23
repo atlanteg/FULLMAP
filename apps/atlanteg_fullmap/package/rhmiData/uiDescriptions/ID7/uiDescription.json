@@ -365,6 +365,20 @@
             { "ItemText": { "value": "160 %", "type": "Text" } }
           ]
         },
+        "414": {
+          "type": "checkBox",
+          "name": "wocSpeedLimitShade",
+          "properties": {
+            "Visible": { "value": 0, "type": "UInt" },
+            "Focusable": { "value": 3, "type": "UInt" }
+          },
+          "rows": [
+            {
+              "Text": { "value": "Dim map behind speed limit sign", "type": "Text" },
+              "eParam_RowSelected": { "value": true, "type": "Bool" }
+            }
+          ]
+        },
         "35": {
           "type": "checkBox",
           "name": "wocGuide",

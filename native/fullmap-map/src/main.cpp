@@ -124,6 +124,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"fullview_mode\":" + json_escape(s.fullview_mode) +
            ",\"fullview_soft_edge\":" + (s.fullview_soft_edge ? "1" : "0") +
            ",\"fullview_map_extension\":" + (s.fullview_map_extension ? "1" : "0") +
+           ",\"speed_limit_shade\":" + (s.speed_limit_shade ? "1" : "0") +
            ",\"fullview_car\":" + json_escape(s.fullview_car) +
            ",\"fullview_compatibility\":" + json_escape(s.fullview_compatibility) +
            ",\"fullview_warning\":" + json_escape(s.fullview_warning) +
@@ -657,12 +658,13 @@ private:
     struct stat stamp_{};
 };
 
-static void apply_driver_display(const std::string &path, GuideSetting *guide, bool *overspeed)
+static void apply_driver_display(const std::string &path, GuideSetting *guide, bool *overspeed, bool *limit_shade)
 {
     Config saved;
     saved.define("language_mode", "");
     saved.define("overspeed_glow", "");
     saved.define("hide_guidance", "");
+    saved.define("speed_limit_shade", "");
     std::string err;
     if (!saved.load(path, &err)) {
         log_warn("driver display settings: %s", err.c_str());
@@ -675,6 +677,9 @@ static void apply_driver_display(const std::string &path, GuideSetting *guide, b
     const auto &hide = saved.str("hide_guidance");
     if (hide == "0" || hide == "1")
         guide->apply(hide == "1");
+    const auto &shade = saved.str("speed_limit_shade");
+    if (shade == "0" || shade == "1")
+        *limit_shade = shade == "1";
 }
 
 int serve(Config cfg)
@@ -892,8 +897,11 @@ int serve(Config cfg)
     const std::string overspeed_path = "/var/opt/fullmap-map/state/overspeed-alert";
     std::string overspeed_saved;
     fc.overspeed_alert = read_whole_file(overspeed_path, &overspeed_saved) && overspeed_saved == "1\n";
-    if (display_file.changed(cfg.str("driver_display_file")))
-        apply_driver_display(cfg.str("driver_display_file"), &guide, &fc.overspeed_alert);
+    if (display_file.changed(cfg.str("driver_display_file"))) {
+        bool limit_shade = fc.fullview.settings().speed_limit_shade;
+        apply_driver_display(cfg.str("driver_display_file"), &guide, &fc.overspeed_alert, &limit_shade);
+        fc.fullview.set_speed_limit_shade(limit_shade);
+    }
     fc.guide_hold = guide.hide();
 
     /* Lives at function scope: its address is stored in vc.res_compat /
@@ -1069,8 +1077,10 @@ int serve(Config cfg)
             const auto &display_path = cfg.str("driver_display_file");
             if (display_file.changed(display_path)) {
                 bool overspeed = feed.overspeed_alert();
+                bool limit_shade = feed.fullview().settings().speed_limit_shade;
                 const bool hide = guide.hide();
-                apply_driver_display(display_path, &guide, &overspeed);
+                apply_driver_display(display_path, &guide, &overspeed, &limit_shade);
+                feed.set_speed_limit_shade(limit_shade);
                 if (overspeed != feed.overspeed_alert())
                     feed.set_overspeed_alert(overspeed);
                 if (hide != guide.hide())

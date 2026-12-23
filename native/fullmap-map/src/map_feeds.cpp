@@ -288,6 +288,16 @@ void MapFeeds::set_overspeed_alert(bool on)
         cluster_->set_overspeed_alert(on);
 }
 
+void MapFeeds::set_speed_limit_shade(bool shade)
+{
+    if (base_.fullview.settings().speed_limit_shade == shade)
+        return;
+    base_.fullview.set_speed_limit_shade(shade);
+    const auto mode = base_.fullview.resolved_mode();
+    if (mode == FullViewMode::PanelSoft || mode == FullViewMode::PanelExtended)
+        rebuild_cluster();
+}
+
 size_t MapFeeds::poll_fds(std::vector<pollfd> *fds) const
 {
     const size_t first = fds->size();
@@ -419,6 +429,7 @@ FeedStatus MapFeeds::status(const std::string &decode, const std::string &stream
         s.page = decode;
         s.guide_hold = base_.guide_hold;
     }
+    s.speed_limit_shade = base_.fullview.settings().speed_limit_shade;
     s.cluster = cluster_on_;
     s.hud = hud_on_;
     if (!hud_) {

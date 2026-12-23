@@ -980,7 +980,7 @@ function main() {
                             sm.updateData({ inst_fuel_x10: 0 }, nowMs);
                         } else if (liveSpeedKmh > 2 && delta > 0 && delta < 40000) {
                             var lPerHr = (delta / dtS) * 0.0036;
-                            var l100 = Math.min(30.0, Math.max(0.0, (lPerHr / liveSpeedKmh) * 100.0));
+                            var l100 = (lPerHr / liveSpeedKmh) * 100.0;
                             sm.updateData({ inst_fuel_x10: Math.round(l100 * 10) }, nowMs);
                         } else if (liveSpeedKmh <= 2) {
                             sm.updateData({ inst_fuel_x10: 0 }, nowMs);

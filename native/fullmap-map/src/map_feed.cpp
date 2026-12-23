@@ -838,7 +838,7 @@ void MapFeed::make_layer()
     if (fv.refine_panel_edge && lo_.target == "panel" && !hosted()) {
         edge = crk::PanelEdge::Fullscreen;
         if (fv.extend_map_edge)
-            edge = crk::PanelEdge::Extended;
+            edge = cfg_.fullview.settings().speed_limit_shade ? crk::PanelEdge::Extended : crk::PanelEdge::ExtendedUnshaded;
         else if (cfg_.fullview.resolved_mode() == FullViewMode::PanelSoft)
             edge = crk::PanelEdge::Soft;
     }
@@ -2591,8 +2591,10 @@ void MapFeed::update_bc_pod(const uint8_t *src, uint32_t src_w, uint32_t src_h,
     const bool animated = bc_.is_image && cur.page == kBcEnergy;
     const bool energy_animating = animated && now_ms < bc_.energy_anim_until_ms;
     const bool data_dirty = page_changed || !cur.same_for_render(bc_.last_data, bc_.is_image);
+    if (page_changed)
+        bc_.energy_motion = BcEnergyMotion();
     if (data_dirty && animated)
-        bc_.energy_anim_until_ms = now_ms + 700;
+        bc_.energy_anim_until_ms = now_ms + BcEnergyMotion::kDurationMs + 160;
     const bool dirty = data_dirty || energy_animating;
     const uint32_t eff_fps = animated ? std::max<uint32_t>(bc_.pod.fps, 12u) : bc_.pod.fps;
     if (dirty && (page_changed || band_due(now_ms, bc_.last_ms, eff_fps))) {
@@ -2613,7 +2615,7 @@ void MapFeed::update_bc_pod(const uint8_t *src, uint32_t src_w, uint32_t src_h,
         spec.plate = bc_.pod.plate;
         spec.data = cur;
         if (bc_.is_image) {
-            if (!bc_overlay_draw_rgba(spec, &bc_.rgba))
+            if (!bc_overlay_draw_rgba(spec, &bc_.rgba, &bc_.energy_motion, now_ms))
                 return;
             if (bc_.rgba.size() != bc_.want) {
                 if (!bc_.refused) {

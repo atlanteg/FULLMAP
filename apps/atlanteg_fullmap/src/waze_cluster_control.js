@@ -441,6 +441,21 @@ class WazeClusterControl extends EventEmitter {
         return this._setDriverSetting({cmd: 'driver-display', overspeed_glow: current ? 0 : 1},
             {cmd: 'overspeed-alert', on: current ? '0' : '1'});
     }
+    speedLimitShade() {
+        const status = this.renderStatus;
+        if (!status || (status.fullview_soft_edge !== 1 && status.fullview_map_extension !== 1)) return null;
+        return status.speed_limit_shade === 1 ? true : status.speed_limit_shade === 0 ? false : null;
+    }
+
+    canSetSpeedLimitShade() {
+        return this.speedLimitShade() !== null && this.canEditDriverSettings() && this.connectedPatch();
+    }
+
+    toggleSpeedLimitShade() {
+        if (!this.canSetSpeedLimitShade()) return false;
+        const setting = { cmd: 'driver-display', speed_limit_shade: this.speedLimitShade() ? 0 : 1 };
+        return this._driver && this._driver.savedDisplay ? this._setDriverSetting(setting) : this.patch.send(setting);
+    }
     setFullmapHmiLanguage(language) {
         if (!NATIVE_LANGUAGES.has(language)) return;
         this._fullmapHmi = language;

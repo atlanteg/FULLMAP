@@ -10,6 +10,7 @@ module.exports = [
    "ar_AE"
   ],
   "words": {
+   "Dim map behind speed limit sign": "تعتيم الخريطة خلف علامة حد السرعة",
    "About": "حول FULLMAP",
    "Logs": "السجلات",
    "Restart head unit": "إعادة تشغيل نظام iDrive",
@@ -145,6 +146,7 @@ module.exports = [
    "cs_CZ"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Ztmavit mapu pod značkou omezení rychlosti",
    "About": "O aplikaci",
    "Logs": "Protokoly",
    "Restart head unit": "Restartovat hlavní jednotku",
@@ -280,6 +282,7 @@ module.exports = [
    "da_DK"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Dæmp kortet bag fartgrænseskiltet",
    "About": "Om appen",
    "Logs": "Logfiler",
    "Restart head unit": "Genstart hovedenhed",
@@ -415,6 +418,7 @@ module.exports = [
    "de_DE"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Karte hinter Tempolimitschild abdunkeln",
    "About": "Über FULLMAP",
    "Logs": "Protokolle",
    "Restart head unit": "iDrive neu starten",
@@ -550,6 +554,7 @@ module.exports = [
    "el_GR"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Σκίαση χάρτη πίσω από το σήμα ορίου ταχύτητας",
    "About": "Σχετικά με την εφαρμογή",
    "Logs": "Αρχεία καταγραφής",
    "Restart head unit": "Επανεκκίνηση μονάδας",
@@ -685,6 +690,7 @@ module.exports = [
    "es_MX"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Atenuar mapa detrás de la señal de límite de velocidad",
    "About": "Acerca de la aplicación",
    "Logs": "Registros",
    "Restart head unit": "Reiniciar unidad principal",
@@ -820,6 +826,7 @@ module.exports = [
    "es_ES"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Atenuar mapa detrás de la señal de límite de velocidad",
    "About": "Acerca de la aplicación",
    "Logs": "Registros",
    "Restart head unit": "Reiniciar unidad principal",
@@ -955,6 +962,7 @@ module.exports = [
    "fi_FI"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Himmennä karttaa nopeusrajoitusmerkin takaa",
    "About": "Tietoja sovelluksesta",
    "Logs": "Lokit",
    "Restart head unit": "Käynnistä pääyksikkö uudelleen",
@@ -1090,6 +1098,7 @@ module.exports = [
    "fr_CA"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Assombrir la carte derrière le panneau de limite de vitesse",
    "About": "À propos de FULLMAP",
    "Logs": "Journaux",
    "Restart head unit": "Redémarrer iDrive",
@@ -1225,6 +1234,7 @@ module.exports = [
    "fr_FR"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Assombrir la carte derrière le panneau de limitation",
    "About": "À propos de FULLMAP",
    "Logs": "Journaux",
    "Restart head unit": "Redémarrer iDrive",
@@ -1360,6 +1370,7 @@ module.exports = [
    "he_IL"
   ],
   "words": {
+   "Dim map behind speed limit sign": "עמעום המפה מאחורי תמרור הגבלת המהירות",
    "About": "אודות FULLMAP",
    "Logs": "יומני מערכת",
    "Restart head unit": "הפעלה מחדש של המערכת",
@@ -1491,6 +1502,7 @@ module.exports = [
   "hmiLanguages": [],
   "rhmiTexts": [],
   "words": {
+   "Dim map behind speed limit sign": "गति सीमा चिह्न के पीछे मानचित्र मंद करें",
    "About": "ऐप के बारे में",
    "Logs": "लॉग",
    "Restart head unit": "हेड यूनिट रीस्टार्ट करें",
@@ -1626,6 +1638,7 @@ module.exports = [
    "hu_HU"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Térkép sötétítése a sebességhatár jelzése mögött",
    "About": "Az alkalmazás névjegye",
    "Logs": "Naplók",
    "Restart head unit": "Fejegység újraindítása",
@@ -1761,6 +1774,7 @@ module.exports = [
    "id_ID"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Redupkan peta di belakang rambu batas kecepatan",
    "About": "Tentang aplikasi",
    "Logs": "Log",
    "Restart head unit": "Mulai ulang head unit",
@@ -1896,6 +1910,7 @@ module.exports = [
    "it_IT"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Oscura la mappa dietro il segnale del limite di velocità",
    "About": "Informazioni sull’app",
    "Logs": "Log",
    "Restart head unit": "Riavvia sistema",
@@ -2031,6 +2046,7 @@ module.exports = [
    "ja_JP"
   ],
   "words": {
+   "Dim map behind speed limit sign": "速度制限標識の背後の地図を暗くする",
    "About": "アプリについて",
    "Logs": "ログ",
    "Restart head unit": "ヘッドユニットを再起動",
@@ -2166,6 +2182,7 @@ module.exports = [
    "ko_KR"
   ],
   "words": {
+   "Dim map behind speed limit sign": "속도 제한 표지 뒤 지도 어둡게",
    "About": "앱 정보",
    "Logs": "로그",
    "Restart head unit": "헤드 유닛 재시작",
@@ -2297,6 +2314,7 @@ module.exports = [
   "hmiLanguages": [],
   "rhmiTexts": [],
   "words": {
+   "Dim map behind speed limit sign": "Затемни ја картата зад знакот за ограничување на брзината",
    "About": "За апликацијата",
    "Logs": "Дневници",
    "Restart head unit": "Рестартирај го iDrive",
@@ -2432,6 +2450,7 @@ module.exports = [
    "no_NO"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Demp kartet bak fartsgrenseskiltet",
    "About": "Om appen",
    "Logs": "Logger",
    "Restart head unit": "Start hovedenheten på nytt",
@@ -2569,6 +2588,7 @@ module.exports = [
    "nl_BE"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Kaart achter het snelheidsbord dimmen",
    "About": "Over de app",
    "Logs": "Logs",
    "Restart head unit": "Headunit herstarten",
@@ -2704,6 +2724,7 @@ module.exports = [
    "pl_PL"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Przyciemnij mapę za znakiem ograniczenia prędkości",
    "About": "Informacje o aplikacji",
    "Logs": "Logi",
    "Restart head unit": "Uruchom ponownie jednostkę główną",
@@ -2839,6 +2860,7 @@ module.exports = [
    "pt_BR"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Escurecer o mapa atrás da placa de limite de velocidade",
    "About": "Sobre o aplicativo",
    "Logs": "Registros",
    "Restart head unit": "Reiniciar unidade principal",
@@ -2974,6 +2996,7 @@ module.exports = [
    "pt_PT"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Escurecer o mapa atrás do sinal de limite de velocidade",
    "About": "Sobre a aplicação",
    "Logs": "Registos",
    "Restart head unit": "Reiniciar unidade principal",
@@ -3109,6 +3132,7 @@ module.exports = [
    "ro_RO"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Întunecă harta din spatele indicatorului de limită de viteză",
    "About": "Despre aplicație",
    "Logs": "Jurnale",
    "Restart head unit": "Repornire unitate",
@@ -3244,6 +3268,7 @@ module.exports = [
    "ru_RU"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Затемнение под знаком ограничения",
    "About": "О программе",
    "Logs": "Журналы",
    "Restart head unit": "Перезапустить устройство",
@@ -3379,6 +3404,7 @@ module.exports = [
    "sk_SK"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Stlmiť mapu pod značkou obmedzenia rýchlosti",
    "About": "O aplikácii",
    "Logs": "Záznamy",
    "Restart head unit": "Reštartovať jednotku",
@@ -3514,6 +3540,7 @@ module.exports = [
    "sl_SI"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Zatemni zemljevid za znakom za omejitev hitrosti",
    "About": "O aplikaciji",
    "Logs": "Dnevniki",
    "Restart head unit": "Znova zaženi enoto",
@@ -3645,6 +3672,7 @@ module.exports = [
   "hmiLanguages": [],
   "rhmiTexts": [],
   "words": {
+   "Dim map behind speed limit sign": "Затамни мапу иза знака ограничења брзине",
    "About": "О апликацији",
    "Logs": "Дневници",
    "Restart head unit": "Поново покрени iDrive",
@@ -3780,6 +3808,7 @@ module.exports = [
    "sv_SE"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Tona ned kartan bakom hastighetsskylten",
    "About": "Om appen",
    "Logs": "Loggar",
    "Restart head unit": "Starta om huvudenheten",
@@ -3915,6 +3944,7 @@ module.exports = [
    "th_TH"
   ],
   "words": {
+   "Dim map behind speed limit sign": "หรี่แผนที่หลังป้ายจำกัดความเร็ว",
    "About": "เกี่ยวกับแอป",
    "Logs": "ล็อก",
    "Restart head unit": "รีสตาร์ทเฮดยูนิต",
@@ -4050,6 +4080,7 @@ module.exports = [
    "tr_TR"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Hız sınırı levhasının arkasındaki haritayı karart",
    "About": "Uygulama hakkında",
    "Logs": "Günlükler",
    "Restart head unit": "Ana üniteyi yeniden başlat",
@@ -4185,6 +4216,7 @@ module.exports = [
    "uk_UA"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Затемнення карти під знаком обмеження швидкості",
    "About": "Про програму",
    "Logs": "Журнали",
    "Restart head unit": "Перезапустити пристрій",
@@ -4320,6 +4352,7 @@ module.exports = [
    "vi_VN"
   ],
   "words": {
+   "Dim map behind speed limit sign": "Làm tối bản đồ phía sau biển giới hạn tốc độ",
    "About": "Giới thiệu ứng dụng",
    "Logs": "Nhật ký",
    "Restart head unit": "Khởi động lại hệ thống",
@@ -4457,6 +4490,7 @@ module.exports = [
    "zh_yue_Hans_CN"
   ],
   "words": {
+   "Dim map behind speed limit sign": "调暗限速标志后方的地图",
    "About": "关于应用",
    "Logs": "运行日志与导出",
    "Restart head unit": "重启主机",
@@ -4594,6 +4628,7 @@ module.exports = [
    "zh_yue_Hant_CN"
   ],
   "words": {
+   "Dim map behind speed limit sign": "調暗速限標誌後方的地圖",
    "About": "關於應用程式",
    "Logs": "記錄檔",
    "Restart head unit": "重新啟動主機",

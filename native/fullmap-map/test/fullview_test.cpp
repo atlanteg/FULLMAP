@@ -641,6 +641,16 @@ int main()
         check(sign >= 76 && sign < 110 && pixel(960, 619) == 255 && pixel(1590, 619) == 255,
               "the soft edge clears the sign while leaving the marker and the right edge alone");
     }
+    g08.set_speed_limit_shade(false);
+    const FullViewPlan soft_unshaded = g08.plan(1920, 720, 1088, 480);
+    check(g08.resolved_mode() == FullViewMode::PanelSoft && soft_unshaded.shape_mask.empty() &&
+              soft_unshaded.shape.fade_bottom == soft.shape.fade_bottom && soft_unshaded.refine_panel_edge,
+          "turning off sign shade removes only the overlay, keeping the soft edge");
+    rect_is(soft_unshaded.rect, soft.rect.x, soft.rect.y, soft.rect.w, soft.rect.h,
+            "the sign setting does not move or resize the map");
+    g08.set_speed_limit_shade(true);
+    check(g08.plan(1920, 720, 1088, 480).shape_mask == soft.shape_mask,
+          "turning sign shade back on restores the same overlay");
     check(g08.set_mode("classic", &err) && g08.plan(1088, 480, 1632, 608).shape_mask.empty(),
           "CLASSIC keeps its native map layer without the fullscreen clearance");
     check(g08.set_mode("panel-safe", &err) && g08.plan(1920, 720, 1088, 480).shape_mask.empty(),

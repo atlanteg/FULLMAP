@@ -224,6 +224,8 @@ async function testStartup() {
     var services = {
         'de.bmw.body.Light': { events: { [short]: true, [complete]: true } },
         'de.bmw.infotainment.KombiIF': { fields: { [fuel]: true } },
+        'de.bmw.infotainment.vehicle.Vehicle2': { events: { statusCarSpeed2: true } },
+        'de.bmw.infotainment.vehicle.CDS2': { events: { statusInjectionVolume: true } },
         'de.bmw.infotainment.drivingexcitement.Efficiencytainment2': { fields: { [power]: true } }
     };
     var source = fs.readFileSync(require.resolve('../bc_feed.js'), 'utf8');
@@ -280,6 +282,12 @@ async function testStartup() {
         send(power, { displayActualValuePowerRelativeDrivingElectric: 15, displayActualValuePowerRelativeRecuperation: 15 });
         ok('mild hybrid startup telemetry updates readings and keeps Media',
             /^page=media$/m.test(read(output)) && /^fuel_x10=87$/m.test(read(output)) && /^drive_pct=15$/m.test(read(output)));
+        send('statusCarSpeed2', { speedVehicleCentreOfGravity: 40 * 64 });
+        send('statusInjectionVolume', { injectionVolumeFuelEngine: 1000 });
+        now += 150;
+        send('statusInjectionVolume', { injectionVolumeFuelEngine: 2500 });
+        ok('instant fuel data keeps a measured value above the 30 L/100 km scale',
+            /^inst_fuel_x10=450$/m.test(read(output)));
         send(short, { operationColumnStalks: 0 });
         send(complete, { operationColumnStalks: 0x40 });
         send(complete, { operationColumnStalks: 0 });

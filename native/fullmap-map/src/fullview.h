@@ -53,6 +53,7 @@ struct FullViewSettings {
     int offset_x = 0, offset_y = 0;   /* scene pixels, -1000..1000 */
     bool keep_aspect = true;
     bool transparent = true;   /* the rest of a panel scene stays clear */
+    bool speed_limit_shade = true;
 };
 
 /* The cluster's visible-area silhouette, in scene px. The top corners are
@@ -454,6 +455,7 @@ public:
     bool set_offset(int x, int y, std::string *err);
     bool set_keep_aspect(bool keep) { settings_.keep_aspect = keep; return true; }
     bool set_transparent(bool transparent) { settings_.transparent = transparent; return true; }
+    void set_speed_limit_shade(bool shade) { settings_.speed_limit_shade = shade; }
 
     bool enabled() const { return settings_.mode != FullViewMode::Off; }
     bool supports_soft_edge() const { return profile_.shape_mask_overlay && !profile_.shape_mask.empty(); }

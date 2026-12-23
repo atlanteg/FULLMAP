@@ -10,6 +10,16 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.3 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.11
+
+- В разделе «Вид и настройки» можно отключить затемнение под знаком ограничения.
+  Настройка сохраняется отдельно для каждого водителя и применяется в режимах
+  «Мягкий край» и «Больше карты».
+- В виджете расхода среднее значение перенесено внутрь карточки, единицы
+  помещаются в одну строку, а дуга плавнее реагирует на изменение расхода.
+  Мгновенный расход топлива отмечает красный штрих на серо-серебристой дуге.
+  При превышении верхней границы шкалы виджет показывает `30+`.
+
 ## Что изменено в 3.1.10
 
 - Виджет расхода сохраняет шкалу в л/100 км на мягком гибриде, когда машина
@@ -224,6 +234,14 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.3, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.11
+
+- Turn off map dimming behind the speed limit sign under View & settings.
+  The choice is saved per driver and applies to Soft edge and More map.
+- The consumption widget keeps the average inside the card, shows the unit on
+  one line, and eases the arc between readings. A red marker follows live fuel
+  consumption on the silver-grey arc. The readout shows `30+` above the scale limit.
 
 ### What's new in 3.1.10
 

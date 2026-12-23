@@ -134,7 +134,7 @@ function settings(cluster, hud, pct, x, y, mode, scale, fx, fy, keep, panelScale
 /* Older assertions cover the original map keys. New assertions below also
  * check the fields and files introduced with the expanded profiles. */
 function legacyFields(key, value) {
-    if (/^(language_mode|overspeed_glow|hide_guidance|map_colours|layout_preset|card_\w+|\w+_pod_d[xy])$/.test(key)) return undefined;
+    if (/^(language_mode|overspeed_glow|hide_guidance|speed_limit_shade|map_colours|layout_preset|card_\w+|\w+_pod_d[xy])$/.test(key)) return undefined;
     return value;
 }
 function same(a, b) { return JSON.stringify(a, legacyFields) === JSON.stringify(b, legacyFields); }
@@ -577,10 +577,10 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     r = await select(A);
     ok('older profile keeps HUD and inherits existing language and widget settings', r.ok && r.own && r.savedDisplay &&
         r.settings.hud_width_pct === 50 && r.settings.hud_keep_shown === 1 && r.settings.language_mode === 'fr' &&
-        r.settings.overspeed_glow === 1 && r.settings.hide_guidance === 0 &&
+        r.settings.overspeed_glow === 1 && r.settings.hide_guidance === 0 && r.settings.speed_limit_shade === 1 &&
         r.settings.layout_preset === 'm' && r.settings.card_trip === 0, JSON.stringify(r));
     const edits = await askAll([
-        { cmd: 'driver-display', driver_id: A, language_mode: 'de', overspeed_glow: 0, hide_guidance: 1 },
+        { cmd: 'driver-display', driver_id: A, language_mode: 'de', overspeed_glow: 0, hide_guidance: 1, speed_limit_shade: 0 },
         { cmd: 'fullview', driver_id: A, mode: 'classic' },
         { cmd: 'hud-pos', driver_id: A, hud_x: 80, hud_y: -40 },
         { cmd: 'layout', driver_id: A, layout_preset: 'camera', card_bc: 0, speed_pod_dx: 50 },
@@ -592,7 +592,7 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     ok('first visit by B initializes from shared, with no settings copied from A', r.ok && r.own &&
         r.settings.language_mode === 'fr' && r.settings.fullview_mode === 'off' && r.settings.hud_width_pct === 0 &&
         r.settings.hud_offset_x === 0 && r.settings.layout_preset === 'm' && r.settings.card_bc === 1 &&
-        r.settings.speed_pod_dx === 0 && r.settings.map_colours === 'auto' &&
+        r.settings.speed_pod_dx === 0 && r.settings.map_colours === 'auto' && r.settings.speed_limit_shade === 1 &&
         /colours auto/.test(fs.readFileSync(viewFile, 'utf8')) &&
         fs.readFileSync(bcProfile, 'utf8').trim() === slot(B), JSON.stringify(r));
     r = await ask({ cmd: 'driver-display', driver_id: A, language_mode: 'ja' });
@@ -609,6 +609,7 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     r = await select(A);
     ok('A restores all settings and the renderer files before acknowledgement', r.ok && r.own &&
         r.settings.language_mode === 'de' && r.settings.overspeed_glow === 0 && r.settings.hide_guidance === 1 &&
+        r.settings.speed_limit_shade === 0 && /speed_limit_shade = 0/.test(fs.readFileSync(display, 'utf8')) &&
         r.settings.fullview_mode === 'classic' && r.settings.hud_offset_y === -40 && r.settings.layout_preset === 'camera' &&
         r.settings.card_bc === 0 && r.settings.speed_pod_dx === 50 && r.settings.map_colours === 'night' &&
         state().fullview_mode === 'classic' && state().hud_offset_x === 80 &&
@@ -630,6 +631,7 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     fs.writeFileSync(display, 'language_mode = fr\n');
     await start();
     ok('restart repairs renderer files from the active profile snapshot', /language_mode = de/.test(fs.readFileSync(display, 'utf8')) &&
+        /speed_limit_shade = 0/.test(fs.readFileSync(display, 'utf8')) &&
         /layout_preset = camera/.test(fs.readFileSync(layout, 'utf8')) && fs.readFileSync(bcProfile, 'utf8').trim() === slot(A));
     r = await select(B);
     ok('B retains automatic language, mode and HUD after restart', r.settings.language_mode === 'auto' &&

@@ -209,6 +209,15 @@ int main() {
     assert(extension_layer.at("fs") == crk::map_edge_block_shader(crk::PanelEdge::Extended));
     assert(extension_layer.at("target") == "panel" && extension_layer.at("y") == "32");
     c.drop(extension);
+    const uint32_t unshaded = c.video(extended, v, crk::PanelEdge::ExtendedUnshaded);
+    assert(unshaded);
+    p.pump(c, 3000);
+    const auto unshaded_layer = p.last("layer", unshaded);
+    std::string expected = extension_layer.at("fs");
+    const std::string shaded_call = "extend_map_edge(scene, true, c, mask);";
+    expected.replace(expected.find(shaded_call), shaded_call.size(), "extend_map_edge(scene, false, c, mask);");
+    assert(unshaded_layer.at("fs") == expected);
+    c.drop(unshaded);
     const uint32_t fullscreen = c.video(extended, v, crk::PanelEdge::Fullscreen);
     assert(fullscreen);
     p.pump(c, 3000);

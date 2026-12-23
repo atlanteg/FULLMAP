@@ -1783,6 +1783,33 @@ static void id7_guidance_visibility_and_crop()
     feeds.set_hud_width(85);
     pump(1000, true);
     ok("id7 HUD map: 85% restores the full profiled area", hud_content_at(368, 196, 304, 120));
+
+    const auto content = [&](int target) -> const crs::Layer * {
+        for (const crs::Layer *layer : b.svc->compositor().layers())
+            if (layer->target() == target && layer->params.klass == crs::Klass::Content && layer->params.visible)
+                return layer;
+        return nullptr;
+    };
+    const uint32_t hud_ref = content(2) ? content(2)->id() : 0;
+    FullViewEngine more = feeds.fullview();
+    ok("id7 e2e: select More map from a running fullscreen map",
+       more.set_mode("panel-extended", &err) && feeds.set_fullview(more, &err));
+    pump(1000, false);
+    const crs::Layer *panel = content(1);
+    const uint32_t shaded_ref = panel ? panel->id() : 0;
+    std::string reason;
+    ok("id7 e2e: More map shows the retained frame and keeps the same HUD layer",
+       shaded_ref && b.svc->compositor().state(shaded_ref, &reason) == crs::LayerState::Shown &&
+       hud_ref && content(2) && content(2)->id() == hud_ref);
+    feeds.set_speed_limit_shade(false);
+    pump(1000, false);
+    panel = content(1);
+    ok("id7 e2e: unshaded More map is visible without waiting for a new phone frame",
+       panel && panel->id() != shaded_ref && feeds.fullview().resolved_mode() == FullViewMode::PanelExtended &&
+       !feeds.status("decode").speed_limit_shade &&
+       b.svc->compositor().state(panel->id(), &reason) == crs::LayerState::Shown &&
+       content(2) && content(2)->id() == hud_ref);
+
     feeds.set_hud_width(0);
     feeds.set_hud(false);
 

@@ -36,6 +36,13 @@ static uint32_t luma_diff(const std::vector<uint8_t> &a, const std::vector<uint8
 int main()
 {
     BcOverlaySpec spec;
+    BcEnergyMotion motion;
+    check(motion.sample(0.0, 1000) == 0.0 && motion.sample(1.0, 1100) == 0.0 &&
+              motion.sample(1.0, 1265) == 0.5 && motion.sample(1.0, 1430) == 1.0,
+          "consumption arc eases to the new value and settles within 330 ms");
+    check(motion.sample(0.0, 1500) == 1.0 && motion.sample(0.0, 1665) == 0.5 &&
+              motion.sample(0.2, 1665) == 0.5 && motion.sample(0.2, 1995) == 0.2,
+          "changing consumption mid-animation continues from the current fill");
     spec.w = 372;
     spec.h = 248;
     spec.blur = 20;
@@ -227,6 +234,29 @@ int main()
         startup.data.inst_elec_x10 = 165;
         check(woc::bc_overlay_draw_rgba(startup, &powertrain_rgba) && powertrain_rgba == ice_rgba,
               "Power and charge telemetry alone keep the fuel scale and reading");
+
+        BcOverlaySpec high = ice;
+        high.data.inst_fuel_x10 = 300;
+        std::vector<uint8_t> maximum, above;
+        check(bc_overlay_draw_rgba(high, &maximum), "fuel reading at the scale maximum renders");
+        high.data.inst_fuel_x10 = 450;
+        check(bc_overlay_draw_rgba(high, &above) && above != maximum,
+              "a value above 30 gets a distinct reading while the arc stays full");
+        const auto fuel_marker_row = [width = high.w](const std::vector<uint8_t> &pixels) {
+            for (size_t i = 0; i + 3 < pixels.size(); i += 4)
+                if (pixels[i] > 190 && pixels[i + 1] < 90 && pixels[i + 2] < 110 && pixels[i + 3] > 205)
+                    return (int)(i / 4 / width);
+            return -1;
+        };
+        std::vector<uint8_t> zero, middle;
+        high.data.inst_fuel_x10 = 0;
+        const bool zero_ok = bc_overlay_draw_rgba(high, &zero);
+        high.data.inst_fuel_x10 = 147;
+        const bool middle_ok = bc_overlay_draw_rgba(high, &middle);
+        const int top_marker = fuel_marker_row(above), middle_marker = fuel_marker_row(middle);
+        check(zero_ok && middle_ok && top_marker >= 0 && middle_marker > top_marker &&
+                  fuel_marker_row(zero) > middle_marker,
+              "the red live fuel marker moves from zero through mid-scale to the top");
 
         std::vector<uint8_t> energy_rgba;
         BcOverlaySpec energy = oem;

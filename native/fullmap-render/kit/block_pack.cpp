@@ -144,10 +144,10 @@ vec3 edge_sample(vec2 scene) {
     vec2 b = floor(p / 4.0);
     return sample_block(b, p - b * 4.0);
 }
-void extend_map_edge(vec2 p, inout vec3 color, inout float mask) {
+void extend_map_edge(vec2 p, bool clear_sign, inout vec3 color, inout float mask) {
     if (p.x <= 489.0 || p.x >= 748.0 || p.y <= 518.0 || p.y >= 622.0) return;
     // Keep the entire factory sign clear, including its antialiased rim.
-    float sign_clear = smoothstep(45.0, 51.0, length(p - vec2(538.0, 621.0)));
+    float sign_clear = clear_sign ? smoothstep(45.0, 51.0, length(p - vec2(538.0, 621.0))) : 1.0;
     float right = 748.0 - 42.0 * smoothstep(548.0, 622.0, p.y);
     float along_edge = smoothstep(489.0, 504.0, p.x) * (1.0 - smoothstep(right - 54.0, right, p.x));
     float down = smoothstep(518.0, 535.0, p.y) * (1.0 - smoothstep(596.0, 622.0, p.y));
@@ -184,13 +184,15 @@ const char *map_edge_block_shader(PanelEdge edge)
     static const std::string soft = common + kBlockCoords + kBlockColor + scene + clearance + kBlockOutput;
     static const std::string panel = common + kPanelEdge + kBlockCoords + kBlockColor + scene +
         "    mask = panel_edge_alpha(scene, arc, mask, 29.0);\n" + clearance + kBlockOutput;
-    static const std::string extended = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
-        "    mask = panel_edge_alpha(scene, arc, mask, 32.0);\n    extend_map_edge(scene, c, mask);\n" +
-        clearance + kBlockOutput;
+    static const std::string extension = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
+        "    mask = panel_edge_alpha(scene, arc, mask, 32.0);\n";
+    static const std::string extended = extension + "    extend_map_edge(scene, true, c, mask);\n" + clearance + kBlockOutput;
+    static const std::string extended_unshaded = extension + "    extend_map_edge(scene, false, c, mask);\n" + clearance + kBlockOutput;
     switch (edge) {
     case PanelEdge::Fullscreen: return panel.c_str();
     case PanelEdge::Soft: return soft.c_str();
     case PanelEdge::Extended: return extended.c_str();
+    case PanelEdge::ExtendedUnshaded: return extended_unshaded.c_str();
     case PanelEdge::None: return kBlockFragmentShader;
     }
     return kBlockFragmentShader;

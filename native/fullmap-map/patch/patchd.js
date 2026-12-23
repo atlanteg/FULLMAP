@@ -473,7 +473,7 @@ var MAX_OWN = 16;
 var MAP_DEFAULTS = { cluster: 1, hud: 0, hud_width_pct: 0, hud_offset_x: 0, hud_offset_y: 0, hud_keep_shown: 0,
     fullview_mode: 'off', fullview_scale_pct: 100, fullview_offset_x: 0, fullview_offset_y: 0, fullview_panel_scale_pct: 100 };
 var LANGUAGES = ['auto', 'ru', 'en', 'mk', 'sr', 'de', 'he', 'ar', 'fr', 'fr-CA', 'zh-CN', 'zh-TW', 'hi', 'es', 'es-US', 'pt', 'pt-BR', 'ja', 'tr'];
-var DISPLAY_KEYS = ['language_mode', 'overspeed_glow', 'hide_guidance'];
+var DISPLAY_KEYS = ['language_mode', 'overspeed_glow', 'hide_guidance', 'speed_limit_shade'];
 var PROFILE_COLOUR = 'map_colours';
 var PROFILE_GROUPS = [MAP_KEYS, LAYOUT_KEYS, DISPLAY_KEYS, [PROFILE_COLOUR]];
 var PROFILE_KEYS = [].concat.apply([], PROFILE_GROUPS);
@@ -513,6 +513,7 @@ function profileSettings(o, fallback) {
     }
     LAYOUT_KEYS.forEach(function (k) { s[k] = layoutValueOk(k, o[k]) ? o[k] : fallback[k]; });
     DISPLAY_KEYS.concat(PROFILE_COLOUR).forEach(function (k) { s[k] = displayValueOk(k, o[k]) ? o[k] : fallback[k]; });
+    if (!displayValueOk('speed_limit_shade', o.speed_limit_shade)) s.speed_limit_shade = 1;
     return s;
 }
 /* The settings MAP_STATE holds and what waits to be written there, the
@@ -533,7 +534,7 @@ function displaySettingsNow() {
     if (guide === undefined) guide = readConf(TEX_CONF).hide_bmw_guidance;
     var s = { language_mode: LANGUAGES.indexOf(lang) >= 0 ? lang : 'auto',
         overspeed_glow: (readText(path.join(legacyDir, 'overspeed-alert')) || '').trim() === '1' ? 1 : 0,
-        hide_guidance: guide === '0' ? 0 : 1, map_colours: carplayView.colours };
+        hide_guidance: guide === '0' ? 0 : 1, speed_limit_shade: 1, map_colours: carplayView.colours };
     DISPLAY_KEYS.forEach(function (k) {
         var v = k === 'language_mode' ? conf[k] : /^(0|1)$/.test(conf[k]) ? Number(conf[k]) : undefined;
         if (displayValueOk(k, v)) s[k] = v;

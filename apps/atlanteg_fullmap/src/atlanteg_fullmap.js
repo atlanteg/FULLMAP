@@ -88,6 +88,7 @@ const HUD_POS_NAME = 'wocHudPos';
 const HUD_MOVE_NAMES = { left: 'wocHudLeft', right: 'wocHudRight', up: 'wocHudUp', down: 'wocHudDown' };
 const HUD_CENTRE_NAME = 'wocHudCentre';
 const HEAD_FULLVIEW_NAME = 'wocHeadFullview';
+const SPEED_LIMIT_SHADE_NAME = 'wocSpeedLimitShade';
 const FULLVIEW_CAR_NAME = 'wocFullviewCar';
 const HEAD_CARDS_NAME = 'wocHeadCards';
 const HEAD_CARPLAY_NAME = 'wocHeadCarPlay';
@@ -262,7 +263,7 @@ class WazeClusterApp extends OnlineApp {
         }
         const names = [STATUS_NAME, RESTART_STATUS_NAME, WIFI_NAME, WIFI_HINT_NAME, RESTART_NAME, GUIDE_NAME,
             HEAD_GENERAL_NAME, HEAD_HUD_NAME, HEAD_CARPLAY_NAME, SHOW_ON_NAME, FULLMAP_LANGUAGE_NAME, OVERSPEED_ALERT_NAME, PROFILE_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME,
-            HEAD_FULLVIEW_NAME, FULLVIEW_CAR_NAME, HEAD_CARDS_NAME, CARD_PRESET_NAME, CARD_WHICH_NAME, CARD_AT_NAME,
+            HEAD_FULLVIEW_NAME, SPEED_LIMIT_SHADE_NAME, FULLVIEW_CAR_NAME, HEAD_CARDS_NAME, CARD_PRESET_NAME, CARD_WHICH_NAME, CARD_AT_NAME,
             CARD_RESET_NAME, MAP_SCALE_NAME]
             .concat(Object.values(HUD_MOVE_NAMES),
                 Object.values(MODE_BUTTONS),
@@ -288,6 +289,11 @@ class WazeClusterApp extends OnlineApp {
              * decides what it shows */
             delete this._written[`selected:${GUIDE_NAME}`];
             this._control.toggleGuidance();
+        });
+        this._bind(SPEED_LIMIT_SHADE_NAME, () => {
+            delete this._written[`selected:${SPEED_LIMIT_SHADE_NAME}`];
+            this._control.toggleSpeedLimitShade();
+            this._render();
         });
         this._bind(HUD_KEEP_NAME, () => {
             /* as for the turn box: the render's answer decides the tick */
@@ -753,6 +759,11 @@ class WazeClusterApp extends OnlineApp {
          * on the car; the buttons greyed until the render reports a mode */
         this._write(HEAD_FULLVIEW_NAME, t('View & settings'));
         const mapMode = c.clusterOn() === true;
+        const limitShade = c.speedLimitShade();
+        this._write(SPEED_LIMIT_SHADE_NAME, t('Dim map behind speed limit sign'));
+        this._setVisibleComp(SPEED_LIMIT_SHADE_NAME, limitShade !== null);
+        this._setSelected(SPEED_LIMIT_SHADE_NAME, limitShade === true);
+        this._setEnabled(SPEED_LIMIT_SHADE_NAME, c.canSetSpeedLimitShade());
         Object.keys(MODE_BUTTONS).forEach((mode) => {
             const name = MODE_BUTTONS[mode];
             this._write(name, t(MODE_WORDS[mode]));

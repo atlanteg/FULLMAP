@@ -147,6 +147,7 @@ struct FeedStatus {
     std::string fullview_mode;
     bool fullview_soft_edge = false;
     bool fullview_map_extension = false;
+    bool speed_limit_shade = true;
     std::string fullview_car;
     std::string fullview_compatibility;
     bool fullview_retain_cluster_elements = true;
@@ -532,6 +533,7 @@ private:
         size_t want = 0;
         int64_t last_ms = 0;
         int64_t energy_anim_until_ms = 0;
+        BcEnergyMotion energy_motion;
         BcData last_data;
         bool has_frame = false;
         bool refused = false;

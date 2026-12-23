@@ -330,7 +330,7 @@ function checkShippedLayout() {
     const menu = {
         1: ['wocTitle', 'wocHeadGeneral', 'wocShowOn', 'wocFullmapLanguage', 'wocOverspeedAlert',
             'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocModeImmersive', 'wocModeSoftEdge',
-            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocMapScale', 'wocNavCards', 'wocNavHud',
+            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocMapScale', 'wocSpeedLimitShade', 'wocNavCards', 'wocNavHud',
             'wocLogs', 'wocNavAbout'],
         2: ['wocLogsTitle', 'wocHeadCarPlay', 'wocFullviewCar', 'wocStatus', 'wocWifi', 'wocWifiHint',
             'wocProfile', 'wocRestart', 'wocRestartStatus', 'wocCapture', 'wocCaptureStatus', 'wocLogsSave',
@@ -426,7 +426,7 @@ async function main() {
             'wocCardRight', 'wocCardSpeed', 'wocCardTrip', 'wocCardTurn', 'wocCardUp', 'wocGuide', 'wocHudCentre',
             'wocHudDown', 'wocHudKeep', 'wocHudLeft', 'wocHudRight', 'wocHudUp', 'wocLogs', 'wocLogsSave',
             'wocLogsUsb', 'wocModeClassic', 'wocModeImmersive', 'wocModeMapExtension', 'wocModeSoftEdge', 'wocModeStandard',
-            'wocNavAbout', 'wocNavCards', 'wocNavHud', 'wocOverspeedAlert', 'wocProfile', 'wocRestart'],
+            'wocNavAbout', 'wocNavCards', 'wocNavHud', 'wocOverspeedAlert', 'wocProfile', 'wocRestart', 'wocSpeedLimitShade'],
             'each button and checkbox is bound');
         assert.strictEqual(byName.wocRestart.visible, false, 'restart button hidden while the map shows');
         const colours = byName.wocMapColours;
@@ -448,12 +448,27 @@ async function main() {
         });
         const extension = byName.wocModeMapExtension;
         assert.strictEqual(extension.enabled, false, 'the renderer must advertise map extension');
+        const shade = byName.wocSpeedLimitShade;
+        assert.strictEqual(shade.visible, false, 'the older renderer has no sign shade setting');
         mode.fullview_map_extension = 1;
+        mode.speed_limit_shade = 1;
+        patch.on('command', (m) => {
+            if (m.cmd !== 'driver-display' || m.speed_limit_shade === undefined) return;
+            mode.speed_limit_shade = m.speed_limit_shade;
+            render.announce(render.state, render.reason);
+        });
         render.announce(render.state, render.reason);
         await until('map extension available', () => extension.enabled && extension.text === 'Fullscreen with map extension');
         extension.press();
         await until('map extension selected and saved', () => mode.fullview_mode === 'panel-extended' &&
             !extension.enabled && patch.received.some((m) => m.cmd === 'fullview' && m.mode === 'panel-extended'));
+        await until('sign shade switch visible, enabled and on', () => shade.visible && shade.enabled && shade.selected);
+        shade.press();
+        await until('sign shade saved off without switching the map view', () => !shade.selected && mode.speed_limit_shade === 0 &&
+            mode.fullview_mode === 'panel-extended' && patch.received.some((m) => m.cmd === 'driver-display' && m.speed_limit_shade === 0));
+        await sleep(450);
+        shade.press();
+        await until('sign shade saved on again', () => shade.selected && mode.speed_limit_shade === 1);
         byName.wocModeClassic.press();
         await until('Classic selected and saved', () => mode.fullview_mode === 'classic' &&
             !byName.wocNavCards.enabled && patch.received.some((m) => m.cmd === 'fullview' && m.mode === 'classic'));
@@ -759,8 +774,8 @@ async function main() {
         console.log('ok   CarPlay Wi-Fi: 5 GHz alone, 2.4 GHz with the line under it; neither while the band is unknown');
 
         assert.deepStrictEqual([...shownOrHidden].filter((name) => !/^wocLogs/.test(name)).sort(),
-            ['wocCapture', 'wocCaptureStatus', 'wocMapScale', 'wocRestart', 'wocRestartStatus', 'wocWifi', 'wocWifiHint'],
-            'the settings rows stay in place while status rows come and go');
+            ['wocCapture', 'wocCaptureStatus', 'wocMapScale', 'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocWifi', 'wocWifiHint'],
+            'only status rows and controls that depend on renderer support can change visibility');
         ['wocGuide', 'wocShowOn', 'wocProfile', 'wocHudSize', 'wocHudLeft', 'wocHudCentre', 'wocHudKeep']
             .forEach((n) => assert.deepStrictEqual([...byName[n].enabledSeen].sort(), [false, true], `${n} greyed and enabled in place`));
         const valueRow = /^[A-Z][A-Za-z ]+: [A-Z0-9\u2014]/;

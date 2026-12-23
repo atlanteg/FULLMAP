@@ -1440,7 +1440,7 @@ FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint
         p.rect = fitted(allowed, tex_w, tex_h, settings_.keep_aspect);
     p.corner_radius = profile_.corner_radius;
     p.shape = profile_.shape;
-    if (mode == FullViewMode::PanelSoft || !profile_.shape_mask_overlay) {
+    if ((mode == FullViewMode::PanelSoft && settings_.speed_limit_shade) || !profile_.shape_mask_overlay) {
         p.shape_mask = profile_.shape_mask;
         p.shape_mask_w = profile_.shape_mask_w;
         p.shape_mask_h = profile_.shape_mask_h;

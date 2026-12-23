@@ -110,8 +110,20 @@ bool bc_overlay_draw(const uint8_t *src, uint32_t src_w, uint32_t src_h,
                      const SpeedSourceWindow &win, const BcOverlaySpec &spec,
                      std::vector<uint8_t> *atlas, std::vector<uint8_t> *alpha);
 
+/* One consumption arc transition per visible widget. */
+class BcEnergyMotion {
+public:
+    static constexpr int64_t kDurationMs = 330;
+    double sample(double target, int64_t now_ms);
+
+private:
+    double from_ = 0.0, to_ = 0.0;
+    int64_t started_ms_ = -1;
+};
+
 /* Renders the active BC page directly into an atomic RGBA8888 buffer (BMW iDrive 7 OEM style). */
-bool bc_overlay_draw_rgba(const BcOverlaySpec &spec, std::vector<uint8_t> *rgba);
+bool bc_overlay_draw_rgba(const BcOverlaySpec &spec, std::vector<uint8_t> *rgba,
+                          BcEnergyMotion *motion = nullptr, int64_t now_ms = 0);
 
 }  // namespace woc
 
