@@ -9,7 +9,8 @@ const elf=(file)=>{const b=fs.readFileSync(file);if(b.length<64||b.slice(0,6).to
 const binary=elf('native/fullmap-map/build/target/fullmap-map');
 elf('native/fullmap-map/build/target/libwocpatch.so');
 const version=JSON.parse(fs.readFileSync('native/fullmap-map/component.json')).version;
-const marker={schema:1,product:'FULLMAP',repo:'atlanteg/fullmap',version,languages:['ru','en'],nativeSHA256:sha(binary)};
+const {NATIVE_LANGUAGES}=require('../apps/atlanteg_fullmap/src/i18n.js');
+const marker={schema:1,product:'FULLMAP',repo:'atlanteg/fullmap',version,languages:[...NATIVE_LANGUAGES],nativeSHA256:sha(binary)};
 fs.writeFileSync('native/fullmap-map/build/target/fullmap-build.json',JSON.stringify(marker,null,2)+'\n');
 const {buildArtifact}=require('../release/tool_artifact.js');
 const rows=[];
@@ -25,12 +26,12 @@ const dir='apps/atlanteg_fullmap';
 const a=JSON.parse(fs.readFileSync(dir+'/mgu-app.json')),release=JSON.parse(fs.readFileSync(dir+'/release.json'));
 if(a.id!=='atlanteg_fullmap'||a.version!==version||release.requires['fullmap-map']!==version)throw Error('App identity/version/dependency differs');
 const file=path.join(out,a.id+'@'+version+'.tgz');fs.copyFileSync(dir+'/'+a.id+'@'+version+'.src.tgz',file);
-rows.push({c:Object.assign({id:a.id,kind:'app',version,title:'FULLMAP',description:'Fullscreen CarPlay / Android Auto maps with Russian and English cluster cards.',build:'unit'},release),file});
+rows.push({c:Object.assign({id:a.id,kind:'app',version,title:'FULLMAP',description:'Fullscreen CarPlay / Android Auto maps with multilingual cluster cards.',build:'unit'},release),file});
 const catalog={schema:2,components:rows.map(({c,file})=>{
  const b=fs.readFileSync(file),r={};
  for(const k of ['id','kind','version','title','description','requires','uninstallable','mguHmi','mguProvides'])if(c[k]!==undefined)r[k]=c[k];
  if(c.kind==='app')r.build='unit';
- r.texts={ru:{title:'FULLMAP',description:'Полноэкранные карты и карточки на приборке. Русский и английский языки.'}};
+ r.texts={ru:{title:'FULLMAP',description:'Полноэкранные карты и карточки на приборке с выбором языка.'}};
  r.artifact={name:path.basename(file),size:b.length,sha256:sha(b),url:'https://github.com/atlanteg/fullmap/releases/download/v'+version+'/'+path.basename(file)};return r;
 })};
 require('../release/catalog.js').parse(JSON.stringify(catalog));

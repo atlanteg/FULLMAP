@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.0
+
+- Choose the language of FULLMAP settings and cards manually or inherit the iDrive language.
+- Add Macedonian, Serbian, German, Hebrew, Arabic, French, Mandarin Chinese, Hindi, Spanish, Portuguese, Japanese and Turkish.
+- Prepare the translated card text at build time, including connected Arabic and Devanagari letters and right-to-left text.
+
 ## 3.0.5
 
 - Add an optional fullscreen map extension for the matching ID7 layout, with a tapered right edge and clearance for the speed-limit sign and vehicle marker.

@@ -84,7 +84,7 @@
 const EventEmitter = require('events');
 const fs = require('fs');
 const net = require('net');
-const { t } = require('./i18n.js');
+const { t, isLanguageMode, NATIVE_LANGUAGES } = require('./i18n.js');
 
 const RENDER_PATH = '/dev/shm/fullmap-map/ctl.sock';
 const PATCH_PATH = '/dev/shm/fullmap-map/patch.sock';
@@ -392,7 +392,7 @@ class WazeClusterControl extends EventEmitter {
     }
 
     setFullmapLanguage(mode) {
-        if (['auto', 'ru', 'en'].indexOf(mode) < 0 || this.render.link !== 'up') return false;
+        if (!isLanguageMode(mode) || this.render.link !== 'up') return false;
         return this.render.send({cmd: 'fullmap-language', mode});
     }
     overspeedAlert() {
@@ -405,7 +405,7 @@ class WazeClusterControl extends EventEmitter {
         return this.render.send({cmd: 'overspeed-alert', on: current ? '0' : '1'});
     }
     setFullmapHmiLanguage(language) {
-        if (['ru', 'en'].indexOf(language) < 0) return;
+        if (!NATIVE_LANGUAGES.has(language)) return;
         this._fullmapHmi = language;
         if (this.render.link === 'up') this.render.send({cmd: 'fullmap-language', hmi: language});
     }

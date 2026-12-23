@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// FULLMAP contributors, 2026. Persistent RU/EN card language.
+// FULLMAP contributors, 2026. Persistent card language.
 #ifndef FULLMAP_LOCALE_H
 #define FULLMAP_LOCALE_H
 #include <atomic>
@@ -11,24 +11,39 @@
 #include <sys/stat.h>
 #include <unistd.h>
 namespace woc {
+static constexpr const char *kFullmapLanguages[] = {
+    "auto", "ru", "en", "mk", "sr", "de", "he", "ar", "fr", "fr-CA",
+    "zh-CN", "zh-TW", "hi", "es", "es-US", "pt", "pt-BR", "ja", "tr"
+};
+
+inline int fullmap_language_id(const std::string &code) {
+    for (unsigned i = 0; i < sizeof(kFullmapLanguages) / sizeof(kFullmapLanguages[0]); ++i)
+        if (code == kFullmapLanguages[i]) return (int)i;
+    return -1;
+}
+
 struct FullmapLocale {
-    std::atomic<int> mode{0}; // auto / ru / en
-    std::atomic<bool> russian{true};
-    std::atomic<bool> hmiRussian{true};
+    std::atomic<int> mode{0};
+    std::atomic<int> effective{1};
+    std::atomic<int> hmi{1};
     std::atomic<unsigned> revision{0};
 };
 inline FullmapLocale &fullmap_locale() { static FullmapLocale value; return value; }
 inline const char *fullmap_mode() {
-    const int mode = fullmap_locale().mode.load();
-    return mode == 1 ? "ru" : mode == 2 ? "en" : "auto";
+    return kFullmapLanguages[fullmap_locale().mode.load()];
 }
-inline const char *fullmap_text(const char *ru, const char *en) {
-    return fullmap_locale().russian.load() ? ru : en;
+inline const char *fullmap_language() {
+    return kFullmapLanguages[fullmap_locale().effective.load()];
 }
+inline bool fullmap_has_card_fonts() { return fullmap_locale().effective.load() > 2; }
+inline bool fullmap_rtl() {
+    return std::strcmp(fullmap_language(), "he") == 0 || std::strcmp(fullmap_language(), "ar") == 0;
+}
+const char *fullmap_text(const char *ru, const char *en);
 inline const char *fullmap_language_path() { return "/var/opt/fullmap-map/state/fullmap-language"; }
 inline bool fullmap_save_language(const char *path) {
     const std::string tmp = std::string(path) + ".tmp-" + std::to_string(getpid());
-    const std::string text = std::string(fullmap_mode()) + "\n" + (fullmap_locale().hmiRussian.load() ? "ru\n" : "en\n");
+    const std::string text = std::string(fullmap_mode()) + "\n" + kFullmapLanguages[fullmap_locale().hmi.load()] + "\n";
     const int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0644);
     if (fd < 0) return false;
     size_t offset = 0;
@@ -46,22 +61,27 @@ inline bool fullmap_save_language(const char *path) {
 }
 inline void fullmap_effective_language() {
     auto &l = fullmap_locale();
-    const bool next = l.mode.load() == 1 || (l.mode.load() == 0 && l.hmiRussian.load());
-    if (l.russian.exchange(next) != next) l.revision.fetch_add(1);
+    const int mode = l.mode.load();
+    const int next = mode ? mode : l.hmi.load();
+    if (l.effective.exchange(next) != next) l.revision.fetch_add(1);
 }
 inline bool fullmap_set_language(const std::string &mode, const std::string &hmi = "",
                                  const char *path = fullmap_language_path()) {
-    if ((!mode.empty() && mode != "auto" && mode != "ru" && mode != "en") ||
-        (!hmi.empty() && hmi != "ru" && hmi != "en")) return false;
     auto &l = fullmap_locale();
-    const int oldMode = l.mode.load(); const bool oldHmi = l.hmiRussian.load();
-    if (!mode.empty()) l.mode.store(mode == "ru" ? 1 : mode == "en" ? 2 : 0);
-    if (!hmi.empty()) l.hmiRussian.store(hmi == "ru");
+    const int oldMode = l.mode.load(), oldHmi = l.hmi.load();
+    const int nextMode = mode.empty() ? oldMode : fullmap_language_id(mode);
+    const int nextHmi = hmi.empty() ? oldHmi : fullmap_language_id(hmi);
+    if (nextMode < 0 || nextHmi <= 0) return false;
+    if (nextMode == oldMode && nextHmi == oldHmi) return true;
+    l.mode.store(nextMode);
+    l.hmi.store(nextHmi);
+    if (!fullmap_save_language(path)) {
+        l.mode.store(oldMode);
+        l.hmi.store(oldHmi);
+        return false;
+    }
     fullmap_effective_language();
-    if (oldMode == l.mode.load() && oldHmi == l.hmiRussian.load()) return true;
-    if (fullmap_save_language(path)) return true;
-    l.mode.store(oldMode); l.hmiRussian.store(oldHmi); fullmap_effective_language();
-    return false;
+    return true;
 }
 inline bool fullmap_load_language(const char *path = fullmap_language_path()) {
     const int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -71,11 +91,13 @@ inline bool fullmap_load_language(const char *path = fullmap_language_path()) {
     const ssize_t n = regular ? read(fd, buf, sizeof(buf)-1) : -1; close(fd);
     if (n < 0 || n != st.st_size) return false;
     const std::string text(buf, (size_t)n); const auto pos = text.find('\n');
-    if (pos == std::string::npos) return false;
-    const std::string mode = text.substr(0, pos), hmi = text.substr(pos + 1);
-    if ((mode != "auto" && mode != "ru" && mode != "en") || (hmi != "ru\n" && hmi != "en\n")) return false;
-    fullmap_locale().mode.store(mode == "ru" ? 1 : mode == "en" ? 2 : 0);
-    fullmap_locale().hmiRussian.store(hmi == "ru\n"); fullmap_effective_language();
+    if (pos == std::string::npos || text.back() != '\n') return false;
+    const int mode = fullmap_language_id(text.substr(0, pos));
+    const int hmi = fullmap_language_id(text.substr(pos + 1, text.size() - pos - 2));
+    if (mode < 0 || hmi <= 0) return false;
+    fullmap_locale().mode.store(mode);
+    fullmap_locale().hmi.store(hmi);
+    fullmap_effective_language();
     return true;
 }
 }

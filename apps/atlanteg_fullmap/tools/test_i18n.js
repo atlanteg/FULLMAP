@@ -85,9 +85,10 @@ const SDK_TEXTS = {
 // the Store's languages (mgu-store apps/robertn_store/locales)
 const CODES = ['ar', 'cs', 'da', 'de', 'el', 'es', 'es-US', 'fi', 'fr', 'fr-CA', 'he', 'hu', 'id', 'it', 'ja', 'ko', 'nb', 'nl',
     'pl', 'pt', 'pt-BR', 'ro', 'ru', 'sk', 'sl', 'sv', 'th', 'tr', 'uk', 'vi', 'zh-CN', 'zh-TW'];
+const MANUAL_ONLY = ['hi', 'mk', 'sr'];
 const placeholders = (s) => (s.match(/\{\d+\}/g) || []).sort();
 const all = locales.read();
-eq(all.map((l) => l.code).sort(), CODES.slice().sort(), 'the Store\'s languages');
+eq(all.map((l) => l.code).sort(), CODES.concat(MANUAL_ONLY).sort(), 'iDrive and manual-only languages');
 eq(fs.readFileSync(locales.OUT, 'utf8'), locales.source(), 'src/locales.js as tools/gen_locales.js writes it');
 eq(i18n.codes(), all.map((l) => l.code), 'every locale in the app');
 const TEXTS = path.join(TREE, 'rhmiData', 'variantGroups', 'Common', 'texts');
@@ -96,7 +97,8 @@ const generated = locales.texts();
 const untranslated = [];
 all.forEach((l) => {
     const n = `${l.code}.json`;
-    ok(Array.isArray(l.hmiLanguages) && l.hmiLanguages.length && l.hmiLanguages.every((h) => SDK_TEXTS[h]), `${n}: hmiLanguages`);
+    ok(Array.isArray(l.hmiLanguages) && Boolean(l.hmiLanguages.length) === !MANUAL_ONLY.includes(l.code) &&
+        l.hmiLanguages.every((h) => SDK_TEXTS[h]), `${n}: hmiLanguages`);
     eq(l.rhmiTexts, l.hmiLanguages.map((h) => SDK_TEXTS[h]), `${n}: rhmiTexts, the oap-sdk's file of each of its HMI languages`);
     eq(Object.keys(l).sort(), ['code', 'hmiLanguages', 'rhmiTexts', 'words'], `${n}: hmiLanguages, rhmiTexts, words`);
     Object.keys(l.words).forEach((k) => {
@@ -147,6 +149,15 @@ eq(i18n.t('Not a word the app has'), 'Not a word the app has', 'an unknown word:
     eq([i18n.language(), i18n.t('Status: {0}', i18n.t('Patched'))], ['en', 'Status: Patched'], `${JSON.stringify(v)}: English`);
 });
 de.words = deWords;
+i18n.setHmiLanguage('FRANZOESISCH__CA');
+eq(i18n.cardDisplayLanguage(), 'fr-CA', 'match the regional iDrive locale for the cards');
+for (const [code] of i18n.LANGUAGE_CHOICES.slice(1)) {
+    i18n.setLanguageMode(code);
+    eq(i18n.language(), code, `manual selection of ${code}`);
+    eq(i18n.cardDisplayLanguage(), 'fr-CA', 'manual selection keeps the real iDrive language separately');
+}
+i18n.setLanguageMode('auto');
+eq(i18n.language(), 'fr-CA', 'restoring the display language');
 
 console.log(`i18n: ${all.length} locales, ${used.size} words, ${checks} checks pass`);
 assert(!untranslated.length, `every locale needs a translation of every word:\n  ${untranslated.join('\n  ')}`);

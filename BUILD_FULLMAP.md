@@ -1,4 +1,4 @@
-# Build FULLMAP 3.0.0
+# Build FULLMAP
 
 Use Node.js and Python 3 on the build host and the existing upstream
 `native/fullmap-render/docker/Dockerfile` (Ubuntu 18.04 amd64, gcc 7.5).
@@ -29,13 +29,23 @@ be replaced by legacy AuraMap IDs. `fullmap-map` requires the external official
 `cluster-render` ≥0.11.0 from `robertnisipeanu/idrive-apps` (Releases). Its version
 is independent and must not be rewritten to the FULLMAP version.
 
-Publish the two versioned `.tgz` assets in `vX.Y.Z`, then publish `catalog.json`
-in the non-prerelease release `catalog`. Upload versioned packages first,
+Publish the two versioned `.tgz` assets in `vX.Y.Z`. Assemble the Store catalog
+with `node tools/store_catalog.js release/out/catalog.json release/store/catalog.json`
+after creating `release/store/`. This keeps the separately published Telebimmer
+release in the source. Publish the assembled `catalog.json` in the
+non-prerelease release `catalog`. Upload versioned packages first,
 validate GitHub asset digests and anonymously fetch the update catalog before
 announcing it. Store performs normal update checks; the user installs with
 **Update** or **Update all**. There is no unattended FULLMAP updater.
 
 ## Fonts and previews
+
+`native/fullmap-map/locale_cards.json` contains the translations for the
+cluster cards. To regenerate the native text masks use
+`native/fullmap-map/tools/gen_locale_cards.py` with Pillow built with RAQM
+and the Noto font inputs listed in
+[locale-font-licenses](native/fullmap-map/locale-font-licenses/README.md).
+The target binary uses the generated masks without a font shaping dependency.
 
 `tools/fullmap_preview.cpp` checks localized card pixels. The Noto Sans atlas
 contains U+0400..U+045F and U+00B0 at 28 px in a 32×32 cell, baseline26, left1,

@@ -20,6 +20,62 @@
 namespace woc {
 namespace {
 
+struct CardLabel {
+    const char *text;
+    uint32_t offset;
+    uint16_t width, height;
+    int16_t left, top;
+    uint16_t advance;
+};
+
+#include "fullmap_card_assets.h"
+
+constexpr size_t kCardKeyCount = sizeof(kCardKeys) / sizeof(kCardKeys[0]);
+constexpr size_t kCardLanguageCount = sizeof(kFullmapLanguages) / sizeof(kFullmapLanguages[0]) - 3;
+static_assert(sizeof(kCardLabels) / sizeof(kCardLabels[0]) == kCardKeyCount * kCardLanguageCount,
+              "card labels must cover every supported language");
+
+const CardLabel *localized_card_labels()
+{
+    const int lang = fullmap_locale().effective.load() - 3;
+    return lang >= 0 ? kCardLabels + (size_t)lang * kCardKeyCount : nullptr;
+}
+
+const CardLabel *card_label_mask(const char *text)
+{
+    if (const CardLabel *labels = localized_card_labels())
+        for (size_t i = 0; i < kCardKeyCount; ++i)
+            if (labels[i].width && std::strcmp(text, labels[i].text) == 0)
+                return labels + i;
+    return nullptr;
+}
+
+int scaled_card_metric(int metric, uint32_t em)
+{
+    const int value = (int)em * metric;
+    return (value + (value < 0 ? -(int)kCardEm / 2 : (int)kCardEm / 2)) / (int)kCardEm;
+}
+
+void draw_card_label(std::vector<uint8_t> *mask, uint32_t w, uint32_t h, uint32_t x,
+                     int baseline, uint32_t em, const CardLabel &label)
+{
+    const int x0 = (int)x + scaled_card_metric(label.left, em);
+    const int y0 = baseline + scaled_card_metric(label.top, em);
+    const int width = std::max(1, scaled_card_metric(label.width, em));
+    const int height = std::max(1, scaled_card_metric(label.height, em));
+    for (int row = std::max(0, -y0); row < std::min(height, (int)h - y0); ++row) {
+        const unsigned src_y = (unsigned)((2 * row + 1) * label.height / (2 * height));
+        for (int col = std::max(0, -x0); col < std::min(width, (int)w - x0); ++col) {
+            const unsigned src_x = (unsigned)((2 * col + 1) * label.width / (2 * width));
+            const size_t index = (size_t)src_y * label.width + src_x;
+            const uint8_t value = kCardMasks[label.offset + index / 2];
+            const uint8_t alpha = (uint8_t)(17 * (index % 2 ? value & 15 : value >> 4));
+            auto &dst = (*mask)[(size_t)(y0 + row) * w + (size_t)(x0 + col)];
+            dst = std::max(dst, alpha);
+        }
+    }
+}
+
 /* Defined below; glass_table() bakes the mask, so it needs the name early. */
 void make_alpha(const SpeedOverlaySpec &spec, std::vector<uint8_t> *alpha);
 
@@ -1554,6 +1610,8 @@ static void __attribute__((unused)) put_han_pair_scaled(std::vector<uint8_t> *ma
  * faces have to share one pen. */
 uint32_t run_width(const char *text, uint32_t cap, uint32_t cn_s)
 {
+    if (const CardLabel *label = card_label_mask(text))
+        return (uint32_t)scaled_card_metric(label->advance, 32 * std::max(cn_s, 1u));
     const uint32_t c = std::max<uint32_t>(cap, 4u);
     const uint32_t s = std::max<uint32_t>(cn_s, 1u);
     const double ls = (double)c / (double)kLabelCapH;
@@ -1578,6 +1636,10 @@ uint32_t run_width(const char *text, uint32_t cap, uint32_t cn_s)
 void put_run(std::vector<uint8_t> *mask, uint32_t w, uint32_t h, uint32_t x0,
              int baseline, uint32_t cap, uint32_t cn_s, const char *text)
 {
+    if (const CardLabel *label = card_label_mask(text)) {
+        draw_card_label(mask, w, h, x0, baseline, 32 * std::max(cn_s, 1u), *label);
+        return;
+    }
     const uint32_t c = std::max<uint32_t>(cap, 4u);
     const uint32_t s = std::max<uint32_t>(cn_s, 1u);
     const double ls = (double)c / (double)kLabelCapH;
@@ -1632,6 +1694,8 @@ std::string clip_run(const std::string &text, uint32_t cap, uint32_t cn_s, uint3
 
 static uint32_t run_width_scaled(const char *text, uint32_t cap, uint32_t han_em)
 {
+    if (const CardLabel *label = card_label_mask(text))
+        return (uint32_t)scaled_card_metric(label->advance, han_em);
     const uint32_t c = std::max<uint32_t>(cap, 4u);
     const double ls = (double)c / (double)kLabelCapH;
     uint32_t x = 0;
@@ -1654,6 +1718,10 @@ static uint32_t run_width_scaled(const char *text, uint32_t cap, uint32_t han_em
 static void put_run_scaled(std::vector<uint8_t> *mask, uint32_t w, uint32_t h, uint32_t x0,
                            int baseline, uint32_t cap, uint32_t han_em, const char *text)
 {
+    if (const CardLabel *label = card_label_mask(text)) {
+        draw_card_label(mask, w, h, x0, baseline, han_em, *label);
+        return;
+    }
     const uint32_t c = std::max<uint32_t>(cap, 4u);
     const double ls = (double)c / (double)kLabelCapH;
     const uint32_t y_lat = (uint32_t)std::max(baseline - (int)c, 0);
@@ -2635,7 +2703,11 @@ static void trip_card_content(const GuidanceOverlaySpec &spec, std::vector<uint8
     const uint32_t han_em = small_han ? std::max<uint32_t>(16u, spec.cap + 4) : 32u * cn_s;
     const uint32_t ink_h = small_han ? (uint32_t)((kCnInkTop * han_em + 16) / 32)
                                      : (uint32_t)kCnInkTop * cn_s;      /* the labels' ink */
-    const uint32_t lab_w = small_han ? (2 * han_em + 2) : han_width(2, cn_s);
+    const char *remain_label = fullmap_text("До", "IN");
+    const char *arrival_label = fullmap_text("В", "AT");
+    const bool localized = fullmap_has_card_fonts();
+    const bool rtl = fullmap_rtl();
+    const uint32_t old_lab_w = small_han ? (2 * han_em + 2) : han_width(2, cn_s);
     const bool compact = spec.cap > 0 && spec.cap <= 20;
     const uint32_t pad = small_han ? 4u : (compact ? 6u : std::max<uint32_t>(10u, w / 48));
     const uint32_t gutter = small_han ? 8u : (compact ? 10u : std::max<uint32_t>(18u, w / 22));
@@ -2676,7 +2748,8 @@ static void trip_card_content(const GuidanceOverlaySpec &spec, std::vector<uint8
     if (cap > h)
         cap = h;
     uint32_t ucap = 0, num_w = 0, unit_w = 0, clock_w = 0, ampm_w = 0, dash_w = 0;
-    uint32_t left_w = 0, content_w = 0;
+    uint32_t left_w = 0, content_w = 0, remain_w = 0, arrival_w = 0;
+    uint32_t label_em = han_em;
     auto layout = [&]() {
         /* The unit is a step below the reading, not a footnote: at 17/30 of
          * the cap an Arial 'm' is about 11 px tall beside 27 px Han, which
@@ -2687,11 +2760,14 @@ static void trip_card_content(const GuidanceOverlaySpec &spec, std::vector<uint8
         unit_w = text_width(unit, ucap);
         ampm_w = ampm[0] ? text_width(ampm, ucap) + 4u : 0u;
         clock_w = clock[0] ? text_width(clock, cap) + ampm_w : dash_w;
-        left_w = lab_w + lab_gap + num_w + ugap + unit_w;
-        content_w = left_w + gutter + 3 + gutter + clock_w + clock_gap + lab_w;
+        remain_w = localized ? run_width_scaled(remain_label, ucap, label_em) : old_lab_w;
+        arrival_w = localized ? run_width_scaled(arrival_label, ucap, label_em) : old_lab_w;
+        left_w = remain_w + lab_gap + num_w + ugap + unit_w;
+        content_w = left_w + gutter + 3 + gutter + clock_w + clock_gap + arrival_w;
     };
     layout();
     while (content_w + 2 * pad > w && cap > (compact ? 14u : 16u)) { cap--; layout(); }
+    while (localized && content_w + 2 * pad > w && label_em > 10u) { label_em--; layout(); }
 
     const uint32_t inset = content_w < w ? (w - content_w) / 2 : 0;
     const uint32_t x1 = inset;
@@ -2720,18 +2796,19 @@ static void trip_card_content(const GuidanceOverlaySpec &spec, std::vector<uint8
     const uint32_t y_unit = (uint32_t)baseline - ucap;
     const uint32_t t = std::max<uint32_t>(3u, cap / 9);
 
-    /* Escaped, not literal: this file has to compile on the unit's gcc (UTF-8)
-     * and on MSVC reading code page 936 for the host tests. */
-    if (small_han)
-        put_run_scaled(mask, w, h, x1, baseline, ucap, han_em, fullmap_text("До", "IN"));  /* sheng yu */
-    else
-        put_run(mask, w, h, x1, baseline, ucap, cn_s, fullmap_text("До", "IN"));  /* sheng yu */
+    auto draw_label = [&](uint32_t x, const char *label) {
+        if (localized || small_han)
+            put_run_scaled(mask, w, h, x, baseline, ucap, label_em, label);
+        else
+            put_run(mask, w, h, x, baseline, ucap, cn_s, label);
+    };
+    draw_label(rtl ? x1 + num_w + ugap + unit_w + lab_gap : x1, remain_label);
     /* The rule is the readings' height, not the labels': a 27 px mark beside
      * a 30 px digit reads as a stray speck rather than as a divider. */
     const uint32_t rule_h = std::max<uint32_t>(cap, ink_h);
     vseg(mask, w, h, (double)rule_x, (double)(baseline - (int)rule_h), 3.0, (double)rule_h);
 
-    uint32_t x = x1 + lab_w + lab_gap;
+    uint32_t x = rtl ? x1 : x1 + remain_w + lab_gap;
     if (num[0]) {
         put_text(mask, w, h, num, x, y_num, cap);
     } else {
@@ -2752,10 +2829,7 @@ static void trip_card_content(const GuidanceOverlaySpec &spec, std::vector<uint8
         hseg(mask, w, h, (double)x, (double)(baseline - (int)(cap / 2 + t / 2)), (double)dash_w, (double)t);
     }
     x += clock_w + clock_gap;
-    if (small_han)
-        put_run_scaled(mask, w, h, x, baseline, ucap, han_em, fullmap_text("В", "AT"));   /* dao da */
-    else
-        put_run(mask, w, h, x, baseline, ucap, cn_s, fullmap_text("В", "AT"));   /* dao da */
+    draw_label(x, arrival_label);
 }
 
 uint32_t guidance_text_width(const char *text, uint32_t cap)
@@ -2788,6 +2862,7 @@ static const std::vector<uint8_t> &guidance_content_cached(const GuidanceOverlay
     struct Slot {
         bool have = false;
         uint32_t w = 0, h = 0, cap = 0, feather = 0;
+        unsigned locale_revision = 0;
         bool oem_box = false, plate = true;
         int turn = 0, dist = 0, next_turn = 0, next_dist = 0, remain = 0, hh = 0, mm = 0, eta = 0, clock_12h = 0, nav = 0;
         std::string road, lanes;
@@ -2799,8 +2874,9 @@ static const std::vector<uint8_t> &guidance_content_cached(const GuidanceOverlay
     const int slot_key = (spec.kind << 1) | (spec.plate ? 1 : 0);
     Slot &s = slots[slot_key];
     const GuidanceData &d = spec.data;
+    const unsigned locale_revision = fullmap_locale().revision.load();
     if (!s.have || s.w != spec.w || s.h != spec.h || s.cap != spec.cap || s.oem_box != spec.oem_box ||
-        s.plate != spec.plate || s.feather != spec.feather ||
+        s.plate != spec.plate || s.feather != spec.feather || s.locale_revision != locale_revision ||
         s.turn != d.turn || s.dist != d.distance_m || s.next_turn != d.next_turn ||
         s.next_dist != d.next_dist_m || s.remain != d.remain_m || s.hh != d.arrival_hh ||
         s.mm != d.arrival_mm || s.eta != d.eta_min || s.clock_12h != d.clock_12h || s.nav != d.nav_active ||
@@ -2813,6 +2889,7 @@ static const std::vector<uint8_t> &guidance_content_cached(const GuidanceOverlay
         s.oem_box = spec.oem_box;
         s.plate = spec.plate;
         s.feather = spec.feather;
+        s.locale_revision = locale_revision;
         s.turn = d.turn;
         s.dist = d.distance_m;
         s.next_turn = d.next_turn;
@@ -3162,14 +3239,31 @@ bool info_overlay_draw(const uint8_t *src, uint32_t src_w, uint32_t src_h,
 
 uint32_t overlay_text_width(const char *text, uint32_t th)
 {
+    if (text)
+        if (const CardLabel *label = card_label_mask(text))
+            return (uint32_t)scaled_card_metric(label->advance, th * 4 / 3);
     return text ? text_width(text, th) : 0;
 }
 
 void overlay_put_text(std::vector<uint8_t> *mask, uint32_t w, uint32_t h, const char *text,
                       uint32_t x0, uint32_t y0, uint32_t th)
 {
-    if (mask && text)
+    if (!mask || !text)
+        return;
+    if (const CardLabel *label = card_label_mask(text))
+        draw_card_label(mask, w, h, x0, (int)(y0 + th), th * 4 / 3, *label);
+    else
         put_text(mask, w, h, text, x0, y0, th);
+}
+
+const char *fullmap_text(const char *ru, const char *en)
+{
+    if (const CardLabel *labels = localized_card_labels()) {
+        for (size_t i = 0; i < kCardKeyCount; ++i)
+            if (std::strcmp(en, kCardKeys[i]) == 0)
+                return labels[i].text;
+    }
+    return fullmap_locale().effective.load() == 1 ? ru : en;
 }
 
 uint32_t overlay_run_width_scaled(const char *text, uint32_t cap, uint32_t han_em)

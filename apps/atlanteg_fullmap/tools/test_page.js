@@ -297,6 +297,39 @@ async function aboutScenario() {
     console.log('About opens from settings and shows the installed version and credit');
 }
 
+async function languageScenario() {
+    runSource();
+    const picker = byName.wocFullmapLanguage;
+    const about = byName.wocNavAbout;
+    const labels = require('../src/i18n.js').LANGUAGE_CHOICES;
+    const row = (code) => labels.findIndex((choice) => choice[0] === code);
+    await until('language subscription and menu', () => displayLanguage && about.text === 'About');
+    const control = OnlineApp.instance._control;
+    const sent = [];
+    control.render.link = 'up';
+    control.render.send = (command) => { sent.push(command); return true; };
+    function acknowledge(code) {
+        control.renderStatus = { fullmap_language: code };
+        control.emit('change');
+    }
+    acknowledge('auto');
+    displayLanguage('RUSSISCH');
+    await until('Russian menu from iDrive', () => about.text === 'О программе');
+    assert.strictEqual(picker.cells['0:ItemText'], 'Как в iDrive');
+    assert.strictEqual(picker.cells[`${row('hi')}:ItemText`], 'हिन्दी');
+    picker.emit('action', { row: row('he') });
+    assert.deepStrictEqual(sent.pop(), { cmd: 'fullmap-language', mode: 'he' });
+    acknowledge('he');
+    await until('Hebrew menu', () => about.text === 'אודות FULLMAP');
+    displayLanguage('DEUTSCH');
+    assert.deepStrictEqual(sent.pop(), { cmd: 'fullmap-language', hmi: 'de' });
+    assert.strictEqual(about.text, 'אודות FULLMAP');
+    acknowledge('auto');
+    await until('back to the iDrive language', () => about.text === 'Über FULLMAP');
+    assert.strictEqual(picker.cells.SelectedItem, 0);
+    console.log('HMI manual selection and return to iDrive language: PASS');
+}
+
 async function main() {
     const components = UI.containers['1'].components;
     const xmlIds = (cid) => [...XML.split('<container id="').find((c) => c.startsWith(`${cid}"`))
@@ -813,7 +846,9 @@ async function main() {
 }
 
 /* The app's sockets keep retrying, so the run ends here. */
-(process.argv.includes('--about') ? aboutScenario() : main()).then(() => {
+const scenario = process.argv.includes('--about') ? aboutScenario :
+    process.argv.includes('--language') ? languageScenario : main;
+scenario().then(() => {
     console.log('all passed');
     exit(0);
 }, (err) => {

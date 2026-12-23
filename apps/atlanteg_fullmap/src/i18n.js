@@ -16,7 +16,20 @@
  */
 const LOCALES = require('./locales.js');
 
-let current = null;
+const LANGUAGE_CHOICES = [
+    ['auto', null], ['ru', 'Русский'], ['en', 'English'], ['mk', 'Македонски'],
+    ['sr', 'Српски'], ['de', 'Deutsch'], ['he', 'עברית'], ['ar', 'العربية'],
+    ['fr', 'Français'], ['zh-CN', '简体中文'], ['hi', 'हिन्दी'], ['es', 'Español'],
+    ['pt', 'Português'], ['ja', '日本語'], ['tr', 'Türkçe']
+];
+const NATIVE_LANGUAGES = new Set(LANGUAGE_CHOICES.slice(1).map(([code]) => code)
+    .concat('fr-CA', 'zh-TW', 'es-US', 'pt-BR'));
+let display = null;
+let selected = 'auto';
+
+function effectiveLocale() {
+    return selected === 'auto' ? display : LOCALES.find((locale) => locale.code === selected) || null;
+}
 
 function codes() {
     return LOCALES.map((l) => l.code);
@@ -24,22 +37,37 @@ function codes() {
 
 /* Returns whether the language changed. */
 function setHmiLanguage(value) {
-    const next = LOCALES.find((l) => typeof value === 'string' && l.hmiLanguages.indexOf(value) >= 0) || null;
-    if (next === current) {
-        return false;
-    }
-    current = next;
-    return true;
+    const previous = effectiveLocale();
+    display = LOCALES.find((l) => typeof value === 'string' && l.hmiLanguages.indexOf(value) >= 0) || null;
+    return previous !== effectiveLocale();
+}
+
+function setLanguageMode(mode) {
+    if (!isLanguageMode(mode)) return false;
+    const previous = effectiveLocale();
+    selected = mode;
+    return previous !== effectiveLocale();
+}
+
+function isLanguageMode(mode) {
+    return LANGUAGE_CHOICES.some(([code]) => code === mode);
+}
+
+function cardDisplayLanguage() {
+    return display && NATIVE_LANGUAGES.has(display.code) ? display.code : 'en';
 }
 
 function language() {
+    const current = effectiveLocale();
     return current ? current.code : 'en';
 }
 
 function t(key, ...args) {
+    const current = effectiveLocale();
     const words = current && current.words;
     const text = words && Object.prototype.hasOwnProperty.call(words, key) && typeof words[key] === 'string' ? words[key] : key;
     return text.replace(/\{(\d+)\}/g, (match, i) => (Number(i) < args.length ? String(args[i]) : match));
 }
 
-module.exports = { codes, setHmiLanguage, language, t };
+module.exports = { LANGUAGE_CHOICES, NATIVE_LANGUAGES, isLanguageMode, codes, setHmiLanguage,
+    setLanguageMode, cardDisplayLanguage, language, t };

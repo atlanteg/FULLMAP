@@ -4,9 +4,11 @@
  * alpha, the cover mapping from the pod's rect into the phone's frame, and
  * the shared speed's staleness rules. */
 #include "speed_overlay.h"
+#include "fullmap_locale.h"
 
 #include <stdio.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -923,6 +925,75 @@ int main()
               "HUD trip strip RGBA draws solid white strokes on transparent background");
     }
 
+    {
+        char directory[] = "/tmp/fullmap-card-locales-XXXXXX";
+        const bool temp = mkdtemp(directory) != nullptr;
+        check(temp, "temporary language state directory");
+        if (temp) {
+            const std::string path = std::string(directory) + "/fullmap-language";
+            FILE *legacy = std::fopen(path.c_str(), "w");
+            check(legacy != nullptr, "create legacy settings");
+            if (legacy) {
+                std::fputs("auto\nru\n", legacy);
+                std::fclose(legacy);
+                check(fullmap_load_language(path.c_str()) && std::strcmp(fullmap_language(), "ru") == 0,
+                      "existing Russian auto settings migrate");
+            }
+            std::vector<uint8_t> stock_speed, localized_speed;
+            check(speed_overlay_draw_rgba(pod(), &stock_speed), "stock speed draws");
+            check(fullmap_set_language("", "zh-TW", path.c_str()) &&
+                  std::strcmp(fullmap_mode(), "auto") == 0 &&
+                  std::strcmp(fullmap_language(), "zh-TW") == 0,
+                  "auto follows a distinct regional HMI language");
+            check(fullmap_set_language("ar", "he", path.c_str()) && fullmap_rtl() &&
+                  std::strcmp(fullmap_language(), "ar") == 0,
+                  "manual Arabic overrides a Hebrew HMI");
+            check(!fullmap_set_language("xyz", "he", path.c_str()) &&
+                  std::strcmp(fullmap_language(), "ar") == 0,
+                  "invalid language leaves the active locale in place");
+            fullmap_locale().mode.store(0);
+            fullmap_effective_language();
+            check(fullmap_load_language(path.c_str()) && std::strcmp(fullmap_mode(), "ar") == 0 &&
+                  std::strcmp(fullmap_language(), "ar") == 0,
+                  "manual language is restored from disk");
+            check(speed_overlay_draw_rgba(pod(), &localized_speed) && localized_speed == stock_speed,
+                  "speed digits and units retain their original rendering");
+
+            std::vector<uint8_t> hebrew_eta;
+            for (const char *code : {"mk", "sr", "de", "he", "ar", "fr", "fr-CA", "zh-CN",
+                                     "zh-TW", "hi", "es", "es-US", "pt", "pt-BR", "ja", "tr"}) {
+                check(fullmap_set_language(code, "", path.c_str()), code);
+                const char *label = fullmap_text("Поездка", "Trip computer");
+                std::vector<uint8_t> mask(200 * 48, 0);
+                overlay_put_run_scaled(&mask, 200, 48, 4, 33, 16, 24, label);
+                const int lit = (int)std::count_if(mask.begin(), mask.end(), [](uint8_t a) { return a > 64; });
+                check(lit > 40 && overlay_run_width_scaled(label, 16, 24) > 20,
+                      "the localized trip title has visible ink");
+                GuidanceOverlaySpec eta;
+                eta.w = 280;
+                eta.h = 44;
+                eta.kind = kCardTrip;
+                eta.cap = 18;
+                eta.plate = false;
+                eta.data.nav_active = 1;
+                eta.data.remain_m = 12345000;
+                eta.data.arrival_hh = 14;
+                eta.data.arrival_mm = 30;
+                eta.data.clock_12h = true;
+                std::vector<uint8_t> frame;
+                check(guidance_overlay_draw_rgba(eta, &frame) && frame.size() == (size_t)eta.w * eta.h * 4 &&
+                      frame[3] == 0 && frame[(eta.w - 1) * 4 + 3] == 0,
+                      "translated ETA fits the HUD strip");
+                if (std::strcmp(code, "he") == 0)
+                    hebrew_eta = frame;
+                if (std::strcmp(code, "ar") == 0)
+                    check(!hebrew_eta.empty() && frame != hebrew_eta,
+                          "changing language replaces the cached ETA with the same readings");
+            }
+            unlink(path.c_str());
+            rmdir(directory);
+        }
+    }
     printf("speed_overlay_test: %d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

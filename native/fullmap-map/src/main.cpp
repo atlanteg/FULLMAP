@@ -105,7 +105,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"upload_cap_kb_per_s\":" + std::to_string(s.upload_cap_kb) +
            ",\"upload_reason\":" + json_escape(s.upload_reason) +
            ",\"fullmap_language\":" + json_escape(fullmap_mode()) +
-           ",\"fullmap_effective_language\":" + json_escape(fullmap_text("ru", "en")) +
+           ",\"fullmap_effective_language\":" + json_escape(fullmap_language()) +
            ",\"overspeed_alert\":" + (overspeed_alert ? "1" : "0") +
            ",\"hide_bmw_guidance\":" + (s.guide_hold ? "1" : "0") +
            ",\"guide_disabled\":" + (s.guide_disabled ? "1" : "0") +

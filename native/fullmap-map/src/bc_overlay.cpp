@@ -165,7 +165,7 @@ void draw_header(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
 void draw_trip_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
                     std::vector<uint8_t> *fg_v, uint32_t w, uint32_t h, const BcData &d)
 {
-    draw_header(fg, fg_u, fg_v, w, h, "TRIP", 0);
+    draw_header(fg, fg_u, fg_v, w, h, fullmap_text("TRIP", "TRIP"), 0);
     const uint32_t pad_x = std::max<uint32_t>(16u, w / 16);
     const uint32_t top_y = std::max<uint32_t>(42u, h * 19 / 100);
     const uint32_t bot_y = h - std::max<uint32_t>(10u, h / 22);
@@ -200,7 +200,8 @@ void draw_trip_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
     else if (d.ev_range_km >= 0)
         std::snprintf(v_range, sizeof v_range, "%d km", d.ev_range_km);
 
-    const char *labels[4] = {"DIST", "TIME", "AVG", "RANGE"};
+    const char *labels[4] = {fullmap_text("DIST", "DIST"), fullmap_text("TIME", "TIME"),
+                             fullmap_text("AVG", "AVG"), fullmap_text("RANGE", "RANGE")};
     const char *vals[4] = {v_dist, v_time, v_cons, v_range};
     const uint32_t right_margin = pad_x + 10;
     for (int r = 0; r < 4; r++) {
@@ -223,7 +224,7 @@ void draw_trip_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
 void draw_tpms_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
                     std::vector<uint8_t> *fg_v, uint32_t w, uint32_t h, const BcData &d)
 {
-    draw_header(fg, fg_u, fg_v, w, h, "TPMS", 1);
+    draw_header(fg, fg_u, fg_v, w, h, fullmap_text("TPMS", "TPMS"), 1);
     const uint32_t pad_x = std::max<uint32_t>(14u, w / 22);
     const uint32_t top_y = std::max<uint32_t>(44u, h * 20 / 100);
     const uint32_t bot_y = h - std::max<uint32_t>(10u, h / 22);
@@ -310,7 +311,7 @@ void draw_tpms_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
 void draw_media_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
                      std::vector<uint8_t> *fg_v, uint32_t w, uint32_t h, const BcData &d)
 {
-    draw_header(fg, fg_u, fg_v, w, h, "MEDIA", 2);
+    draw_header(fg, fg_u, fg_v, w, h, fullmap_text("MEDIA", "MEDIA"), 2);
     const uint32_t pad_x = std::max<uint32_t>(16u, w / 16);
     const uint32_t right_pad = pad_x + 8;
     const uint32_t top_y = std::max<uint32_t>(48u, h * 22 / 100);
@@ -318,7 +319,7 @@ void draw_media_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
 
     const uint32_t han_title = std::max<uint32_t>(20u, std::min<uint32_t>(26u, h * 11 / 100));
     const uint32_t cap_title = std::max<uint32_t>(16u, han_title * 4 / 5);
-    const std::string title_raw = d.title.empty() ? std::string("No Media") : d.title;
+    const std::string title_raw = d.title.empty() ? std::string(fullmap_text("No Media", "No Media")) : d.title;
     const std::string title = overlay_clip_run_scaled(title_raw, cap_title, han_title, avail_w);
     const uint32_t tw = overlay_run_width_scaled(title.c_str(), cap_title, han_title);
     const uint32_t title_x = tw < avail_w ? pad_x + (avail_w - tw) / 2 : pad_x;
@@ -651,6 +652,37 @@ void rgba_text_bold(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
     for (const auto &p : kShadow)
         ink_blend(rgba, w, h, ink, p.dx, p.dy, {0, 2, 6, p.a});
     ink_blend(rgba, w, h, ink, 0, 0, col);
+}
+
+/* Lay out a shaped label alongside an unchanged left-to-right numeric run. */
+void rgba_labeled_reading(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
+                          const char *label, const char *reading, int x, int baseline,
+                          uint32_t cap, uint32_t em, RgbaCol col, TextAlign align, bool label_before)
+{
+    const bool label_left = label_before != fullmap_rtl();
+    const char *left = label_left ? label : reading;
+    const char *right = label_left ? reading : label;
+    const int left_width = (int)overlay_run_width_scaled(left, cap, em);
+    const int right_width = (int)overlay_run_width_scaled(right, cap, em);
+    const int gap = (int)std::max(2u, cap / 3);
+    const int width = left_width + gap + right_width;
+    if (align == kAlignCenter)
+        x -= width / 2;
+    else if (align == kAlignRight)
+        x -= width;
+    rgba_text_bold(rgba, w, h, left, x, baseline, cap, em, col, kAlignLeft);
+    rgba_text_bold(rgba, w, h, right, x + left_width + gap, baseline, cap, em, col, kAlignLeft);
+}
+
+void format_pressure(char *buf, size_t size, int pressure, bool warning)
+{
+    if (pressure <= 0) {
+        std::snprintf(buf, size, "--");
+        return;
+    }
+    const int tenths = (pressure + 5) / 10;
+    const char *separator = fullmap_text(".", "decimal separator");
+    std::snprintf(buf, size, "%s%d%s%d", warning ? "!  " : "", tenths / 10, separator, tenths % 10);
 }
 
 /* BMW's '/' slash on the trailing edge: the top row reaches furthest right and
@@ -1126,6 +1158,22 @@ void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, co
                    f.cap(17), f.han(17), RgbaCol{225, 234, 246, 245}, kAlignCenter);
 
     /* Compact footer (HV SOC + Range, or Fuel Range) */
+    if (fullmap_has_card_fonts()) {
+        const int range = has_ev ? d.ev_range_km : d.range_km;
+        if (range < 0)
+            return;
+        char reading[32];
+        const bool show_charge = has_ev && d.hv_soc >= 0;
+        if (show_charge)
+            std::snprintf(reading, sizeof reading, "%d%% | %d km", d.hv_soc, range);
+        else
+            std::snprintf(reading, sizeof reading, "%d km", range);
+        const char *label = show_charge ? fullmap_text("Заряд", "Charge")
+                                       : fullmap_text("Запас", "Range reading");
+        rgba_labeled_reading(rgba, w, h, label, reading, f.X(has_ev ? 226 : 216), f.Y(has_ev ? 394 : 404),
+                             f.cap(18), f.han(18), kColCyan, kAlignCenter, true);
+        return;
+    }
     if (has_ev) {
         char bot_buf[48] = "";
         if (d.hv_soc >= 0 && d.ev_range_km >= 0)
@@ -1283,16 +1331,23 @@ void draw_oem_tpms_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, cons
             const RgbaCol p_col = sev == 3 ? kColRed : (sev == 2 ? kColAmber : kColWhite);
             const RgbaCol t_col = (sev >= 2 && d.temp_c[i] >= 70) ? (sev == 3 ? kColRed : kColAmber) : kColSoftBlu;
 
-            char pbuf[24]; std::snprintf(pbuf, sizeof pbuf, "%s", fullmap_text("-- бар", "-- bar"));
-            if (d.press_kpa[i] > 0) {
-                const int tenths = (d.press_kpa[i] + 5) / 10;
-                std::snprintf(pbuf, sizeof pbuf, fullmap_text("%d.%d бар", "%d.%d bar"), tenths / 10, tenths % 10);
-            }
             char tbuf[24] = "-- °C";
             if (d.temp_c[i] > -99 && d.temp_c[i] < 160)
                 std::snprintf(tbuf, sizeof tbuf, "%d °C", d.temp_c[i]);
 
-            rgba_text_bold(rgba, w, h, pbuf, tx[i], ty[i] + f.L(31), f.cap(30), f.han(30), p_col, align);
+            char pbuf[24];
+            if (fullmap_has_card_fonts()) {
+                format_pressure(pbuf, sizeof pbuf, d.press_kpa[i], false);
+                rgba_labeled_reading(rgba, w, h, fullmap_text("бар", "bar"), pbuf, tx[i], ty[i] + f.L(31),
+                                     f.cap(30), f.han(30), p_col, align, false);
+            } else {
+                std::snprintf(pbuf, sizeof pbuf, "%s", fullmap_text("-- бар", "-- bar"));
+                if (d.press_kpa[i] > 0) {
+                    const int tenths = (d.press_kpa[i] + 5) / 10;
+                    std::snprintf(pbuf, sizeof pbuf, fullmap_text("%d.%d бар", "%d.%d bar"), tenths / 10, tenths % 10);
+                }
+                rgba_text_bold(rgba, w, h, pbuf, tx[i], ty[i] + f.L(31), f.cap(30), f.han(30), p_col, align);
+            }
             rgba_text_bold(rgba, w, h, tbuf, tx[i], ty[i] + f.L(56), f.cap(20), f.han(20), t_col, align);
         }
     };
@@ -1326,13 +1381,22 @@ void draw_oem_tpms_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, cons
     rgba_stroke_round_rect(rgba, w, h, banner_x, f.Y(92), banner_w, f.L(40), 8.0 * f.s,
                            std::max(1, f.L(2)), rim);
 
-    char line[48]; std::snprintf(line, sizeof line, "%s", fullmap_text("! Давление шин", "! Tyre pressure"));
+    const RgbaCol warning = worst >= 3 ? RgbaCol{255, 214, 214, 255} : RgbaCol{255, 240, 199, 255};
     if (d.press_kpa[worst_i] > 0) {
-        const int tenths = (d.press_kpa[worst_i] + 5) / 10;
-        std::snprintf(line, sizeof line, fullmap_text("!  %d.%d бар", "!  %d.%d bar"), tenths / 10, tenths % 10);
+        char line[48];
+        if (fullmap_has_card_fonts()) {
+            format_pressure(line, sizeof line, d.press_kpa[worst_i], true);
+            rgba_labeled_reading(rgba, w, h, fullmap_text("бар", "bar"), line, mid_x, f.Y(120),
+                                 f.cap(20), f.han(20), warning, kAlignCenter, false);
+        } else {
+            const int tenths = (d.press_kpa[worst_i] + 5) / 10;
+            std::snprintf(line, sizeof line, fullmap_text("!  %d.%d бар", "!  %d.%d bar"), tenths / 10, tenths % 10);
+            rgba_text_bold(rgba, w, h, line, mid_x, f.Y(120), f.cap(20), f.han(20), warning, kAlignCenter);
+        }
+    } else {
+        rgba_text_bold(rgba, w, h, fullmap_text("! Давление шин", "! Tyre pressure"),
+                       mid_x, f.Y(120), f.cap(20), f.han(20), warning, kAlignCenter);
     }
-    rgba_text_bold(rgba, w, h, line, mid_x, f.Y(120), f.cap(20), f.han(20),
-                   (worst >= 3) ? RgbaCol{255, 214, 214, 255} : RgbaCol{255, 240, 199, 255}, kAlignCenter);
 
     wheel_block(f.Y(154), f.Y(156), f.Y(260));
     rgba_text_bold(rgba, w, h, fullmap_text("BC: закрыть", "Press BC to close"), mid_x, f.Y(398), f.cap(17), f.han(17),
@@ -1547,12 +1611,16 @@ void draw_oem_media_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, con
     if (d.dur_s > 0 && d.pos_s >= 0) {
         const int rem = std::max(0, d.dur_s - d.pos_s);
         char rem_buf[40];
-        if (!d.playing)
-            std::snprintf(rem_buf, sizeof rem_buf, fullmap_text("Пауза  -%d:%02d", "Paused  -%d:%02d"), rem / 60, rem % 60);
-        else
+        if (!d.playing && fullmap_has_card_fonts()) {
             std::snprintf(rem_buf, sizeof rem_buf, "-%d:%02d", rem / 60, rem % 60);
-        rgba_text_bold(rgba, w, h, rem_buf, bar_x1, f.Y(426), f.cap(22), f.han(22),
-                       d.playing ? kColMediaTme : kColAmber, kAlignRight);
+            rgba_labeled_reading(rgba, w, h, fullmap_text("Пауза", "Paused"), rem_buf, bar_x1, f.Y(426),
+                                 f.cap(22), f.han(22), kColAmber, kAlignRight, true);
+        } else {
+            const char *format = d.playing ? "-%d:%02d" : fullmap_text("Пауза  -%d:%02d", "Paused  -%d:%02d");
+            std::snprintf(rem_buf, sizeof rem_buf, format, rem / 60, rem % 60);
+            rgba_text_bold(rgba, w, h, rem_buf, bar_x1, f.Y(426), f.cap(22), f.han(22),
+                           d.playing ? kColMediaTme : kColAmber, kAlignRight);
+        }
 
         const double frac = std::min(1.0, std::max(0.0, (double)d.pos_s / (double)d.dur_s));
         const int fill_w = std::max(bar_h + 2, (int)(frac * (double)bar_w + 0.5));

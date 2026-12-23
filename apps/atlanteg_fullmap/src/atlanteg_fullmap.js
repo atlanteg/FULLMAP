@@ -172,7 +172,12 @@ class WazeClusterApp extends OnlineApp {
         this._cardWhich = CARD_NAMES[0];
         this._shutdownPromise = null;
         this._control = new WazeClusterControl({ log: logger });
-        this._control.on('change', () => this._render());
+        this._control.on('change', () => {
+            const status = this._control.renderStatus;
+            const changed = status && i18n.setLanguageMode(status.fullmap_language);
+            this._render();
+            if (changed) this._renderLogs();
+        });
         this._logs = new LogsControl({ log: logger });
         this._logs.on('change', () => this._renderLogs());
         /* the map settings per driver profile, page shown or not */
@@ -304,7 +309,8 @@ class WazeClusterApp extends OnlineApp {
         }
         this._components[FULLMAP_LANGUAGE_NAME].on('action', (ev) => this._press(FULLMAP_LANGUAGE_NAME, () => {
             delete this._written[`cell:${FULLMAP_LANGUAGE_NAME}:SelectedItem`];
-            this._control.setFullmapLanguage(['auto', 'ru', 'en'][ev && ev.row]);
+            const choice = i18n.LANGUAGE_CHOICES[ev && ev.row];
+            if (choice) this._control.setFullmapLanguage(choice[0]);
         }));
         this._components[SHOW_ON_NAME].on('action' , (ev) => this._press(SHOW_ON_NAME, () => {
             delete this._written[`cell:${SHOW_ON_NAME}:SelectedItem`];
@@ -442,8 +448,9 @@ class WazeClusterApp extends OnlineApp {
     }
 
     _displayLanguage(value) {
-        this._control.setFullmapHmiLanguage(value === 'RUSSISCH' ? 'ru' : 'en');
-        if (i18n.setHmiLanguage(value)) {
+        const changed = i18n.setHmiLanguage(value);
+        this._control.setFullmapHmiLanguage(i18n.cardDisplayLanguage());
+        if (changed) {
             logger.info(`display language ${value}: ${i18n.language()}`);
             this._render();
             this._renderLogs();
@@ -694,8 +701,10 @@ class WazeClusterApp extends OnlineApp {
                 MAP_COLOURS.indexOf(c.mapColours()));
             this._setEnabled(MAP_COLOURS_NAME, c.canSetMapColours());
         }
-        this._writeDropDown(FULLMAP_LANGUAGE_NAME, t('FULLMAP cards language'), [t('Auto (iDrive)'), 'Русский', 'English'],
-            ['auto', 'ru', 'en'].indexOf(c.renderStatus && c.renderStatus.fullmap_language));
+        const languageMode = c.renderStatus && c.renderStatus.fullmap_language;
+        this._writeDropDown(FULLMAP_LANGUAGE_NAME, t('FULLMAP language'),
+            [t('As in iDrive')].concat(i18n.LANGUAGE_CHOICES.slice(1).map((choice) => choice[1])),
+            i18n.LANGUAGE_CHOICES.findIndex((choice) => choice[0] === languageMode));
         this._setEnabled(FULLMAP_LANGUAGE_NAME, c.render.link === 'up');
         const overspeed = c.overspeedAlert();
         this._write(OVERSPEED_ALERT_NAME, t('Overspeed glow'));

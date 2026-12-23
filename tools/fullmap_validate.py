@@ -5,6 +5,7 @@ from pathlib import Path, PurePosixPath
 
 root = Path(sys.argv[1])
 sha = lambda b: hashlib.sha256(b).hexdigest()
+card_locales = json.loads((Path(__file__).resolve().parents[1] / 'native/fullmap-map/locale_cards.json').read_text())
 catalog = json.loads((root / 'catalog.json').read_text())
 assert catalog['schema'] == 2
 assert {c['id'] for c in catalog['components']} == {'fullmap-map','atlanteg_fullmap'}
@@ -53,7 +54,7 @@ for c in catalog['components']:
             if c['id'] == 'fullmap-map':
                 marker = json.load(tar.extractfile('files/fullmap-build.json'))
                 assert marker['product'] == 'FULLMAP' and marker['repo'] == 'atlanteg/fullmap'
-                assert marker['languages'] == ['ru','en'] and marker['version'] == version
+                assert set(marker['languages']) == {'ru', 'en'} | set(card_locales) and marker['version'] == version
                 assert marker['nativeSHA256'] == sha(tar.extractfile('files/fullmap-map').read())
                 config = tar.extractfile('files/fullmap-map.conf').read().decode()
                 assert 'render_socket = /dev/shm/cluster-render/render.sock' in config
