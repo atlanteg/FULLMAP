@@ -82,6 +82,10 @@ int main()
     c = conf();
     load_map_state(&c, path);
     ok("FullView's mode, scale and offsets taken", settings(c) == "1 0 60 0 0 0 panel-safe 150 -30 400");
+    std::ofstream(path) << "fullview_mode = panel-soft\n";
+    c = conf();
+    load_map_state(&c, path);
+    ok("the soft-edge choice is restored after restart", c.str("fullview_mode") == "panel-soft");
     std::ofstream(path) << "fullview_mode = whole-panel\nfullview_scale_pct = 3000\nfullview_offset_x = -1001\n"
                            "fullview_offset_y = 1001\nfullview_scale_pct = 49\n";
     c = conf();

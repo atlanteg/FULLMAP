@@ -114,6 +114,7 @@ const char *fullview_mode_name(FullViewMode mode)
     case FullViewMode::Central: return "central";
     case FullViewMode::Center: return "center";
     case FullViewMode::PanelSafe: return "panel-safe";
+    case FullViewMode::PanelSoft: return "panel-soft";
     case FullViewMode::PanelFull: return "panel-full";
     case FullViewMode::Auto: return "auto";
     }
@@ -129,10 +130,11 @@ bool FullViewEngine::set_mode(const std::string &text, std::string *err)
     else if (v == "central" || v == "full") settings_.mode = FullViewMode::Central;
     else if (v == "center" || v == "centre") settings_.mode = FullViewMode::Center;
     else if (v == "panel-safe" || v == "safe") settings_.mode = FullViewMode::PanelSafe;
+    else if (v == "panel-soft") settings_.mode = FullViewMode::PanelSoft;
     else if (v == "panel-full" || v == "full-panel") settings_.mode = FullViewMode::PanelFull;
     else if (v == "auto") settings_.mode = FullViewMode::Auto;
     else {
-        *err = "mode must be off, classic, stock, central, center, panel-safe, panel-full or auto, not \"" + text + "\"";
+        *err = "mode must be off, classic, stock, central, center, panel-safe, panel-soft, panel-full or auto, not \"" + text + "\"";
         return false;
     }
     return true;
@@ -296,6 +298,7 @@ bool FullViewEngine::load_profile(const std::string &path, std::string *err)
     cfg.define("alert_bottom", "170");
     cfg.define("shape_mask", "");
     cfg.define("shape_mask_size", "");
+    cfg.define("shape_mask_overlay", "0");
     cfg.define("speed_window", "");
     cfg.define("speed_window_skew", "0");
     cfg.define("speed_window_feather", "28");
@@ -663,6 +666,11 @@ bool FullViewEngine::load_profile(const std::string &path, std::string *err)
      * bezel black outside it. Relative paths are resolved beside the profile,
      * where fullview-profile.sh puts the vehicles/ tree. */
     p.shape_mask = cfg.str("shape_mask");
+    if (!whole(cfg.str("shape_mask_overlay"), 0, 1, &v)) {
+        *err = "shape_mask_overlay must be 0 or 1";
+        return false;
+    }
+    p.shape_mask_overlay = v != 0;
     if (!p.shape_mask.empty()) {
         if (!cfg.size("shape_mask_size", &p.shape_mask_w, &p.shape_mask_h) || !p.shape_mask_w ||
             !p.shape_mask_h) {
@@ -1205,6 +1213,8 @@ bool FullViewEngine::load_profile(const std::string &path, std::string *err)
 
 FullViewMode FullViewEngine::resolved_mode() const
 {
+    if (settings_.mode == FullViewMode::PanelSoft && !supports_soft_edge())
+        return FullViewMode::PanelSafe;
     if (settings_.mode != FullViewMode::Auto)
         return settings_.mode;
     /* Auto enables the full panel only for profiles the fleet has accepted
@@ -1224,7 +1234,7 @@ std::string FullViewEngine::target_name() const
     if (!enabled())
         return std::string();
     const FullViewMode mode = resolved_mode();
-    return mode == FullViewMode::PanelSafe || mode == FullViewMode::PanelFull ? "panel" : "map";
+    return mode == FullViewMode::PanelSafe || mode == FullViewMode::PanelSoft || mode == FullViewMode::PanelFull ? "panel" : "map";
 }
 
 FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint32_t tex_h) const
@@ -1363,9 +1373,11 @@ FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint
         p.experimental = true;
         p.corner_radius = profile_.corner_radius;
         p.shape = profile_.shape;
-        p.shape_mask = profile_.shape_mask;
-        p.shape_mask_w = profile_.shape_mask_w;
-        p.shape_mask_h = profile_.shape_mask_h;
+        if (!profile_.shape_mask_overlay) {
+            p.shape_mask = profile_.shape_mask;
+            p.shape_mask_w = profile_.shape_mask_w;
+            p.shape_mask_h = profile_.shape_mask_h;
+        }
         p.speed_window = profile_.speed_window;
         p.speed_window_skew = profile_.speed_window_skew;
         p.speed_window_feather = profile_.speed_window_feather;
@@ -1407,9 +1419,14 @@ FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint
         p.rect = fitted(allowed, tex_w, tex_h, settings_.keep_aspect);
     p.corner_radius = profile_.corner_radius;
     p.shape = profile_.shape;
-    p.shape_mask = profile_.shape_mask;
-    p.shape_mask_w = profile_.shape_mask_w;
-    p.shape_mask_h = profile_.shape_mask_h;
+    if (mode == FullViewMode::PanelSoft || !profile_.shape_mask_overlay) {
+        p.shape_mask = profile_.shape_mask;
+        p.shape_mask_w = profile_.shape_mask_w;
+        p.shape_mask_h = profile_.shape_mask_h;
+        p.shape_mask_overlay = profile_.shape_mask_overlay;
+    }
+    if (mode == FullViewMode::PanelSoft)
+        p.shape.fade_bottom = 48;
     p.speed_window = profile_.speed_window;
     p.speed_window_skew = profile_.speed_window_skew;
     p.speed_window_feather = profile_.speed_window_feather;

@@ -1,7 +1,7 @@
 {
   "id": "fullmap-map",
   "kind": "tool",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "license": "GPL-3.0-or-later",
   "title": "FULLMAP",
   "description": "FULLMAP fullscreen cluster maps, based on AuraMap. Russian and English cards.",
@@ -146,6 +146,11 @@
     {
       "path": "vehicles/ID7.conf",
       "from": "vehicles/ID7.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/masks/ID7-sign-clearance-816x304.r8",
+      "from": "vehicles/masks/ID7-sign-clearance-816x304.r8",
       "mode": "0644"
     },
     {

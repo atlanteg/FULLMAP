@@ -181,6 +181,28 @@
             }
           ]
         },
+        "406": {
+          "type": "button",
+          "name": "wocModeSoftEdge",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Fullscreen with soft edge",
+                "type": "Text"
+              }
+            }
+          ]
+        },
         "97": {
           "type": "button",
           "name": "wocModeStandard",

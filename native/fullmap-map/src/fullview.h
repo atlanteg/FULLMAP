@@ -18,6 +18,7 @@
  *   panel-safe The whole-panel slot, held inside the profile's safe rectangle
  *              so configured cluster elements remain visible; the layer's
  *              corners follow the cluster's shape (corner_radius).
+ *   panel-soft Panel-safe with the optional clearance around the BMW preview.
  *   panel-full The whole-panel slot, fitted to the same safe rectangle: the
  *              cluster's visible area inset one bezel ring, with the layer's
  *              corners rounded to follow it. Without a safe_rect in the
@@ -42,7 +43,7 @@
 
 namespace woc {
 
-enum class FullViewMode { Off, Classic, Stock, Central, Center, PanelSafe, PanelFull, Auto };
+enum class FullViewMode { Off, Classic, Stock, Central, Center, PanelSafe, PanelSoft, PanelFull, Auto };
 
 struct FullViewSettings {
     FullViewMode mode = FullViewMode::Off;
@@ -360,6 +361,7 @@ struct FullViewProfile {
      * instead of the parametric rounded rectangle. Empty: no mask. */
     std::string shape_mask;
     uint32_t shape_mask_w = 0, shape_mask_h = 0;
+    bool shape_mask_overlay = false;   /* multiply the existing contour by the mask */
     /* A window cut in that mask over the factory speed readout, in mask
      * pixels. The panel draws over the gauges without taking them over, so
      * alpha 0 here lets the KOMBI's own number show through the map.
@@ -416,6 +418,7 @@ struct FullViewPlan {
     bool map_cards_on_panel = false;
     std::string shape_mask;         /* r8 silhouette mask, absolute path; empty: none */
     uint32_t shape_mask_w = 0, shape_mask_h = 0;
+    bool shape_mask_overlay = false;
     MapRect speed_window;           /* mask-local window over the factory speed; unset: none */
     int32_t speed_window_skew = 0;  /* its horizontal shear, mask px bottom->top */
     uint32_t speed_window_feather = 28;  /* its edge ramp, mask px; core = window inset by this */
@@ -450,6 +453,7 @@ public:
     bool set_transparent(bool transparent) { settings_.transparent = transparent; return true; }
 
     bool enabled() const { return settings_.mode != FullViewMode::Off; }
+    bool supports_soft_edge() const { return profile_.shape_mask_overlay && !profile_.shape_mask.empty(); }
     FullViewMode resolved_mode() const;
     std::string mode_name() const;
     std::string target_name() const;   /* map or panel; empty while off */

@@ -246,7 +246,8 @@
 "        ? 1.0 - smoothstep(H - u_alert.z, H, v_uv.y * H) : 1.0;\n" \
 "    /* The straight ramps dim the rim, they must not cut it: sqrt keeps most\n" \
 "       of the glow through the top and bottom fades so the ring stays closed. */\n" \
-"    return clamp(ring * sqrt(clamp(f.z, 0.0, 1.0) * botA) * u_alert.x, 0.0, 1.0);\n" \
+"    float clearance = u_mask_on > 0.5 ? texture2D(u_mask, v_uv).r : 1.0;\n" \
+"    return clearance * clamp(ring * sqrt(clamp(f.z, 0.0, 1.0) * botA) * u_alert.x, 0.0, 1.0);\n" \
 "}\n" \
 "/* u_arch == 401: a rectangle with soft top and bottom edges. The small map\n" \
 "   is a 1088x480 space of its own (the stock navigation area between the\n" \
@@ -319,9 +320,6 @@
 "    return clamp(1.0 - smoothstep(-f, 0.0, d), 0.0, 1.0);\n" \
 "}\n" \
 "float cluster_mask(vec3 f) {\n" \
-"    if (u_arch > 401.5) return cluster_slot();\n" \
-"    if (u_arch > 400.5) return cluster_rect_fade();\n" \
-"    if (u_arch > 399.5) return cluster_arc(f);\n" \
 "    /* A profile's r8 silhouette, bound on the video layer itself, becomes\n" \
 "       the picture's alpha: outside the outline the map is transparent and\n" \
 "       the stock KOMBI scene shows through. u_mask_on keeps every other\n" \
@@ -329,6 +327,9 @@
 "       texture. Both quads of a video layer must agree. */\n" \
 "    float tex = 1.0;\n" \
 "    if (u_mask_on > 0.5) tex = texture2D(u_mask, v_uv).r;\n" \
+"    if (u_arch > 401.5) return cluster_slot() * tex;\n" \
+"    if (u_arch > 400.5) return cluster_rect_fade() * tex;\n" \
+"    if (u_arch > 399.5) return cluster_arc(f) * tex;\n" \
 "    vec2 hs = max(u_corners.xy, vec2(1.0));\n" \
 "    vec2 p = (v_uv - 0.5) * (2.0 * hs);\n" \
 "    vec2 legacy = max(u_corners.zw, vec2(0.0));\n" \

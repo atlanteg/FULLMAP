@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.0.4
+
+- Add a separate fullscreen style that softens the lower edge around the stock speed-limit preview.
+
 ## 3.0.3
 
 - Advertise a 1920×720 CarPlay cluster view. On the tested ID7, Yandex Maps centres the vehicle marker in fullscreen and CLASSIC.

@@ -113,7 +113,7 @@ const SHOWN_ON = ['cluster', 'hud', 'off'];
  * centre, the experimental panel and the automatic choice are gone -- they
  * never matched the G08, and a page of near-identical rows only made the
  * right one harder to pick. */
-const FULLVIEW_MODES = ['off', 'classic', 'stock', 'panel-safe'];
+const FULLVIEW_MODES = ['off', 'classic', 'stock', 'panel-safe', 'panel-soft'];
 /* Off has no plan at all: a size or position change made while off picks
  * this mode too, otherwise the press has nothing visible to change. */
 const FULLVIEW_LIVE_MODE = 'panel-safe';
@@ -122,7 +122,8 @@ const FULLVIEW_MODE_WORDS = {
     'off': 'Off',
     'classic': 'CLASSIC',
     'stock': 'Original',
-    'panel-safe': 'Full panel'
+    'panel-safe': 'Full panel',
+    'panel-soft': 'Fullscreen with soft edge'
 };
 /* The engine's four compatibility words (fullview.cpp). A car under test on
  * the road is not "unknown": that read as a failure while the map was up. */
@@ -855,14 +856,14 @@ class WazeClusterControl extends EventEmitter {
         return this.render.connected() && !!s && typeof s.fullview_mode === 'string';
     }
 
-    canChooseFullviewMode() {
-        return this.canChangeFullview();
+    canChooseFullviewMode(mode) {
+        return this.canChangeFullview() && (mode !== 'panel-soft' || this.renderStatus.fullview_soft_edge === 1);
     }
 
     /* A mode goes to the render at once and patchd saves it; the mode's own
      * scale and place come with the engine's plan, so neither is asked. */
     setFullviewMode(mode) {
-        if (!FULLVIEW_MODES.includes(mode) || !this.canChooseFullviewMode() || mode === this.fullviewMode()) {
+        if (!FULLVIEW_MODES.includes(mode) || !this.canChooseFullviewMode(mode) || mode === this.fullviewMode()) {
             return;
         }
         this._askFullview({ mode: mode });

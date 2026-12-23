@@ -568,6 +568,7 @@ void MapFeed::make_layer()
         }
         masked = !mask_px_.empty();
     }
+    const bool has_silhouette = masked && !fv.shape_mask_overlay;
     if (cfg_.target != "hud") {
         /* Panel modes draw inside the cluster's own silhouette: broad top
          * shoulders, tight bottom corners, flat edges (shape_mask.h). A
@@ -579,7 +580,7 @@ void MapFeed::make_layer()
             unsigned r = fv.corner_radius;
             /* A silhouette mask is the outline: the parametric clip would
              * only cut inside it, so it stands down. */
-            if (masked)
+            if (has_silhouette)
                 r = 0;
             if (r > q.w / 2)
                 r = q.w / 2;
@@ -595,7 +596,7 @@ void MapFeed::make_layer()
              * the layer's target. u_shape.y is unused since the tongue went
              * away -- it was the tongue's half width, and the tongue is what
              * cut the map in two. */
-            if (fv.map_shape.slot() && !masked) {
+            if (fv.map_shape.slot() && !has_silhouette) {
                 vo.shape_arch = 402;
                 vo.shape_trx = fv.map_shape.slot_h;
                 vo.shape_try = fv.map_shape.tab_half;
@@ -604,7 +605,7 @@ void MapFeed::make_layer()
                 vo.shape_fade_top = vo.shape_fade_bottom = 0;
                 vo.shape_fade_black = 0;
                 vo.shape_feather_top = 0;
-            } else if (fv.shape.set() && !masked) {
+            } else if (fv.shape.set() && !has_silhouette) {
                 vo.shape_trx = fv.shape.top_rx;
                 vo.shape_try = fv.shape.top_ry;
                 vo.shape_brx = fv.shape.bottom_rx;
@@ -621,7 +622,7 @@ void MapFeed::make_layer()
              * set_alert). Nothing over the limit, no reading or no limit
              * leaves all three at zero and the shader's cluster_alert() at
              * once returns 0, so the picture goes out untouched. */
-            alert_capable_ = !masked && !fv.map_shape.slot() && fv.shape.alert && fv.shape.arch > 399;
+            alert_capable_ = !has_silhouette && !fv.map_shape.slot() && fv.shape.alert && fv.shape.arch > 399;
             if (alert_capable_ && cfg_.overspeed_alert) {
                 int limit = SpeedStore::instance().limit();
                 if (limit <= 0)
@@ -2956,6 +2957,7 @@ FeedStatus MapFeed::status(const std::string &decode, const std::string &stream)
     s.target = drawn_target();
     s.hosted = hosted();
     s.fullview_mode = fullview_mode_name(cfg_.fullview.settings().mode);
+    s.fullview_soft_edge = cfg_.fullview.supports_soft_edge();
     s.fullview_car = cfg_.fullview.profile().car_code;
     s.fullview_compatibility = cfg_.fullview.profile().compatibility;
     const FullViewPlan fv = cfg_.fullview.plan(0, 0, cfg_.video.w, cfg_.video.h);

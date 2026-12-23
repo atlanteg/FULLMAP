@@ -219,8 +219,8 @@ int main()
                   whole.profile().shape.bottom_rx == 384 && whole.profile().shape.bottom_ry == 130 &&
                   whole.profile().shape.arch == 400,
               std::string(car) + " carries the ID7 inner-arc parameters, re-based on the band quad");
-        check(whole.profile().shape_mask.empty(),
-              std::string(car) + " sends no bitmap silhouette in arc mode");
+        check(p_band.shape_mask.empty() && whole.supports_soft_edge(),
+              std::string(car) + " keeps the ordinary fullscreen contour and offers the optional soft edge");
         /* The two guidance pods. Their measured src rects come from a
          * 1088x480 frame; at the 1632x720 source they would need x1.5.
          * The quad is 1632x608 at (144,32), so a pod's inner rect is the
@@ -615,6 +615,27 @@ int main()
     check(g08.set_mode("panel-safe", &err), "G08 panel-safe parses");
     const FullViewPlan g08_safe = g08.plan(1920, 720, 1088, 480);
     rect_is(g08_safe.rect, 144, 32, 1632, 608, "G08 panel-safe is the band quad below the M badge");
+    check(g08.set_mode("panel-soft", &err), "ID7 selects the soft-edge fullscreen mode");
+    const FullViewPlan soft = g08.plan(1920, 720, 1088, 480);
+    rect_is(soft.rect, g08_safe.rect.x, g08_safe.rect.y, g08_safe.rect.w, g08_safe.rect.h,
+            "the soft edge keeps the fullscreen map position and size");
+    check(soft.target == "panel" && soft.shape_mask_overlay && soft.shape_mask_w == 816 &&
+              soft.shape_mask_h == 304 && soft.shape.fade_bottom == 48 && soft.shape.arch == 400,
+          "the soft-edge variant uses the tested clearance over the original contour");
+    {
+        std::ifstream clearance(soft.shape_mask, std::ios::binary);
+        auto pixel = [&](int x, int y) {
+            clearance.seekg((y - 32) / 2 * 816 + (x - 144) / 2);
+            return clearance.get();
+        };
+        const int sign = pixel(550, 549);
+        check(sign >= 76 && sign < 110 && pixel(960, 619) == 255 && pixel(1590, 619) == 255,
+              "the soft edge clears the sign while leaving the marker and the right edge alone");
+    }
+    check(g08.set_mode("classic", &err) && g08.plan(1088, 480, 1632, 608).shape_mask.empty(),
+          "CLASSIC keeps its native map layer without the fullscreen clearance");
+    check(g08.set_mode("panel-safe", &err) && g08.plan(1920, 720, 1088, 480).shape_mask.empty(),
+          "switching back removes the optional clearance");
     check(g08.profile().fit == 1, "G08 asks for a centre crop, not a stretched frame");
     check(g08_safe.fit == 1, "the G08 plan carries fit=cover to the map layer");
     check(g08.set_scale_pct(120, &err), "G08 panel-safe 120 % parses");
@@ -626,9 +647,7 @@ int main()
      * (32+10 and 144+20 leave room at the bottom and the right). */
     rect_is(g08.plan(1920, 720, 1088, 480).rect, 164, 42, 1632, 608,
             "G08 position moves the map inside the panel");
-    check(g08.profile().shape_mask.empty() && g08.profile().shape_mask_w == 0 &&
-              g08.profile().shape_mask_h == 0,
-          "G08 sends no bitmap silhouette in arc mode");
+    check(g08_safe.shape_mask.empty(), "ordinary fullscreen needs no alpha mask");
     /* The overspeed rim: on by default, a limit only when one arrives from
      * the feed or the driver sets one, one km/h of grace, a band narrow
      * enough to stay even around the ellipse's tight left and right ends,

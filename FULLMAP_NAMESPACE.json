@@ -1,5 +1,5 @@
 {
-  "version": "3.0.3",
+  "version": "3.0.4",
   "app": "atlanteg_fullmap",
   "engine": "fullmap-map",
   "renderer": "cluster-render",

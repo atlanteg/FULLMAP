@@ -101,11 +101,13 @@ const CARD_RESET_NAME = 'wocCardReset';
 /* The engine's off mode stays reachable through Show on. */
 const MODE_BUTTONS = {
     'panel-safe': 'wocModeImmersive',
+    'panel-soft': 'wocModeSoftEdge',
     'stock': 'wocModeStandard',
     'classic': 'wocModeClassic'
 };
 const MODE_WORDS = {
     'panel-safe': 'Immersive fullscreen',
+    'panel-soft': 'Fullscreen with soft edge',
     'stock': 'Standard view',
     'classic': 'CLASSIC'
 };
@@ -706,14 +708,14 @@ class WazeClusterApp extends OnlineApp {
         this._write(HUD_POS_NAME, c.hudPositionText());
         Object.values(HUD_MOVE_NAMES).forEach((n) => this._setEnabled(n, adjust));
         this._setEnabled(HUD_CENTRE_NAME, c.canCentreHud());
-        /* the full view: three explicit mode buttons and the engine's word
+        /* the full view: explicit mode buttons and the engine's word
          * on the car; the buttons greyed until the render reports a mode */
         this._write(HEAD_FULLVIEW_NAME, t('Display & diagnostics'));
         const mapMode = c.clusterOn() === true;
         Object.keys(MODE_BUTTONS).forEach((mode) => {
             const name = MODE_BUTTONS[mode];
             this._write(name, t(MODE_WORDS[mode]));
-            this._setEnabled(name, c.canChooseFullviewMode() && mapMode && mode !== c.fullviewMode());
+            this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== c.fullviewMode());
         });
         /* the app's own version, next to the car the engine resolved */
         const version = this._packageJson && this._packageJson.version;

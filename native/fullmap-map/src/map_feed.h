@@ -144,6 +144,7 @@ struct FeedStatus {
     int hud_offset_x = 0, hud_offset_y = 0;   /* and where it is moved to from the centre */
     /* FullView Engine's setting as the render has it (mode off: inactive). */
     std::string fullview_mode;
+    bool fullview_soft_edge = false;
     std::string fullview_car;
     std::string fullview_compatibility;
     bool fullview_retain_cluster_elements = true;
