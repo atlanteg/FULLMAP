@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.3.0",
+  "containers": {
+    "1": {
+      "type": "state",
+      "name": "ST_OnlineApps_Telebimmer",
+      "components": {
+        "10": {
+          "type": "title",
+          "name": "telebimmerTitle",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_TELEBIMMER_TITLE",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "11": {
+          "type": "label",
+          "name": "telebimmerStatus",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_TELEBIMMER_STATUS",
+                "type": "StringId"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

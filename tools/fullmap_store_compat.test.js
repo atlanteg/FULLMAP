@@ -8,11 +8,15 @@ const catalog=require(path.join(upstream,'catalog.js'));
 const sources=require(path.join(upstream,'sources.js'));
 const bytes=fs.readFileSync(catalogFile);
 const parsed=catalog.parse(bytes.toString('utf8'));
-assert.equal(parsed.components.length,2);
 assert.deepStrictEqual(parsed.skipped||[],[]);
-const ids=parsed.components.map(c=>c.id).sort();
+const ids=parsed.components.filter(c=>c.id!=='atlanteg_telebimmer').map(c=>c.id).sort();
 assert.deepStrictEqual(ids,['atlanteg_fullmap','fullmap-map']);
 const get=(id)=>parsed.components.find(c=>c.id===id);
+const telebimmer=get('atlanteg_telebimmer');
+if(telebimmer) {
+ assert.equal(telebimmer.build,'unit');
+ assert.deepStrictEqual(telebimmer.requires,{});
+}
 const version=get('atlanteg_fullmap').version;
 assert.equal(get('atlanteg_fullmap').requires['fullmap-map'],version);
 assert.equal(get('fullmap-map').requires['cluster-render'],'0.11.0');
@@ -31,7 +35,7 @@ const reader=sources.reader(source,{
 (async()=>{
  const listing=await reader.catalog();
  assert.equal(listing.mode,'catalog');assert.equal(listing.channel,'releases');assert.equal(listing.public,true);
- assert.equal(listing.components.length,2);assert.equal(requested.length,1);
+ assert.equal(listing.components.length,parsed.components.length);assert.equal(requested.length,1);
  const entries=parsed.components.map(entry=>({entry,source:'fullmap'}));
  assert(catalog.plan(entries,[]).every(r=>r.status==='available'));
  const installed=parsed.components.map(c=>({id:c.id,kind:c.kind,version:c.version}));
@@ -44,7 +48,7 @@ const reader=sources.reader(source,{
  // Hypothetical next version is a planner fixture only; it is never published.
  const next=version.split('.').map(Number);next[2]++;
  const future=JSON.parse(bytes.toString('utf8'));
- future.components.forEach(c=>{c.version=next.join('.');c.artifact.name=c.id+'@'+c.version+'.tgz';
+ future.components.filter(c=>ids.includes(c.id)).forEach(c=>{c.version=next.join('.');c.artifact.name=c.id+'@'+c.version+'.tgz';
   c.artifact.url='https://github.com/atlanteg/FULLMAP/releases/download/v'+c.version+'/'+c.artifact.name;
   Object.keys(c.requires).forEach(k=>{if(k==='fullmap-map')c.requires[k]=c.version;});});
  assert.equal(future.components.find(c=>c.id==='fullmap-map').requires['cluster-render'],'0.11.0');
@@ -72,5 +76,5 @@ const reader=sources.reader(source,{
   assert.equal(queued[queued.length-1],'robertn_store');
   console.log('Official Store Update all handler: FULLMAP + other source updates queued together; Store last: PASS');
  }
- console.log('Official Store: public Releases reader, 2 components, external shared renderer dependency, installed status and next-version updates: PASS');
+ console.log(`Official Store: public Releases reader, ${parsed.components.length} components, shared renderer and FULLMAP updates: PASS`);
 })().catch(e=>{console.error(e);process.exitCode=1;});

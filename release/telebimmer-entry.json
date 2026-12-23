@@ -1,0 +1,24 @@
+{
+  "id": "atlanteg_telebimmer",
+  "version": "0.0.1",
+  "kind": "app",
+  "title": "Telebimmer",
+  "description": "In development. Opens an information screen.",
+  "build": "unit",
+  "mguHmi": [
+    "ID7"
+  ],
+  "uninstallable": true,
+  "texts": {
+    "ru": {
+      "title": "Telebimmer",
+      "description": "В разработке. Открывает информационный экран."
+    }
+  },
+  "artifact": {
+    "name": "atlanteg_telebimmer@0.0.1.tgz",
+    "sha256": "f7dbe70d3f6e27ca928e127ff8eee034550ba055df15bfd4410aef2632f2d97a",
+    "size": 16917,
+    "url": "https://github.com/atlanteg/FULLMAP/releases/download/telebimmer-v0.0.1/atlanteg_telebimmer@0.0.1.tgz"
+  }
+}

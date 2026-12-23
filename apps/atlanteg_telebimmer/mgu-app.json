@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "atlanteg_telebimmer",
+  "version": "0.0.1",
+  "tree": "package",
+  "modules": [
+    "src/telebimmer.js"
+  ],
+  "sdk": [
+    "oap-sdk/src/core/OnlineApp.js",
+    "oap-sdk/src/logging/logging"
+  ]
+}
