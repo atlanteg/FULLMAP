@@ -4,10 +4,9 @@
  * a thin rule on the plate-less pod, drawn as its own overlay image layer
  * instead of cutting a hole in the silhouette mask for the KOMBI's readout.
  *
- * The number arrives over the control socket from the companion app, which
- * subscribes to Vehicle2.statusCarSpeed2. SpeedStore is the one shared value
- * between the control thread and the render thread; a reading older than
- * kSpeedStaleMs is not a speed we should keep showing.
+ * Both readers subscribe to Vehicle2.statusCarSpeed2. The standalone service
+ * supplies the primary sample, and the app can supply a fallback over the
+ * control socket or shared file. SpeedStore holds the value for rendering.
  *
  * The glass is not a static bitmap: speed_cover_window() maps the pod's rect
  * back into the decoded phone frame, and speed_overlay_draw() blurs those
@@ -28,6 +27,11 @@ namespace woc {
 /* A speed the app has not refreshed in this long is unknown, not a number to
  * keep on the cluster. The app polls every 2 s, so this is several misses. */
 const int64_t kSpeedStaleMs = 10000;
+const int64_t kPrimarySpeedStaleMs = 1500;
+
+/* The standalone service publishes the sample's monotonic acquisition time
+ * and its speed, so repeated writes cannot extend the sample's life. */
+const char *const kPrimarySpeedPath = "/run/fullmap-map-speed/sample";
 
 /* The app's page closes the control socket when hidden, but the speed still
  * has to reach the pod. It also writes this world-readable file in /dev/shm
@@ -62,10 +66,14 @@ bool adas_read_shared(AdasStatus *out);
 /* False when the file is missing. True with 0 when it says so. */
 bool limit_read_shared(int *kmh);
 
+/* A fresh standalone sample takes precedence over the app's fallback. */
+bool speed_read_primary(int *kmh, int64_t now_ms, const char *path = kPrimarySpeedPath,
+                        int64_t *at_ms = nullptr);
+
 /* False when the file is not there at all. True with -1 when it is stale or
  * unreadable, so a stopped app shows dashes rather than an old number. */
 bool speed_read_shared(int *kmh);
-bool speed_read_shared(int *kmh, int *limit);
+bool speed_read_shared(int *kmh, int *limit, int64_t *mtime_ns = nullptr);
 
 class SpeedStore {
 public:
@@ -73,7 +81,7 @@ public:
 
     /* kmh < 0: unknown (--). The app sends a whole km/h; 65535, the SOME/IP
      * invalid reading, is turned into -1 before it gets here. */
-    void set(int kmh, int64_t now_ms);
+    void set(int kmh, int64_t at_ms, int64_t stale_ms = kSpeedStaleMs);
     int get(int64_t now_ms) const;
 
     /* A fixed value for the bench, set over the control socket with a
@@ -101,6 +109,7 @@ private:
     int feed_limit_ = 0;    /* the limit the guidance feed last reported */
     bool manual_ = false;
     int64_t at_ms_ = 0;
+    int64_t stale_ms_ = kSpeedStaleMs;
 };
 
 /* Everything the pod needs that is not the phone's frame. w must be a

@@ -652,11 +652,14 @@ SpeedStore &SpeedStore::instance()
     return s;
 }
 
-void SpeedStore::set(int kmh, int64_t now_ms)
+void SpeedStore::set(int kmh, int64_t at_ms, int64_t stale_ms)
 {
     std::lock_guard<std::mutex> lock(mu_);
+    if (at_ms <= at_ms_)
+        return;
     kmh_ = (kmh < 0 || kmh > 300) ? -1 : kmh;
-    at_ms_ = now_ms;
+    at_ms_ = at_ms;
+    stale_ms_ = stale_ms;
 }
 
 int SpeedStore::get(int64_t now_ms) const
@@ -671,7 +674,7 @@ int SpeedStore::get(int64_t now_ms) const
      * 0 rather than flashing dashes -- a stale zero is still a zero. A stale
      * non-zero reading drops to dashes so we never hold a speed the car may
      * have left behind while moving. */
-    if (now_ms - at_ms_ > kSpeedStaleMs)
+    if (now_ms - at_ms_ > stale_ms_)
         return kmh_ == 0 ? 0 : -1;
     return kmh_;
 }
@@ -738,6 +741,27 @@ bool speed_alert(int kmh, int limit_kmh, unsigned grace, SpeedAlert *out)
     return true;
 }
 
+bool speed_read_primary(int *kmh, int64_t now_ms, const char *path, int64_t *at_ms)
+{
+    if (!kmh)
+        return false;
+    FILE *f = fopen(path, "r");
+    if (!f)
+        return false;
+    long long acquired_ms = 0;
+    double speed = 0;
+    char extra;
+    const bool parsed = fscanf(f, "%16lld %lf %c", &acquired_ms, &speed, &extra) == 2;
+    fclose(f);
+    if (!parsed || acquired_ms <= 0 || acquired_ms > now_ms ||
+        now_ms - acquired_ms > kPrimarySpeedStaleMs || !std::isfinite(speed) || speed < 0 || speed >= 300.5)
+        return false;
+    *kmh = (int)std::lround(speed);
+    if (at_ms)
+        *at_ms = acquired_ms;
+    return true;
+}
+
 bool speed_read_shared(int *kmh)
 {
     int limit = 0;
@@ -762,26 +786,36 @@ bool limit_read_shared(int *kmh)
 
 /* The file is an integer a line. The first is the speed, the second -- when
  * there is one -- the road's limit: a writer that knows only the speed (the
- * shipped app, the standalone source) leaves it out and the rim falls back
+ * shipped app) leaves it out and the rim falls back
  * to its own setting. */
-bool speed_read_shared(int *kmh, int *limit)
+bool speed_read_shared(int *kmh, int *limit, int64_t *mtime_ns)
 {
     if (!kmh)
         return false;
-    struct stat st;
-    if (stat(kSpeedSharedPath, &st) != 0)
+    FILE *f = fopen(kSpeedSharedPath, "r");
+    if (!f)
         return false;
+    struct stat st;
+    if (fstat(fileno(f), &st) != 0) {
+        fclose(f);
+        return false;
+    }
+    if (mtime_ns) {
+#ifdef __APPLE__
+        const auto &mtime = st.st_mtimespec;
+#else
+        const auto &mtime = st.st_mtim;
+#endif
+        *mtime_ns = (int64_t)mtime.tv_sec * 1000000000 + mtime.tv_nsec;
+    }
     /* Read the last written value first: when the reading is stale a parked
      * car's 0 is still a 0, so we keep it instead of flashing dashes. */
     int v = -1, lim = 0;
-    FILE *f = fopen(kSpeedSharedPath, "r");
-    if (f) {
-        if (fscanf(f, "%d", &v) != 1)
-            v = -1;
-        if (fscanf(f, "%d", &lim) != 1)
-            lim = 0;
-        fclose(f);
-    }
+    if (fscanf(f, "%d", &v) != 1)
+        v = -1;
+    if (fscanf(f, "%d", &lim) != 1)
+        lim = 0;
+    fclose(f);
     if (v < 0 || v > 300)
         v = -1;
     if (lim < 1 || lim > 250)

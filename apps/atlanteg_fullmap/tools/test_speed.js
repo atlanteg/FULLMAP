@@ -40,7 +40,7 @@ function fakeBuilders(raw, opts) {
     const o = opts || {};
     let notify = null;
     const field = {
-        getValue: () => o.failRead ? Promise.reject(new Error('no provider')) : Promise.resolve({ speedVehicleCentreOfGravity: raw }),
+        getValue: o.read || (() => Promise.resolve({ speedVehicleCentreOfGravity: raw })),
         subscribe: (cb) => { notify = cb; return Promise.resolve(); },
     };
     return {
@@ -83,6 +83,7 @@ async function main() {
     });
 
     const file = path.join(os.tmpdir(), `woc-speed-test-${process.pid}`);
+    const options = { pollMs: 20, sharedPath: file };
     await check('the shared file is written atomically, as a plain integer', () => {
         src.writeShared(68, file);
         assert.strictEqual(fs.readFileSync(file, 'utf8'), '68\n');
@@ -94,8 +95,9 @@ async function main() {
     await check('a live reading reaches both channels', async () => {
         const f = fakeBuilders(4352);
         const c = fakeControl();
-        const w = src.watch(f.builders, c.control, null, { pollMs: 20 });
+        const w = src.watch(f.builders, c.control, null, options);
         await until('68 km/h sent', () => c.sent.some((m) => m.cmd === 'speed' && m.kmh === '68'));
+        assert(c.sent.some((m) => Number(m.speed_at_ms) > 0), 'the sample carries its acquisition clock');
         assert.strictEqual(w.speed(), 68);
         w.stop();
         const n = c.sent.length;
@@ -106,18 +108,39 @@ async function main() {
     await check('a subscribed change replaces the reading', async () => {
         const f = fakeBuilders(0);
         const c = fakeControl();
-        const w = src.watch(f.builders, c.control, null, { pollMs: 20 });
+        const w = src.watch(f.builders, c.control, null, options);
         await until('first reading', () => w.speed() === 0);
         f.notify({ speedVehicleCentreOfGravity: 800 });
         await until('12.5 km/h sent, rounded to 13', () => c.sent.some((m) => m.kmh === '13'));
         w.stop();
     });
 
+    await check('a late getter and a failed poll cannot republish speed from before a stop', async () => {
+        let finish, reads = 0;
+        const f = fakeBuilders(0, { read: () => ++reads === 1
+            ? new Promise((resolve) => { finish = resolve; })
+            : Promise.reject(new Error('no provider')) });
+        const c = fakeControl();
+        const w = src.watch(f.builders, c.control, null, options);
+        try {
+            await until('the first read is pending', () => finish);
+            f.notify({ speedVehicleCentreOfGravity: 640 });
+            f.notify({ speedVehicleCentreOfGravity: 0 });
+            assert.deepStrictEqual(c.sent.map((m) => m.kmh), ['10', '0']);
+            finish({ speedVehicleCentreOfGravity: 512 });
+            await until('the next read fails', () => reads >= 2);
+            assert.deepStrictEqual(c.sent.map((m) => m.kmh), ['10', '0']);
+            assert.strictEqual(fs.readFileSync(file, 'utf8'), '0\n');
+        } finally {
+            w.stop();
+        }
+    });
+
     await check('no SOME/IP proxy: dashes, no crash, warned once', async () => {
         const f = fakeBuilders(0, { failBuild: true });
         const c = fakeControl();
         let warned = 0;
-        const w = src.watch(f.builders, c.control, { warn: () => warned++ }, { pollMs: 20 });
+        const w = src.watch(f.builders, c.control, { warn: () => warned++ }, options);
         await until('dashes sent', () => c.sent.some((m) => m.cmd === 'speed' && m.kmh === '-1'));
         await sleep(30);
         assert.strictEqual(warned, 1);
@@ -125,7 +148,7 @@ async function main() {
         w.stop();
     });
 
-    [file, src.SHARED_PATH, `${src.SHARED_PATH}.tmp`].forEach((p) => {
+    [file, `${file}.tmp`].forEach((p) => {
         try { fs.unlinkSync(p); } catch (e) { /* gone */ }
     });
     console.log(`${passed}/${passed} passed`);

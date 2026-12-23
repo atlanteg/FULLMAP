@@ -10,6 +10,13 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.3 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.9
+
+- Виджет скорости принимает свежие показания автомобиля. Запоздавший ответ
+  больше не возвращает прежнюю скорость после остановки.
+- Под значком M вверху приборки появилась небольшая плавная выемка во всех
+  трёх полноэкранных видах ID7.
+
 ## Что изменено в 3.1.8
 
 - Установка через Store продолжается, если от старых «Карт на приборах»
@@ -210,6 +217,13 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.3, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.9
+
+- The speed widget uses fresh vehicle readings and ignores late replies
+  that would bring back the previous speed after stopping.
+- A small feathered cutout clears the M emblem at the top of the cluster
+  in all three ID7 fullscreen views.
 
 ### What's new in 3.1.8
 

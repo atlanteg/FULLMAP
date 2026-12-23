@@ -12,9 +12,8 @@
  * goes to a world-readable file in /dev/shm that the tool polls; the file's
  * mtime is its freshness, and a stalled app shows dashes, not an old number.
  *
- * A signal that does not change is not notified (a car standing still), so
- * poll getValue() every 2 s as well as subscribing. That same tick rewrites
- * the file and resends on the socket, which is how a reconnect catches up.
+ * Push changes from the subscription and poll getValue() every 2 s to
+ * refresh an unchanged speed. Publish each successful poll as it returns.
  */
 const fs = require('fs');
 
@@ -46,37 +45,42 @@ function writeShared(kmh, path = SHARED_PATH) {
 
 function watch(someipBuilders, control, log, options) {
     const pollMs = (options && options.pollMs) || POLL_MS;
+    const sharedPath = (options && options.sharedPath) || SHARED_PATH;
     let proxy = null;
     let current = null;
     let stopped = false;
-    let timer = null;
+    let field = null;
+    let pending = false;
+    let revision = 0;
+    let sentAt = 0;
 
     const send = () => {
         if (stopped) return;
         const value = current === null ? -1 : current;
-        writeShared(value);
+        const t = process.hrtime();
+        const at = t[0] * 1000 + Math.floor(t[1] / 1e6);
+        sentAt = Date.now();
+        writeShared(value, sharedPath);
         /* The socket is closed whenever the page is hidden. A send on a
          * closed socket must never take the timer (or the process) down:
          * the shared file above is what keeps the pod fed while hidden. */
         try {
-            control.render.send({ cmd: 'speed', kmh: String(value) });
+            control.render.send({ cmd: 'speed', kmh: String(value), speed_at_ms: String(at) });
         } catch (_) {}
     };
 
     const tick = () => {
-        if (stopped) return;
-        if (proxy && proxy[FIELD] && typeof proxy[FIELD].getValue === 'function') {
-            Promise.resolve()
-                .then(() => proxy[FIELD].getValue())
-                .then((v) => {
-                    const k = kmhOf(v);
-                    if (k !== null) current = k;
-                })
-                .catch(() => {});
-        }
-        /* Send on this tick, not in getValue's promise: a provider that has
-         * gone quiet still has to be told the tool's last value is stale. */
-        send();
+        if (stopped || !field || pending) return;
+        pending = true;
+        const before = revision;
+        Promise.resolve()
+            .then(() => field.getValue())
+            .then((v) => {
+                if (stopped || before !== revision) return;
+                current = kmhOf(v);
+                send();
+            }, () => { /* The previous sample keeps its original timestamp. */ })
+            .then(() => { pending = false; });
     };
 
     Promise.resolve()
@@ -84,29 +88,30 @@ function watch(someipBuilders, control, log, options) {
         .then((p) => { proxy = p; return proxy.init(); })
         .then(() => proxy.waitUntilAvailable())
         .then(() => proxy[FIELD].subscribe((v) => {
-            const k = kmhOf(v);
-            if (k !== null) current = k;
+            if (stopped) return;
+            const next = kmhOf(v);
+            ++revision;
+            if (next === current && Date.now() - sentAt < pollMs) return;
+            current = next;
+            send();
         }))
-        .then(() => proxy[FIELD].getValue())
-        .then((v) => {
-            const k = kmhOf(v);
-            if (k !== null) current = k;
-        })
-        .catch((err) => log && log.warn(`vehicle speed unavailable from ${IFACE}: ${err && err.message}`))
-        .then(() => { if (!stopped) send(); });
+        .then(() => { field = proxy[FIELD]; tick(); })
+        .catch((err) => {
+            if (log) log.warn(`vehicle speed unavailable from ${IFACE}: ${err && err.message}`);
+            if (current === null) send();
+        });
 
     /* Do NOT unref this timer. With the page hidden the control socket is
      * closed, and an unref'd interval is the last handle keeping the app's
      * event loop alive: Node then exits and the shared file stops being
      * written, which is exactly the "always dashes" failure on the car.
      * stop() clears it on shutdown, so this does not block a clean exit. */
-    timer = setInterval(tick, pollMs);
+    const timer = setInterval(tick, pollMs);
 
     return {
         stop() {
             stopped = true;
             if (timer) clearInterval(timer);
-            timer = null;
         },
         speed: () => current,
     };

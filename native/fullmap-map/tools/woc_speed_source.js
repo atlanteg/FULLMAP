@@ -8,11 +8,10 @@
  * speed sample the native renderer polls.
  *
  * Runs as a root systemd service, drops to the installed atlanteg_fullmap
- * app's OAP identity to borrow its SOME/IP permissions, and writes a plain
- * integer km/h to /dev/shm/fullmap-map-speed every <=500 ms -- the exact
- * file fullmap-map's speed_read_shared() polls once a second. -1 means
- * no fresh reading. The companion app may also write the same file; both
- * writers read the same Vehicle2.statusCarSpeed2 signal, so it is idempotent.
+ * app's OAP identity to borrow its SOME/IP permissions, and writes the
+ * timestamped reading to /run/fullmap-map-speed/sample. The companion app
+ * publishes its fallback separately in /dev/shm. Both read the same
+ * Vehicle2.statusCarSpeed2 signal.
  */
 const fs = require('fs');
 const path = require('path');
@@ -20,7 +19,6 @@ const Module = require('module');
 const IFACE = 'de.bmw.infotainment.vehicle.Vehicle2';
 const FIELD = 'statusCarSpeed2';
 const DIR = '/run/fullmap-map-speed';
-const SHARED = '/dev/shm/fullmap-map-speed';
 const mono = () => { const t = process.hrtime(); return t[0] * 1000 + Math.floor(t[1] / 1e6); };
 const nativeTick = fn => new Promise((resolve, reject) => setImmediate(() => {
     try { Promise.resolve(fn()).then(resolve, reject); } catch (e) { reject(e); }
@@ -134,20 +132,6 @@ function loadNative() {
         return m.require('someip');
     }
 }
-/* The native tool's speed_read_shared() fscanf's one integer out of this
- * file and uses its mtime as freshness. Convert the supervisor's
- * "<monotonic_ms> <km/h>" sample into a plain, atomically renamed integer.
- * A missing or stale reading arrives as -1, which the pod draws as dashes. */
-function publishShared(text) {
-    const parts = String(text).trim().split(/\s+/);
-    const v = Number(parts[1]);
-    const kmh = Number.isFinite(v) && v >= 0 && v <= 350 ? Math.round(v) : -1;
-    const tmp = SHARED + '.tmp';
-    try {
-        fs.writeFileSync(tmp, String(kmh) + '\n', { mode: 0o644 });
-        fs.renameSync(tmp, SHARED);
-    } catch (_) { /* a read-only /dev/shm leaves the pod on dashes, not a crash */ }
-}
 function reportStatus(status) {
     // Small diagnostic snapshot; no speed history or persistent per-tick logs.
     try {
@@ -236,7 +220,8 @@ async function worker(config, write, report, options) {
     const stop = () => { source.stop().then(() => process.exit(0)); setTimeout(() => process.exit(0), 1000); };
     process.on('SIGTERM', stop); process.on('SIGINT', stop);
     await source.start();
-    console.log('woc speed: Vehicle2.statusCarSpeed2 started; subscription=' + source.subscription + ', getter fallback=1Hz; km/h=raw/64; missing/stale samples use diagnostic fallback zero');
+    console.log('woc speed: Vehicle2.statusCarSpeed2 started; subscription=' + source.subscription +
+        ', getter fallback=1Hz; km/h=raw/64; missing or stale samples are invalid');
 }
 // A parent outside the native binding can detect even a synchronous native
 // deadlock. It never restarts CarPlay, the renderer, or the HMI app.
@@ -322,9 +307,6 @@ class Supervisor {
 }
 function main() {
     const write = text => {
-        /* The shared sample is the one the renderer actually reads. Publish
-         * it first, and never let a diagnostic-snapshot failure stop it. */
-        publishShared(text);
         try {
             fs.writeFileSync(path.join(DIR, 'sample.tmp'), text, { mode: 0o644 });
             fs.renameSync(path.join(DIR, 'sample.tmp'), path.join(DIR, 'sample'));

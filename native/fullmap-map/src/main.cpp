@@ -374,8 +374,24 @@ public:
              * "test" pins a value on the bench, and is also how to drive the
              * pod without a phone: {"cmd":"speed","test":"68"}, -1 to clear. */
             if (kmh != msg.end()) {
-                const long v = std::strtol(kmh->second.c_str(), nullptr, 10);
-                SpeedStore::instance().set((v < 0 || v > 300) ? -1 : (int)v, now_ms());
+                const int64_t now = now_ms();
+                int reading = -1;
+                int64_t at = 0;
+                if (speed_read_primary(&reading, now, kPrimarySpeedPath, &at)) {
+                    SpeedStore::instance().set(reading, at, kPrimarySpeedStaleMs);
+                } else {
+                    const long v = std::strtol(kmh->second.c_str(), nullptr, 10);
+                    auto stamp = msg.find("speed_at_ms");
+                    if (stamp == msg.end()) {
+                        at = now;
+                    } else {
+                        char *end = nullptr;
+                        at = std::strtoll(stamp->second.c_str(), &end, 10);
+                        if (*end != '\0' || at <= 0 || at > now)
+                            at = 0;
+                    }
+                    SpeedStore::instance().set((v < 0 || v > 300) ? -1 : (int)v, at);
+                }
             }
             if (stest != msg.end()) {
                 const long v = std::strtol(stest->second.c_str(), nullptr, 10);
@@ -982,16 +998,20 @@ int serve(Config cfg)
         const bool active_phone_card = phone_layout && phone_turn_card;
         feed.set_phone_cards(active_phone_card);
         layouts.tick(now, active_phone_card ? kPhoneLayout : kMapLayout, &producer);
-        /* The app's page can be hidden, with its control socket closed, while
-         * the driver still watches the cluster. Its shared file is the other
-         * half of the speed feed. Read it five times as often as the old one
-         * second: the speed digits felt a beat behind the car, and the rim
-         * needs a fresh reading to breathe at the right rate. No thread. */
+        /* The standalone reader supplies the speed even when the app's
+         * page and control socket are closed. The app is a fallback when
+         * the standalone reader has no fresh sample. */
         if (now - speed_read_ms >= 200) {
             speed_read_ms = now;
             int kmh = -1;
-            if (speed_read_shared(&kmh))
-                SpeedStore::instance().set(kmh, now);
+            int64_t at = 0;
+            if (speed_read_primary(&kmh, now, kPrimarySpeedPath, &at)) {
+                SpeedStore::instance().set(kmh, at, kPrimarySpeedStaleMs);
+            } else if (speed_read_shared(&kmh, nullptr, &at)) {
+                const int64_t sample_at = monotonic_ms_of(at);
+                if (sample_at <= now_ms())
+                    SpeedStore::instance().set(kmh, sample_at);
+            }
             struct stat bc_st;
             if (stat(kBcSharedPath, &bc_st) == 0 &&
                 (bc_st.st_mtime != bc_mtime || bc_st.st_mtim.tv_nsec != bc_mtime_ns || bc_st.st_ino != bc_ino)) {

@@ -11,8 +11,8 @@ Group=root
 RuntimeDirectory=fullmap-map-speed
 RuntimeDirectoryMode=0755
 # The reader forks a worker that drops to the installed OAP app's uid so it
-# can use that app's SOME/IP permissions. /dev/shm is shared with the
-# fullmap-map service (hmi_5000), which polls the sample once a second.
+# can use that app's SOME/IP permissions. The renderer polls the sample
+# in RuntimeDirectory and uses the app's /dev/shm file as a fallback.
 ExecStart=/usr/bin/node /var/opt/fullmap-map/current/woc_speed_source.js
 Restart=on-failure
 RestartSec=10

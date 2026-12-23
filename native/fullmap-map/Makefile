@@ -89,6 +89,7 @@ test-bin: $(CPP_TESTS)
 # The patchers, patchd and boot recovery under the umask an installer may
 # set (077): every file they replace keeps the mode its service needs.
 test-node:
+	umask 077 && $(NODE) patch/test/speed_source_test.js
 	umask 077 && $(NODE) patch/test/locate_test.js
 	umask 077 && $(NODE) patch/test/permissions_test.js
 	umask 077 && $(NODE) patch/test/file_mode_test.js

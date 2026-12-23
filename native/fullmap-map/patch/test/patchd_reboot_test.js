@@ -118,17 +118,29 @@ function status(p) {
     return st;
 }
 
+async function statusWhen(p, ready) {
+    var deadline = Date.now() + 10000, st;
+    do {
+        st = await status(p);
+        if (ready(st)) return st;
+        await sleep(50);
+    } while (Date.now() < deadline);
+    throw new Error('expected status not reached: ' + JSON.stringify(st));
+}
+
 async function main() {
     var t = unit();
     var p = await daemon(t);
-    var before = await status(p);
+    /* Startup can broadcast a provisional status before inspecting CarPlay.
+     * Compare the state once the fixture's pending marker has been read. */
+    var before = await statusWhen(p, function (m) { return m.carplay === 'deferred'; });
 
     fs.writeFileSync(t.mode, 'error');
     var result = p.next(refused);
     p.send({ cmd: 'reboot' });
     var first = await p.next(reply);
     var rb = await result;
-    var st = await status(p);
+    var st = await statusWhen(p, function (m) { return m.restart.code === 'refused' && m.carplay === 'deferred'; });
     ok('the request is NSM\'s normal restart', first.ok === true && calls(t)[0] === '--requestRestart 7 --normal', calls(t).join('; '));
     ok('"[Error. …]" with exit 0: the restart failed, refused, with its reason; CarPlay\'s state as it was', rb.reason === 'ProxyLifecycleControl not available!' &&
         st.restart.state === 'failed' && st.restart.code === 'refused' && st.restart.possibleAt === undefined &&

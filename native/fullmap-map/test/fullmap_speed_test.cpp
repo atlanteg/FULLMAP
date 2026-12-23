@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <queue>
+#include <unistd.h>
 #include <vector>
 using namespace woc;
 struct Box { int x0=10000,y0=10000,x1=-1,y1=-1; };
@@ -17,7 +19,45 @@ static Box bounds(const std::vector<uint8_t> &p,int w,int h) {
     }
     return b;
 }
+static void check_primary_speed()
+{
+    char file[] = "/tmp/fullmap-primary-speed-XXXXXX";
+    const int fd = mkstemp(file);
+    assert(fd >= 0);
+    close(fd);
+    const auto sample = [&](const char *value) {
+        FILE *f = fopen(file, "w");
+        assert(f);
+        assert(fputs(value, f) >= 0);
+        assert(fclose(f) == 0);
+    };
+    int kmh = -1;
+    int64_t at = -1;
+    SpeedStore &store = SpeedStore::instance();
+    sample("1000 31.5\n");
+    assert(speed_read_primary(&kmh, 1100, file, &at) && kmh == 32 && at == 1000);
+    store.set(kmh, at, kPrimarySpeedStaleMs);
+    sample("1150 0\n");
+    assert(speed_read_primary(&kmh, 1150, file, &at) && kmh == 0 && at == 1150);
+    store.set(kmh, at, kPrimarySpeedStaleMs);
+    assert(!speed_read_primary(&kmh, 2651, file));
+    assert(!speed_read_primary(&kmh, 1149, file));
+    store.set(8, 1100);
+    store.set(3, 1150);
+    assert(store.get(2651) == 0); // neither an older fallback nor a tied sample can undo a stop
+    store.set(6, 2700);
+    assert(store.get(2701) == 6); // the fallback can report motion again
+    store.set(12, 2800, kPrimarySpeedStaleMs);
+    assert(store.get(4300) == 12 && store.get(4301) == -1);
+    for (const char *bad : {"1150 -1\n", "1150 nan\n", "1150 301\n", "1150 31 garbage\n", "0 31\n"}) {
+        sample(bad);
+        assert(!speed_read_primary(&kmh, 1200, file));
+    }
+    assert(unlink(file) == 0);
+    assert(!speed_read_primary(&kmh, 1200, file));
+}
 int main() {
+    check_primary_speed();
     SpeedOverlaySpec s;s.w=320;s.h=156;s.font_pct=86;s.plate=false;s.unit=false;
     std::vector<uint8_t> zero,unknown;
     int minHeight=10000,maxHeight=0;

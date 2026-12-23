@@ -82,7 +82,14 @@ static const char *const kBlockSample = R"(vec3 sample_block(vec2 blk, vec2 q) {
 }
 )";
 static const char *const kBlockColor = "    vec3 c = sample_block(blk, q);\n";
-static const char *const kSpeedometerClearance = R"(
+static const char *const kPanelClearance = R"(
+float panel_badge_clearance(vec2 p) {
+    if (p.y >= 128.0) return 1.0;
+    // Keep the map below the factory M emblem, with rounded shoulders.
+    float across = 1.0 - smoothstep(56.0, 76.0, abs(p.x - 960.0));
+    return mix(1.0, smoothstep(106.0, 128.0, p.y), across);
+}
+
 float speedometer_clearance(vec2 p) {
     // Keep the adjustments local to the digit contours on the left dial.
     if (p.x >= 316.0) return 1.0;
@@ -170,9 +177,10 @@ const char *const kBlockFragmentShader = kDirectBlockShader.c_str();
 const char *map_edge_block_shader(PanelEdge edge)
 {
     static const char *const scene = "    vec2 scene = vec2(144.0, 32.0) + v_uv * vec2(1632.0, 608.0);\n";
-    static const char *const clearance = "    float dial = speedometer_clearance(scene);\n"
-                                         "    mask *= dial;\n    alert *= dial;\n";
-    static const std::string common = std::string(kBlockHeader) + kBlockSample + kSpeedometerClearance;
+    static const char *const clearance =
+        "    float clear = panel_badge_clearance(scene) * speedometer_clearance(scene);\n"
+        "    mask *= clear;\n    alert *= clear;\n";
+    static const std::string common = std::string(kBlockHeader) + kBlockSample + kPanelClearance;
     static const std::string soft = common + kBlockCoords + kBlockColor + scene + clearance + kBlockOutput;
     static const std::string panel = common + kPanelEdge + kBlockCoords + kBlockColor + scene +
         "    mask = panel_edge_alpha(scene, arc, mask, 29.0);\n" + clearance + kBlockOutput;

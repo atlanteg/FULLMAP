@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.9
+
+- Keep fresh vehicle-speed readings ahead of fallback values and ignore late replies after a stop.
+- Add a small feathered cutout around the M emblem in all three ID7 fullscreen views.
+
 ## 3.1.8
 
 - Continue installing through Store when only a stale Maps on Cluster registry entry remains.
