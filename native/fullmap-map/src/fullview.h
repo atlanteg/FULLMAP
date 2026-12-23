@@ -7,6 +7,7 @@
  *
  * Modes:
  *   off        FullView is inactive; fullmap-map behaves as it always has.
+ *   classic    Plain video in the original 1088x480 KOMBI map slot.
  *   stock      The native central-map slot, with the renderer's fitted map.
  *   central    The native central-map slot, explicitly filled to its scene.
  *   center     The native central-map slot, filled edge to edge: when no crop
@@ -41,7 +42,7 @@
 
 namespace woc {
 
-enum class FullViewMode { Off, Stock, Central, Center, PanelSafe, PanelFull, Auto };
+enum class FullViewMode { Off, Classic, Stock, Central, Center, PanelSafe, PanelFull, Auto };
 
 struct FullViewSettings {
     FullViewMode mode = FullViewMode::Off;

@@ -339,6 +339,16 @@ and each change takes effect at once:
 
 fullmap-render's `hud` target is slot 0x323 (its README.md "The HUD").
 
+**CLASSIC** switches the cluster to the original Waze on Cluster map slot
+(1088×480 on ID7), using plain video and BMW's own gauge layout. The phone
+stream and the shared renderer stay active when switching modes. FULLMAP's
+custom fullscreen cards and the overspeed glow are inactive in CLASSIC.
+
+In fullscreen and CLASSIC, a uniformly dark neutral padding strip on the
+right of the phone's frame is removed before display. Each mode keeps its
+own map geometry. The picture is fitted without stretching and keeps its
+bottom edge. A normal frame restores its original framing.
+
 - **Off costs nothing.** With the HUD off there is no HUD connection to the
   renderer, no layer, no worker thread and no copy, so nothing HUD-related
   is asked of the KOMBI. On a head unit that refuses the tool, nothing of

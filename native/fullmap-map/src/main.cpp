@@ -608,7 +608,8 @@ int serve(Config cfg)
              * stays off and the stock map shows. */
             log_error("fullview: %s", err.c_str());
         }
-        if (!fullview.set_mode(loaded && !stock_only ? cfg.str("fullview_mode") : "off", &err)) {
+        const std::string mode = cfg.str("fullview_mode");
+        if (!fullview.set_mode((loaded && !stock_only) || mode == "classic" ? mode : "off", &err)) {
             log_warn("fullview disabled: %s", err.c_str());
         } else {
             long v = 0;

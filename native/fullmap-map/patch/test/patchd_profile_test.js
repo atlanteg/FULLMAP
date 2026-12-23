@@ -210,6 +210,11 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     }));
     /* A FullView change while the profile has its own: its copy and
      * map.state.conf, as the map settings are. */
+    r = await ask({ cmd: 'fullview', mode: 'classic' });
+    ok('CLASSIC is remembered as A\'s view without changing the shared view', r.ok && await when(function () {
+        return state().fullview_mode === 'classic' && profiles().own[A].fullview_mode === 'classic' &&
+            profiles().shared.fullview_mode === 'off';
+    }));
     r = await ask({ cmd: 'fullview', mode: 'panel-safe' });
     ok('a fullview mode with own settings: in the profile\'s copy and in map.state.conf', r.ok && await when(function () {
         return state().fullview_mode === 'panel-safe' && profiles().own[A].fullview_mode === 'panel-safe' &&

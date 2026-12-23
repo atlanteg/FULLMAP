@@ -70,6 +70,10 @@ int main()
             avg = avg && std::abs((int)out[r * 4 + c] - want) <= 1;
         }
     ok("2:1 is the 2x2 average (within rounding)", avg);
+    ok("enlarging a cropped region is refused by default", !h.configure(8, 8, 8, 8, 0, 2, 2, 4, 4));
+    ok("CLASSIC can enlarge its cropped region", h.configure(8, 8, 8, 8, 0, 2, 2, 4, 4, true));
+    h.scale(g.data(), &out);
+    ok("2:1 enlargement samples only the crop", out.front() == g[2 * 8 + 2] && out[63] == g[5 * 8 + 5]);
 
     /* a horizontal ramp at 1088 -> 452 keeps its mean and stays monotonic */
     std::vector<uint8_t> ramp = atlas(1088, 480, 0, 128, 128);

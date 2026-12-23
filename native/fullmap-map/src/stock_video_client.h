@@ -23,12 +23,14 @@ public:
     bool frame_waiting(uint32_t) const;
     size_t frame_bytes(uint32_t) const;
     static bool needs_effect(const cr::LayerOptions &, const cr::VideoOptions &);
-    static std::vector<float> crop(const cr::LayerOptions &, const cr::VideoOptions &);
+    static std::vector<float> crop(const cr::LayerOptions &, const cr::VideoOptions &, unsigned content_width = 0);
+    static unsigned unpadded_map_width(const uint8_t *atlas, unsigned width, unsigned height);
 private:
     struct Video {
         uint32_t asset = 0, mask = 0;
         cr::LayerOptions lo;
         cr::VideoOptions vo;
+        unsigned content_width = 0;
         std::vector<uint8_t> raw, packed, scratch, rect, padded;
         int64_t seen_ms = 0, alert_ms = -1, pack_ms = -1;
         bool have = false, shown = false, failed = false, pending = false;

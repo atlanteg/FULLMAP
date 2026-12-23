@@ -158,6 +158,10 @@ function ok(name, cond) {
         /fullview_scale_pct = 150\nfullview_offset_x = -30\nfullview_offset_y = 60\n/.test(fs.readFileSync(STATE, 'utf8')));
     r = await ask({ cmd: 'fullview', mode: 'whole-panel' });
     ok('a mode that is none is refused, nothing written', !r.ok && /fullview_mode = panel-safe\n/.test(fs.readFileSync(STATE, 'utf8')));
+    r = await ask({ cmd: 'fullview', mode: 'classic' });
+    const savedClassic = fs.readFileSync(STATE, 'utf8');
+    ok('CLASSIC is persisted alongside existing view settings', r.ok && r.fullview_mode === 'classic' &&
+        /^fullview_mode = classic$/m.test(savedClassic) && /^fullview_scale_pct = 150$/m.test(savedClassic));
     r = await ask({ cmd: 'fullview', scale_pct: 49 });
     ok('an out-of-range full-view scale is refused', !r.ok);
     r = await ask({ cmd: 'fullview', offset_x: -1001 });

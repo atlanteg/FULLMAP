@@ -113,13 +113,14 @@ const SHOWN_ON = ['cluster', 'hud', 'off'];
  * centre, the experimental panel and the automatic choice are gone -- they
  * never matched the G08, and a page of near-identical rows only made the
  * right one harder to pick. */
-const FULLVIEW_MODES = ['off', 'stock', 'panel-safe'];
+const FULLVIEW_MODES = ['off', 'classic', 'stock', 'panel-safe'];
 /* Off has no plan at all: a size or position change made while off picks
  * this mode too, otherwise the press has nothing visible to change. */
 const FULLVIEW_LIVE_MODE = 'panel-safe';
 /* The words the page shows for them (English keys of src/i18n.js). */
 const FULLVIEW_MODE_WORDS = {
     'off': 'Off',
+    'classic': 'CLASSIC',
     'stock': 'Original',
     'panel-safe': 'Full panel'
 };
@@ -675,7 +676,7 @@ class WazeClusterControl extends EventEmitter {
     /* The cards are the cluster's: a map on the HUD only has none, and the
      * choice is saved by patchd. */
     canChangeCards() {
-        return this.connectedPatch() && this.clusterOn() === true;
+        return this.connectedPatch() && this.clusterOn() === true && this.fullviewMode() !== 'classic';
     }
     mapColours() {
         const cv = this.patchStatus && this.patchStatus.carplay_view;

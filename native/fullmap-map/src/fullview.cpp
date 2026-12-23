@@ -109,6 +109,7 @@ const char *fullview_mode_name(FullViewMode mode)
 {
     switch (mode) {
     case FullViewMode::Off: return "off";
+    case FullViewMode::Classic: return "classic";
     case FullViewMode::Stock: return "stock";
     case FullViewMode::Central: return "central";
     case FullViewMode::Center: return "center";
@@ -123,6 +124,7 @@ bool FullViewEngine::set_mode(const std::string &text, std::string *err)
 {
     const std::string v = lower(text);
     if (v == "off") settings_.mode = FullViewMode::Off;
+    else if (v == "classic") settings_.mode = FullViewMode::Classic;
     else if (v == "stock") settings_.mode = FullViewMode::Stock;
     else if (v == "central" || v == "full") settings_.mode = FullViewMode::Central;
     else if (v == "center" || v == "centre") settings_.mode = FullViewMode::Center;
@@ -130,7 +132,7 @@ bool FullViewEngine::set_mode(const std::string &text, std::string *err)
     else if (v == "panel-full" || v == "full-panel") settings_.mode = FullViewMode::PanelFull;
     else if (v == "auto") settings_.mode = FullViewMode::Auto;
     else {
-        *err = "mode must be off, stock, central, center, panel-safe, panel-full or auto, not \"" + text + "\"";
+        *err = "mode must be off, classic, stock, central, center, panel-safe, panel-full or auto, not \"" + text + "\"";
         return false;
     }
     return true;
@@ -1232,6 +1234,14 @@ FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint
         return p;
     const FullViewMode mode = resolved_mode();
     p.enabled = true;
+    if (mode == FullViewMode::Classic) {
+        // Waze on Cluster 0.20.0: plain video in KOMBI's 1088x480 map slot.
+        const auto q = crk::map_quad(tw, th, crk::kMapAreaWidth, crk::kMapAreaHeight);
+        p.target = "map";
+        p.rect = MapRect{q.x, q.y, q.w, q.h};
+        p.keep_aspect = false;
+        return p;
+    }
     /* The HUD's square of map is a property of the profile, not of the path
      * this plan took, so it rides here rather than on one branch's tail. */
     p.hud_mini = profile_.hud_mini;

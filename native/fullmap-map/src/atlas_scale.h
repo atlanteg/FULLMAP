@@ -12,8 +12,8 @@
  * own, so U, V and Y never mix. Weights are computed once per size. Values
  * are rounded to the given level bits afterwards (yuv_atlas.h
  * round_levels), as the decoder thread rounds the full frame. Only
- * downscaling: an output larger than the source in either direction is
- * refused. */
+ * downscaling by default; CLASSIC can enlarge a cropped frame back to its
+ * original slot resolution. */
 #ifndef WOC_ATLAS_SCALE_H
 #define WOC_ATLAS_SCALE_H
 
@@ -34,9 +34,9 @@ public:
     /* Source w x h and destination dw x dh frames (all even, dw <= w,
      * dh <= h); false if not. With crop_w: only the crop_w x crop_h part at
      * crop_x, crop_y of the source (all even, inside it) is scaled, dw <=
-     * crop_w and dh <= crop_h (a part shown elsewhere: MapFeed's host). */
+     * crop_w and dh <= crop_h unless allow_upscale is set. */
     bool configure(uint32_t w, uint32_t h, uint32_t dw, uint32_t dh, unsigned level_bits, uint32_t crop_x = 0,
-                   uint32_t crop_y = 0, uint32_t crop_w = 0, uint32_t crop_h = 0);
+                   uint32_t crop_y = 0, uint32_t crop_w = 0, uint32_t crop_h = 0, bool allow_upscale = false);
     bool configured() const { return dw_ != 0; }
     size_t dst_bytes() const { return (size_t)dw_ * (dh_ + dh_ / 2); }
 
@@ -113,11 +113,12 @@ struct ScaleShape {
     unsigned level_bits = 0;
     uint32_t radius = 0;
     bool black = false;
+    bool allow_upscale = false;
     bool operator==(const ScaleShape &o) const
     {
         return w == o.w && h == o.h && dw == o.dw && dh == o.dh && crop_x == o.crop_x && crop_y == o.crop_y &&
                crop_w == o.crop_w && crop_h == o.crop_h && level_bits == o.level_bits && radius == o.radius &&
-               black == o.black;
+               black == o.black && allow_upscale == o.allow_upscale;
     }
     bool operator!=(const ScaleShape &o) const { return !(*this == o); }
 };

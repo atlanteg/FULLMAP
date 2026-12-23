@@ -1323,6 +1323,26 @@ static void panel_hud_cards_only_and_bc()
     ok("p0: panel map carries cluster_arc shape_arch=400 and shape_fade_bottom=20",
        has_uniform(b.gpu.graph("panel"), panel_map, "u_arch", {400}) &&
        has_uniform(b.gpu.graph("panel"), panel_map, "u_fade", {0,20,0,0}));
+    const auto original_crop = shown_uniform(b.gpu.graph("panel"), panel_map, "u_crop");
+    auto padded = f1;
+    for (unsigned y = 0; y < 480; y++)
+        std::fill_n(padded.begin() + y * 1088 + 924, 164, 28);
+    pump(500, &padded);
+    const auto trimmed = shown_uniform(b.gpu.graph("panel"), panel_map, "u_crop");
+    ok("fullscreen: neutral right padding is cropped with the contour and bottom retained",
+       trimmed.size() == 4 && std::abs(trimmed[0] - 920.0f / 1088) < 1e-5f && trimmed[1] < 1.0f &&
+       trimmed[2] == 0.0f && std::abs(trimmed[1] + trimmed[3] - 1.0f) < 1e-5f &&
+       has_uniform(b.gpu.graph("panel"), panel_map, "u_arch", {400}));
+    auto dark_water = padded;
+    for (unsigned y = 480; y < 720; y++)
+        std::fill_n(dark_water.begin() + y * 1088 + 462, 82, 148);
+    pump(500, &dark_water);
+    ok("fullscreen: the same dark margin with non-neutral color stays part of the map",
+       shown_uniform(b.gpu.graph("panel"), panel_map, "u_crop") == original_crop);
+    pump(500, &f1);
+    ok("fullscreen: normal image restores the original framing on the same layer",
+       find_layer(1, crs::Klass::Content, 1632) == panel_map &&
+       shown_uniform(b.gpu.graph("panel"), panel_map, "u_crop") == original_crop);
     ok("overspeed: red glow is off by default even above the known limit",
        has_uniform(b.gpu.graph("panel"), panel_map, "u_alert", {0,0,0,0}));
     feeds.set_overspeed_alert(true);
@@ -1341,6 +1361,39 @@ static void panel_hud_cards_only_and_bc()
     SpeedStore::instance().set_limit(0);
     ok("p2: BC pod layer stays hidden when page == off",
        bc_layer && !bc_layer->params.visible);
+
+    FullViewEngine fv_classic = fv_panel;
+    ok("classic: switch fullscreen to CLASSIC", fv_classic.set_mode("classic", &err) &&
+       feeds.set_fullview(fv_classic, &err));
+    pump(1200, &f1);
+    const crs::Layer *classic_map = find_layer(0, crs::Klass::Content, 1088);
+    ok("classic: plain video in the whole original map slot", classic_map &&
+       classic_map->params.visible && classic_map->params.rect.h == 480 &&
+       feeds.status("decode").target == "map" &&
+       !has_uniform(b.gpu.graph("map"), classic_map, "u_arch", {400}));
+    ok("classic: no fullscreen map, BC or HUD cards",
+       !find_layer(1, crs::Klass::Content, 0) && !find_layer(1, crs::Klass::Overlay, 0) &&
+       !feeds.hud_feed());
+    std::vector<uint8_t> classic_padded(1088 * 720, 128);
+    for (unsigned y = 0; y < 480; y++) {
+        std::fill_n(classic_padded.begin() + y * 1088, 924, 76);
+        std::fill_n(classic_padded.begin() + y * 1088 + 924, 164, 28);
+    }
+    pump(1200, &classic_padded);
+    bool classic_trimmed = false;
+    for (const auto &slot : b.gpu.graph("map")->shown.buffers) {
+        const auto &buf = slot.second;
+        if (buf.f == crs::TexFormat::R8 && buf.w == 1088 && buf.h == 720 && !buf.px.empty())
+            classic_trimmed |= buf.px[240u * 1088 + 1060] == 76;
+    }
+    ok("classic: an already slot-sized phone frame loses its padding before native video",
+       classic_map && classic_trimmed && find_layer(0, crs::Klass::Content, 1088) == classic_map &&
+       std::string(classic_map->kind()) == "video");
+    ok("classic: return to fullscreen", feeds.set_fullview(fv_panel, &err));
+    pump(1200, &f1);
+    panel_map = find_layer(1, crs::Klass::Content, 1632);
+    ok("classic: fullscreen contour returns", panel_map && panel_map->params.visible &&
+       has_uniform(b.gpu.graph("panel"), panel_map, "u_arch", {400}));
 
     /* Round-trip stock -> panel-safe and verify immediate recovery + arc preservation. */
     ok("p0: switch panel-safe -> stock", feeds.set_fullview(fv_stock, &err));

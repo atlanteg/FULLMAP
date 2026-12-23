@@ -62,9 +62,11 @@ MapFeeds::MapFeeds(const FeedConfig &base, bool cluster, bool hud, unsigned hud_
 
 void MapFeeds::follow()
 {
+    const FullViewProfile &profile = base_.fullview.profile();
     const bool want_hud_cards_only = !hud_on_ && cluster_on_ && base_.fullview.enabled() &&
-                                     ((base_.fullview.profile().trip_pod.enabled && base_.fullview.profile().trip_pod.hud) ||
-                                      (base_.fullview.profile().guidance_pod.enabled && base_.fullview.profile().guidance_pod.hud));
+                                     base_.fullview.resolved_mode() != FullViewMode::Classic &&
+                                     ((profile.trip_pod.enabled && profile.trip_pod.hud) ||
+                                      (profile.guidance_pod.enabled && profile.guidance_pod.hud));
     const bool want_hud = hud_on_ || want_hud_cards_only;
     if (hud_ && (!want_hud || hud_->hud_cards_only() != want_hud_cards_only)) {
         /* its connection closes: the renderer drops its layer and lets the
@@ -158,7 +160,9 @@ bool MapFeeds::set_fullview(const FullViewEngine &fullview, std::string *err)
      * profile put one on the HUD to begin with. */
     const bool has_hud_card = (fullview.profile().trip_pod.enabled && fullview.profile().trip_pod.hud) ||
                               (fullview.profile().guidance_pod.enabled && fullview.profile().guidance_pod.hud);
-    const bool hud_cards_same =
+    const bool classic_changed = (base_.fullview.resolved_mode() == FullViewMode::Classic) !=
+                                 (fullview.resolved_mode() == FullViewMode::Classic);
+    const bool hud_cards_same = !classic_changed &&
         same_hud_cards(base_.fullview.profile(), fullview.profile()) &&
         !(base_.fullview.enabled() != fullview.enabled() && has_hud_card);
     base_.fullview = fullview;

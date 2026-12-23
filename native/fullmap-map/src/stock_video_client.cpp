@@ -4,7 +4,41 @@
 #include <cmath>
 #include <cstring>
 #include "block_pack.h"
+#include "log.h"
 namespace woc {
+// Some CarPlay maps reserve a solid right-hand pane even though the picture
+// negotiated for the cluster spans the whole panel. Match a dark, neutral
+// strip across the height, with a sharp transition back to real map pixels.
+unsigned StockVideoClient::unpadded_map_width(const uint8_t *atlas, unsigned w, unsigned h)
+{
+    if (w < 64 || h < 32)
+        return 0;
+    const unsigned luma = atlas[(size_t)(h / 2) * w + w - 2];
+    if (luma > 48)
+        return 0;
+    const auto is_padding = [&](unsigned x) {
+        for (unsigned y = 0; y < h; y += std::max(1u, h / 48)) {
+            const size_t y_row = (size_t)y * w, uv_row = (size_t)(h + y / 2) * w;
+            if (std::abs((int)atlas[y_row + x] - (int)luma) > 4 ||
+                std::abs((int)atlas[y_row + x + 1] - (int)luma) > 4 ||
+                std::abs((int)atlas[uv_row + x / 2] - 128) > 4 ||
+                std::abs((int)atlas[uv_row + (w + x) / 2] - 128) > 4)
+                return false;
+        }
+        return true;
+    };
+    unsigned x = w;
+    while (x > 2 && is_padding(x - 2)) {
+        x -= 2;
+        if (w - x > w * 30 / 100)
+            return 0;
+    }
+    if (w - x < w * 8 / 100)
+        return 0;
+    // Ignore the few pixels of compression ringing at the frame boundary.
+    return (x - 4) & ~3u;
+}
+
 StockVideoClient::StockVideoClient(const std::string &app, const std::string &socket)
     : cr::Client(app, socket)
 {
@@ -24,13 +58,23 @@ bool StockVideoClient::needs_effect(const cr::LayerOptions &lo, const cr::VideoO
         v.shape_trx || v.shape_try || v.shape_brx || v.shape_bry || v.shape_fade_top ||
         v.shape_fade_bottom || v.shape_feather_top || v.shape_fade_black || v.alert_strength;
 }
-std::vector<float> StockVideoClient::crop(const cr::LayerOptions &lo, const cr::VideoOptions &v)
+std::vector<float> StockVideoClient::crop(const cr::LayerOptions &lo, const cr::VideoOptions &v,
+                                         unsigned content_width)
 {
     std::vector<float> c{1, 1, 0, 0};
-    if (v.fit == 1 && v.w && v.h && lo.w && lo.h) {
-        const double fa = (double)v.w / v.h, qa = (double)lo.w / lo.h;
-        if (fa > qa) { c[0] = (float)(qa / fa); c[2] = (1 - c[0]) * 0.5f; }
-        else { c[1] = (float)(fa / qa); c[3] = (1 - c[1]) * 0.5f; }
+    if ((v.fit == 1 || content_width) && v.w && v.h && lo.w && lo.h) {
+        const unsigned width = content_width ? content_width : v.w;
+        const double fa = (double)width / v.h, qa = (double)lo.w / lo.h;
+        c[0] = (float)width / v.w;
+        if (fa > qa) {
+            c[0] = (float)(qa * v.h / v.w);
+            c[2] = ((float)width / v.w - c[0]) * 0.5f;
+        } else {
+            c[1] = (float)(fa / qa);
+            // Preserve the low position marker while trimming the top of
+            // the active picture to match the panel aspect ratio.
+            c[3] = (1 - c[1]) * (content_width ? 1.0f : 0.5f);
+        }
     }
     // The byte atlas is block-padded; sample only the original picture.
     const unsigned padded_h = (v.h + 3u) & ~3u;
@@ -70,7 +114,7 @@ void StockVideoClient::uniforms(uint32_t ref, Video &v)
     cr::Client::uniform(ref, "u_arch", {(float)o.shape_arch});
     cr::Client::uniform(ref, "u_fade", {(float)o.shape_fade_top, (float)o.shape_fade_bottom,
                                      (float)o.shape_feather_top, o.shape_fade_black ? 1.0f : 0.0f});
-    cr::Client::uniform(ref, "u_crop", crop(v.lo, o));
+    cr::Client::uniform(ref, "u_crop", crop(v.lo, o, v.content_width));
     alert_uniform(ref, v);
 }
 void StockVideoClient::alert_uniform(uint32_t ref, Video &v)
@@ -164,6 +208,8 @@ bool StockVideoClient::upload(uint32_t ref, Video &v)
     if (v.failed || (v.pack_ms >= 0 && now_ms_ - v.pack_ms < interval)) return false;
     const unsigned ph = (v.vo.h + 3u) & ~3u;
     const uint8_t *source = v.raw.data();
+    const bool cropped_panel = v.lo.target == "panel" && v.lo.klass == "content" && v.vo.shape_arch == 400;
+    const unsigned content_width = cropped_panel ? unpadded_map_width(source, v.vo.w, v.vo.h) : 0;
     if (ph != v.vo.h) {
         const size_t w = v.vo.w, h = v.vo.h;
         v.padded.resize(w * ph * 3 / 2);
@@ -197,6 +243,15 @@ bool StockVideoClient::upload(uint32_t ref, Video &v)
             if (!cr::Client::pixels(v.asset, {r}, rect.data(), rect.size())) return false;
         }
     } else if (!cr::Client::pixels(v.asset, {}, packed.data(), packed.size())) return false;
+    if (content_width != v.content_width) {
+        v.content_width = content_width;
+        cr::Client::uniform(ref, "u_crop", crop(v.lo, v.vo, content_width));
+        if (content_width)
+            log_info("render: fullscreen map uses %u of %u columns (right-hand source padding)",
+                     content_width, v.vo.w);
+        else
+            log_info("render: fullscreen map is using its original source width");
+    }
     v.packed.swap(packed); v.have = true; v.pending = false; v.pack_ms = now_ms_;
     visibility(ref, v); return true;
 }

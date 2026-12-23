@@ -740,6 +740,19 @@ void MapFeed::make_layer()
             shape_.crop_x = ((cfg_.video.w - cw) * 58u / 100u) & ~1u;
             shape_.crop_y = cy & ~1u;
         }
+    } else if (cfg_.fullview.resolved_mode() == FullViewMode::Classic && drawn_target() == "map" && sw >= 64 && sh >= 32) {
+        // Keep the stock map layer. The worker trims source padding before
+        // handing the video to that layer, including a slot-sized input.
+        scaling_ = true;
+        vo.w = std::min(sw, cfg_.video.w);
+        vo.h = std::min(sh, cfg_.video.h);
+        shape_ = ScaleShape();
+        shape_.w = cfg_.video.w;
+        shape_.h = cfg_.video.h;
+        shape_.dw = vo.w;
+        shape_.dh = vo.h;
+        shape_.level_bits = cfg_.scaled_level_bits;
+        shape_.allow_upscale = true;
     } else if (drawn_target() == "map" && !cfg_.rect.set() && cfg_.video.w > sw && cfg_.video.h > sh &&
                sw >= 64 && sh >= 32) {
         /* Crop ~75% width, bottom-aligned of the 1632x720 frame and scale to
@@ -2766,6 +2779,24 @@ void MapFeed::send_pending(int64_t now_ms)
     if (!scaling_ || !held_new_ || elsewhere_ || in_worker_ || !sending() || now_ms < next_send_ms_ ||
         !worker_.idle())
         return;
+    if (shape_.allow_upscale && held_.size() == (size_t)shape_.w * (shape_.h + shape_.h / 2)) {
+        const unsigned content = StockVideoClient::unpadded_map_width(held_.data(), shape_.w, shape_.h);
+        const unsigned previous_width = shape_.crop_w;
+        shape_.crop_x = shape_.crop_y = shape_.crop_h = 0;
+        shape_.crop_w = content;
+        if (content && lo_.w && lo_.h) {
+            const unsigned wanted_w = (uint64_t)shape_.h * lo_.w / lo_.h;
+            const unsigned wanted_h = (uint64_t)content * lo_.h / lo_.w;
+            shape_.crop_w = std::max(2u, std::min(content, wanted_w) & ~1u);
+            shape_.crop_h = std::max(2u, std::min(shape_.h, wanted_h) & ~1u);
+            shape_.crop_x = ((content - shape_.crop_w) / 2u) & ~1u;
+            shape_.crop_y = shape_.h - shape_.crop_h;
+        }
+        if (shape_.crop_w != previous_width)
+            log_info("render: CLASSIC uses source %ux%u at %u,%u of %ux%u",
+                     shape_.crop_w ? shape_.crop_w : shape_.w, shape_.crop_h ? shape_.crop_h : shape_.h,
+                     shape_.crop_x, shape_.crop_y, shape_.w, shape_.h);
+    }
     if (worker_.submit(&held_, id_, shape_)) {
         held_new_ = false;
         in_worker_ = true;

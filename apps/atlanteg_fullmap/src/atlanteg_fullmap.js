@@ -98,17 +98,16 @@ const CARD_WHICH_NAME = 'wocCardWhich';
 const CARD_AT_NAME = 'wocCardAt';
 const CARD_MOVE_NAMES = { left: 'wocCardLeft', right: 'wocCardRight', up: 'wocCardUp', down: 'wocCardDown' };
 const CARD_RESET_NAME = 'wocCardReset';
-/* The mode picker: two explicit choices instead of a drop-down. The page
- * offers the immersive panel and the stock box only; the engine's off
- * mode stays reachable through Show on, and no preview picture.
- */
+/* The engine's off mode stays reachable through Show on. */
 const MODE_BUTTONS = {
     'panel-safe': 'wocModeImmersive',
-    'stock': 'wocModeStandard'
+    'stock': 'wocModeStandard',
+    'classic': 'wocModeClassic'
 };
 const MODE_WORDS = {
     'panel-safe': 'Immersive fullscreen',
-    'stock': 'Standard view'
+    'stock': 'Standard view',
+    'classic': 'CLASSIC'
 };
 const CAPTURE_NAME = 'wocCapture';
 const CAPTURE_STATUS = 'wocCaptureStatus';

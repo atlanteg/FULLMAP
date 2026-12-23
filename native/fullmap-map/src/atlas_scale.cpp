@@ -105,7 +105,7 @@ void AtlasScaler::Axis::build(uint32_t src, uint32_t dst)
 }
 
 bool AtlasScaler::configure(uint32_t w, uint32_t h, uint32_t dw, uint32_t dh, unsigned level_bits, uint32_t crop_x,
-                            uint32_t crop_y, uint32_t crop_w, uint32_t crop_h)
+                            uint32_t crop_y, uint32_t crop_w, uint32_t crop_h, bool allow_upscale)
 {
     if (!crop_w) {
         crop_x = crop_y = 0;
@@ -113,7 +113,8 @@ bool AtlasScaler::configure(uint32_t w, uint32_t h, uint32_t dw, uint32_t dh, un
         crop_h = h;
     }
     if (!w || !h || !dw || !dh || w % 2 || h % 2 || dw % 2 || dh % 2 || !crop_h || (crop_x | crop_y | crop_w | crop_h) % 2 ||
-        (uint64_t)crop_x + crop_w > w || (uint64_t)crop_y + crop_h > h || dw > crop_w || dh > crop_h || level_bits > 3) {
+        (uint64_t)crop_x + crop_w > w || (uint64_t)crop_y + crop_h > h ||
+        (!allow_upscale && (dw > crop_w || dh > crop_h)) || level_bits > 3) {
         dw_ = dh_ = 0;
         return false;
     }
@@ -617,7 +618,8 @@ void ScaleWorker::drain_done()
 
 bool ScaleWorker::submit(std::vector<uint8_t> *atlas, uint64_t id, const ScaleShape &shape)
 {
-    if (!idle() || shape.dw > (shape.crop_w ? shape.crop_w : shape.w) || shape.dh > (shape.crop_w ? shape.crop_h : shape.h) ||
+    if (!idle() || (!shape.allow_upscale && (shape.dw > (shape.crop_w ? shape.crop_w : shape.w) ||
+                                            shape.dh > (shape.crop_w ? shape.crop_h : shape.h))) ||
         atlas->size() != (size_t)shape.w * (shape.h + shape.h / 2))
         return false;
     in_.swap(*atlas);
@@ -666,7 +668,7 @@ void ScaleWorker::run()
         if (made_ != shape_ || !scaler_.configured()) {
             made_ = ScaleShape();
             if (scaler_.configure(shape_.w, shape_.h, shape_.dw, shape_.dh, shape_.level_bits,
-                                  shape_.crop_x, shape_.crop_y, shape_.crop_w, shape_.crop_h)) {
+                                  shape_.crop_x, shape_.crop_y, shape_.crop_w, shape_.crop_h, shape_.allow_upscale)) {
                 scaler_.set_corner_radius(shape_.radius);
                 scaler_.set_black_background(shape_.black);
                 made_ = shape_;

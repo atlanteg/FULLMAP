@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.0.2
+
+- Added CLASSIC, which shows the phone map in the original instrument-cluster map slot.
+- In fullscreen and CLASSIC, remove a solid dark right-hand margin from the source map when it matches the recorded padding.
+
 ## 3.0.1
 
 The red overspeed glow is off by default. The switch under General takes
