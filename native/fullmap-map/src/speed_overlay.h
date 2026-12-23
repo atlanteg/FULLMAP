@@ -135,7 +135,7 @@ struct SpeedSourceWindow {
  * stretch, each axis scaled on its own with no crop. */
 SpeedSourceWindow speed_cover_window(int32_t quad_x, int32_t quad_y, uint32_t quad_w, uint32_t quad_h,
                                      uint32_t src_w, uint32_t src_h, int32_t rect_x, int32_t rect_y,
-                                     uint32_t rect_w, uint32_t rect_h, bool cover = true);
+                                     uint32_t rect_w, uint32_t rect_h, bool cover = true, unsigned zoom_pct = 100);
 
 /* The frame and its alpha. Returns false, leaving the vectors alone, when a
  * dimension or the source window cannot be used. Without a decoded frame,

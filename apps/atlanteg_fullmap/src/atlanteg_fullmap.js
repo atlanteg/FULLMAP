@@ -59,7 +59,7 @@ const OnlineApp = require('oap-sdk/src/core/OnlineApp.js');
 const logging = require('oap-sdk/src/logging/logging');
 const someipBuilders = require('oap-sdk/src/someip/someipBuilders');
 const i18n = require('./i18n.js');
-const { WazeClusterControl, ZOOM_STEP, SHOWN_ON, CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, MAP_COLOURS } =
+const { WazeClusterControl, ZOOM_STEP, SHOWN_ON, MAP_ZOOM_LEVELS, CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, MAP_COLOURS } =
     require('./waze_cluster_control.js');
 const { LogsControl, ROWS: LOGS_ROWS } = require('./logs_control.js');
 const { qrPng } = require('./qr.js');
@@ -113,8 +113,7 @@ const MODE_WORDS = {
     'stock': 'Standard view',
     'classic': 'Classic'
 };
-const CLASSIC_SCALE_NAME = 'wocClassicScale';
-const CLASSIC_SCALES = [100, 110, 120, 130];
+const MAP_SCALE_NAME = 'wocMapScale';
 const CAPTURE_NAME = 'wocCapture';
 const CAPTURE_STATUS = 'wocCaptureStatus';
 const NAV_CARDS_NAME = 'wocNavCards';
@@ -264,7 +263,7 @@ class WazeClusterApp extends OnlineApp {
         const names = [STATUS_NAME, RESTART_STATUS_NAME, WIFI_NAME, WIFI_HINT_NAME, RESTART_NAME, GUIDE_NAME,
             HEAD_GENERAL_NAME, HEAD_HUD_NAME, HEAD_CARPLAY_NAME, SHOW_ON_NAME, FULLMAP_LANGUAGE_NAME, OVERSPEED_ALERT_NAME, PROFILE_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME,
             HEAD_FULLVIEW_NAME, FULLVIEW_CAR_NAME, HEAD_CARDS_NAME, CARD_PRESET_NAME, CARD_WHICH_NAME, CARD_AT_NAME,
-            CARD_RESET_NAME, CLASSIC_SCALE_NAME]
+            CARD_RESET_NAME, MAP_SCALE_NAME]
             .concat(Object.values(HUD_MOVE_NAMES),
                 Object.values(MODE_BUTTONS),
                 Object.values(CARD_ON_NAMES),
@@ -377,9 +376,9 @@ class WazeClusterApp extends OnlineApp {
                 return Promise.resolve();
             });
         });
-        this._components[CLASSIC_SCALE_NAME].on('action', (ev) => this._press(CLASSIC_SCALE_NAME, () => {
-            delete this._written[`cell:${CLASSIC_SCALE_NAME}:SelectedItem`];
-            this._control.setClassicScale(CLASSIC_SCALES[ev && ev.row]);
+        this._components[MAP_SCALE_NAME].on('action', (ev) => this._press(MAP_SCALE_NAME, () => {
+            delete this._written[`cell:${MAP_SCALE_NAME}:SelectedItem`];
+            this._control.setMapZoom(MAP_ZOOM_LEVELS[ev && ev.row]);
             this._render();
         }));
         this._bind(CAPTURE_NAME, () => this._control.capture());
@@ -708,11 +707,9 @@ class WazeClusterApp extends OnlineApp {
         this._setVisibleComp(WIFI_HINT_NAME, hint !== '');
         const hide = c.hideGuidance();
         const unavailable = c.guidanceUnavailable();
-        /* Both outputs can still be active in a saved configuration. Keep
-         * Map mode visible and let a selection switch the other output off. */
         const shownOn = c.shownOn();
-        this._writeDropDown(SHOW_ON_NAME, t('Show on'), [t('Map mode'), t('HUD mode'), t('Off')],
-            SHOWN_ON.indexOf(shownOn === 'both' ? 'cluster' : shownOn));
+        this._writeDropDown(SHOW_ON_NAME, t('Show on'), [t('Map mode'), t('HUD mode'), t('Map mode') + ' + HUD', t('Off')],
+            SHOWN_ON.indexOf(shownOn));
         this._setEnabled(SHOW_ON_NAME, c.canChooseShownOn());
         if (this._components[MAP_COLOURS_NAME]) {
             this._writeDropDown(MAP_COLOURS_NAME, t('Cluster map colours'), [t('Auto'), t('Light'), t('Dark')],
@@ -761,12 +758,13 @@ class WazeClusterApp extends OnlineApp {
             this._write(name, t(MODE_WORDS[mode]));
             this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== c.fullviewMode());
         });
-        const classic = mapMode && c.fullviewMode() === 'classic';
-        const scale = Math.max(100, Math.min(130, c.fullviewScale() || 100));
-        this._writeDropDown(CLASSIC_SCALE_NAME, t('Size: {0}', t('{0} %', scale)),
-            CLASSIC_SCALES.map((pct) => t('{0} %', pct)), Math.round((scale - 100) / 10));
-        this._setVisibleComp(CLASSIC_SCALE_NAME, classic);
-        this._setEnabled(CLASSIC_SCALE_NAME, classic && c.canChangeFullview());
+        const scale = c.mapZoom();
+        const showScale = mapMode && scale !== null;
+        const selectedScale = Math.max(0, Math.min(MAP_ZOOM_LEVELS.length - 1, Math.round((scale - 100) / 20)));
+        this._writeDropDown(MAP_SCALE_NAME, t('Size: {0}', t('{0} %', scale || 100)),
+            MAP_ZOOM_LEVELS.map((pct) => t('{0} %', pct)), selectedScale);
+        this._setVisibleComp(MAP_SCALE_NAME, showScale);
+        this._setEnabled(MAP_SCALE_NAME, showScale && c.canChangeFullview());
         /* the app's own version, next to the car the engine resolved */
         this._write(FULLVIEW_CAR_NAME, version ? `${c.fullviewStatusText()} \u00b7 v${version}` : c.fullviewStatusText());
         /* the cards: which are drawn, the preset the profile filled in, and

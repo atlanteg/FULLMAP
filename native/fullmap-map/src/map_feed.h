@@ -152,6 +152,7 @@ struct FeedStatus {
     bool fullview_experimental = false;
     std::string fullview_warning;
     int fullview_scale_pct = 100;   /* 50-300, around the profile's map area */
+    unsigned fullview_panel_scale_pct = 100;
     int fullview_offset_x = 0, fullview_offset_y = 0;   /* scene pixels */
     bool hud_keep_shown = false;   /* the HUD map kept shown over the stock HMI's pop-ups */
     bool hud_test = false;   /* a test picture on the HUD instead of the map */
@@ -390,6 +391,7 @@ private:
      * layer creation (profile has a rim and no bitmap mask). */
     uint32_t alert_sent_[4] = {0, 0, 0, 0};
     bool alert_capable_ = false;
+    unsigned panel_zoom_ = 100;
     cr::LayerOptions lo_;   /* the layer's options as last sent */
     uint32_t mask_layer_ = 0;   /* the silhouette overlay, 0: none */
     uint32_t mask_asset_ = 0;   /* its r8 mask */

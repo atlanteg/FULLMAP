@@ -91,6 +91,9 @@ int main()
           "stretch's source window lies inside the frame");
     check(cover.y > stretch.y, "cover skips the rows cropped off the top, stretch does not");
     check(!(cover.w & 1u) && !(cover.h & 1u), "the window starts and ends on even rows and columns");
+    const auto zoomed = speed_cover_window(0, 0, 800, 400, 800, 400, 240, 312, 320, 88, false, 160);
+    check(zoomed.x == 300 && zoomed.w == 200 && zoomed.y + zoomed.h == 398,
+          "the widget samples the same bottom-centred part of the zoomed map");
     const SpeedSourceWindow outside = speed_cover_window(0, 0, 1920, 720, 1088, 480, 3000, 3000, 228, 116, true);
     check(outside.w == 0, "a rect outside the frame has no window");
 

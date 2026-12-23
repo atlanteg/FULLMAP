@@ -83,6 +83,12 @@
             },
             {
               "ItemText": {
+                "value": "Cluster + HUD",
+                "type": "Text"
+              }
+            },
+            {
+              "ItemText": {
                 "value": "Off",
                 "type": "Text"
               }
@@ -343,7 +349,7 @@
         },
         "413": {
           "type": "dropDownMenu",
-          "name": "wocClassicScale",
+          "name": "wocMapScale",
           "properties": {
             "Visible": { "value": 0, "type": "UInt" },
             "Focusable": { "value": 3, "type": "UInt" }
@@ -354,9 +360,9 @@
           },
           "rows": [
             { "ItemText": { "value": "100 %", "type": "Text" } },
-            { "ItemText": { "value": "110 %", "type": "Text" } },
             { "ItemText": { "value": "120 %", "type": "Text" } },
-            { "ItemText": { "value": "130 %", "type": "Text" } }
+            { "ItemText": { "value": "140 %", "type": "Text" } },
+            { "ItemText": { "value": "160 %", "type": "Text" } }
           ]
         },
         "35": {

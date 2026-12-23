@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.6
+
+- Save separate 100, 120, 140 and 160% zoom settings for Classic and fullscreen in each driver profile.
+- Add a display option for the instrument cluster and HUD together.
+- Smooth the lower fullscreen edge around the vehicle marker and improve clearance at the lower left speedometer markings.
+- Adjust the speed widget digit proportions to match the stock readout more closely.
+
 ## 3.1.5
 
 - Update the FULLMAP icon with transparency and smooth edges.

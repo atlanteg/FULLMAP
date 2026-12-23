@@ -268,7 +268,7 @@ var LOCAL_CONF = process.env.WOC_LOCAL_CONF || '/var/opt/fullmap-map/fullmap-map
  * start with any of MAP_KEYS in. */
 var MAP_STATE = path.join(STATE_DIR, 'map.state.conf');
 var MAP_KEYS = ['cluster', 'hud', 'hud_width_pct', 'hud_offset_x', 'hud_offset_y', 'hud_keep_shown',
-    'fullview_mode', 'fullview_scale_pct', 'fullview_offset_x', 'fullview_offset_y'];
+    'fullview_mode', 'fullview_scale_pct', 'fullview_offset_x', 'fullview_offset_y', 'fullview_panel_scale_pct'];
 /* The FullView modes the render knows (native/src/fullview.h). */
 var FULLVIEW_MODES = ['off', 'classic', 'stock', 'central', 'center', 'panel-safe', 'panel-soft', 'panel-extended', 'panel-full', 'auto'];
 
@@ -325,6 +325,7 @@ function mapValueOk(k, v) {
     return /^-?\d+$/.test(v) && (k === 'hud_width_pct' ? n === 0 || (n >= 20 && n <= 100)
         : /^hud_offset_/.test(k) ? n >= -800 && n <= 800
         : k === 'fullview_scale_pct' ? n >= 50 && n <= 300
+        : k === 'fullview_panel_scale_pct' ? n >= 100 && n <= 160 && n % 20 === 0
         : /^fullview_offset_/.test(k) ? n >= -1000 && n <= 1000 : n === 0 || n === 1);
 }
 
@@ -470,7 +471,7 @@ var BC_PROFILE = path.join(STATE_DIR, 'bc.profile');
 var PROFILE_ID = /^[A-Za-z0-9][A-Za-z0-9._:@+={}-]{0,127}$/;
 var MAX_OWN = 16;
 var MAP_DEFAULTS = { cluster: 1, hud: 0, hud_width_pct: 0, hud_offset_x: 0, hud_offset_y: 0, hud_keep_shown: 0,
-    fullview_mode: 'off', fullview_scale_pct: 100, fullview_offset_x: 0, fullview_offset_y: 0 };
+    fullview_mode: 'off', fullview_scale_pct: 100, fullview_offset_x: 0, fullview_offset_y: 0, fullview_panel_scale_pct: 100 };
 var LANGUAGES = ['auto', 'ru', 'en', 'mk', 'sr', 'de', 'he', 'ar', 'fr', 'fr-CA', 'zh-CN', 'zh-TW', 'hi', 'es', 'es-US', 'pt', 'pt-BR', 'ja', 'tr'];
 var DISPLAY_KEYS = ['language_mode', 'overspeed_glow', 'hide_guidance'];
 var PROFILE_COLOUR = 'map_colours';
@@ -2056,8 +2057,8 @@ function handle(line, sock) {
      * validates it, saved as the map settings are. */
     if (msg.cmd === 'fullview') {
         var fv = {}, fvWhy = null;
-        if (msg.mode == null && msg.scale_pct == null && msg.offset_x == null && msg.offset_y == null)
-            fvWhy = 'fullview takes mode, scale_pct, offset_x or offset_y';
+        if (msg.mode == null && msg.scale_pct == null && msg.panel_scale_pct == null && msg.offset_x == null && msg.offset_y == null)
+            fvWhy = 'fullview takes mode, scale_pct, panel_scale_pct, offset_x or offset_y';
         if (!fvWhy && msg.mode != null) {
             if (typeof msg.mode !== 'string' || FULLVIEW_MODES.indexOf(msg.mode) < 0)
                 fvWhy = 'mode must be one of ' + FULLVIEW_MODES.join(', ');
@@ -2068,6 +2069,11 @@ function handle(line, sock) {
                 msg.scale_pct < 50 || msg.scale_pct > 300)
                 fvWhy = 'scale_pct must be a whole number from 50 to 300';
             else fv.fullview_scale_pct = msg.scale_pct;
+        }
+        if (!fvWhy && msg.panel_scale_pct != null) {
+            if (typeof msg.panel_scale_pct !== 'number' || !mapValueOk('fullview_panel_scale_pct', String(msg.panel_scale_pct)))
+                fvWhy = 'panel_scale_pct must be 100, 120, 140 or 160';
+            else fv.fullview_panel_scale_pct = msg.panel_scale_pct;
         }
         if (!fvWhy && (msg.offset_x != null || msg.offset_y != null)) {
             var fx = msg.offset_x != null ? msg.offset_x : mapSettingsNow().fullview_offset_x;

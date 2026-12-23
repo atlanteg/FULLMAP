@@ -59,7 +59,7 @@ bool StockVideoClient::needs_effect(const cr::LayerOptions &lo, const cr::VideoO
         v.shape_fade_bottom || v.shape_feather_top || v.shape_fade_black || v.alert_strength;
 }
 std::vector<float> StockVideoClient::crop(const cr::LayerOptions &lo, const cr::VideoOptions &v,
-                                         unsigned content_width)
+                                         unsigned content_width, unsigned zoom_pct)
 {
     std::vector<float> c{1, 1, 0, 0};
     if ((v.fit == 1 || content_width) && v.w && v.h && lo.w && lo.h) {
@@ -76,14 +76,23 @@ std::vector<float> StockVideoClient::crop(const cr::LayerOptions &lo, const cr::
             c[3] = (1 - c[1]) * (content_width ? 1.0f : 0.5f);
         }
     }
+    if (zoom_pct > 100) {
+        const float scale = 100.0f / zoom_pct;
+        // Zoom the active picture about its bottom centre. The quad and mask stay fixed.
+        c[2] += (1 - scale) * c[0] * 0.5f;
+        c[3] += (1 - scale) * c[1];
+        c[0] *= scale;
+        c[1] *= scale;
+    }
     // The byte atlas is block-padded; sample only the original picture.
     const unsigned padded_h = (v.h + 3u) & ~3u;
     if (padded_h) { c[1] *= (float)v.h / padded_h; c[3] *= (float)v.h / padded_h; }
     return c;
 }
-uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOptions &vo, bool extend_map_edge)
+uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOptions &vo, bool extend_map_edge,
+                                 unsigned zoom_pct, bool refine_panel_edge)
 {
-    if (!extend_map_edge && !needs_effect(lo, vo)) return cr::Client::video(lo, vo);
+    if (zoom_pct <= 100 && !extend_map_edge && !refine_panel_edge && !needs_effect(lo, vo)) return cr::Client::video(lo, vo);
     // Never truncate a non-block-aligned picture or lose its transparency.
     if (!vo.w || vo.h < 2 || vo.w > 1920 || vo.h > 720 || vo.w % 4 || vo.h % 2 ||
         !lo.w || !lo.h || lo.w > 1920 || lo.h > 720 || videos_.size() >= 16) return 0;
@@ -93,11 +102,13 @@ uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOpti
     const uint32_t asset = cr::Client::asset(ao);
     if (!asset) return 0;
     cr::EffectOptions eo;
-    eo.fs = extend_map_edge ? crk::map_edge_block_shader() : crk::kBlockFragmentShader;
+    eo.fs = extend_map_edge || refine_panel_edge
+        ? crk::map_edge_block_shader(extend_map_edge) : crk::kBlockFragmentShader;
     cr::LayerOptions hidden = lo; hidden.visible = false;
     const uint32_t ref = cr::Client::effect(hidden, eo);
     if (!ref) { cr::Client::drop(asset); return 0; }
     Video &v = videos_[ref]; v.asset = asset; v.lo = lo; v.vo = vo;
+    v.zoom_pct = zoom_pct;
     cr::Client::bind(ref, "u_image", asset);
     // RAMSES19 requires a valid texture even for an inactive sampler.
     cr::Client::bind(ref, "u_mask", asset);
@@ -115,7 +126,7 @@ void StockVideoClient::uniforms(uint32_t ref, Video &v)
     cr::Client::uniform(ref, "u_arch", {(float)o.shape_arch});
     cr::Client::uniform(ref, "u_fade", {(float)o.shape_fade_top, (float)o.shape_fade_bottom,
                                      (float)o.shape_feather_top, o.shape_fade_black ? 1.0f : 0.0f});
-    cr::Client::uniform(ref, "u_crop", crop(v.lo, o, v.content_width));
+    cr::Client::uniform(ref, "u_crop", crop(v.lo, o, v.content_width, v.zoom_pct));
     alert_uniform(ref, v);
 }
 void StockVideoClient::alert_uniform(uint32_t ref, Video &v)
@@ -231,7 +242,7 @@ void StockVideoClient::apply_right_crop(uint32_t ref, Video &v, unsigned width)
 {
     if (width == v.content_width) return;
     v.content_width = width;
-    cr::Client::uniform(ref, "u_crop", crop(v.lo, v.vo, width));
+    cr::Client::uniform(ref, "u_crop", crop(v.lo, v.vo, width, v.zoom_pct));
     if (width)
         log_info("render: fullscreen map uses %u of %u columns (right-hand source padding)", width, v.vo.w);
     else

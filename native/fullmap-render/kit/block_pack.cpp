@@ -82,6 +82,24 @@ static const char *const kBlockSample = R"(vec3 sample_block(vec2 blk, vec2 q) {
 }
 )";
 static const char *const kBlockColor = "    vec3 c = sample_block(blk, q);\n";
+static const char *const kPanelEdge = R"(
+float panel_edge_alpha(vec2 p, vec3 arc, float mask, float marker_strength) {
+    // The lower left speed graduations follow the existing contour.
+    if (p.x < 530.0 && p.y > 375.0 && p.y < 620.0) {
+        float near_scale = 1.0 - smoothstep(6.0, 70.0, -arc.x);
+        float lower_arc = smoothstep(375.0, 429.0, p.y) * (1.0 - smoothstep(584.0, 620.0, p.y));
+        mask *= 1.0 - 0.24 * near_scale * lower_arc * (1.0 - smoothstep(470.0, 530.0, p.x));
+    }
+    // Carry the map down under the position marker, with long blends on both sides.
+    // The sign and the bottom status row lie outside this region.
+    if (p.x > 772.0 && p.x < 1136.0 && p.y > 564.0 && p.y < 638.0) {
+        float across = smoothstep(772.0, 919.0, p.x) * (1.0 - smoothstep(996.0, 1136.0, p.x));
+        float down = smoothstep(564.0, 584.0, p.y) * (1.0 - smoothstep(615.0, 638.0, p.y));
+        mask += (1.0 - mask) * across * down * marker_strength;
+    }
+    return mask;
+}
+)";
 static const char *const kMapEdge = R"(
 vec3 edge_sample(vec2 scene) {
     vec2 local = (scene - vec2(144.0, 32.0)) / vec2(1632.0, 608.0);
@@ -89,15 +107,7 @@ vec3 edge_sample(vec2 scene) {
     vec2 b = floor(p / 4.0);
     return sample_block(b, p - b * 4.0);
 }
-void extend_map_edge(inout vec3 color, inout float mask) {
-    vec2 p = vec2(144.0, 32.0) + v_uv * vec2(1632.0, 608.0);
-    // Preserve the marker's core and blend the lift into the bottom edge on both sides.
-    if (p.x > 826.0 && p.x < 1065.0 && p.y > 562.0 && p.y < 637.0) {
-        float marker = smoothstep(826.0, 904.0, p.x) * (1.0 - smoothstep(987.0, 1065.0, p.x)) *
-                       smoothstep(562.0, 583.0, p.y) * (1.0 - smoothstep(615.0, 637.0, p.y));
-        mask += (1.0 - mask) * marker;
-        return;
-    }
+void extend_map_edge(vec2 p, inout vec3 color, inout float mask) {
     if (p.x <= 489.0 || p.x >= 748.0 || p.y <= 518.0 || p.y >= 622.0) return;
     // Keep the entire factory sign clear, including its antialiased rim.
     float sign_clear = smoothstep(45.0, 51.0, length(p - vec2(538.0, 621.0)));
@@ -127,11 +137,15 @@ static const char *const kBlockOutput = R"(    /* Both quads must fade identical
 static const std::string kDirectBlockShader = std::string(kBlockHeader) + kBlockSample + kBlockCoords + kBlockColor + kBlockOutput;
 const char *const kBlockFragmentShader = kDirectBlockShader.c_str();
 
-const char *map_edge_block_shader()
+const char *map_edge_block_shader(bool extend)
 {
-    static const std::string shader = std::string(kBlockHeader) + kBlockSample + kMapEdge + kBlockCoords +
-        kBlockColor + "    extend_map_edge(c, mask);\n" + kBlockOutput;
-    return shader.c_str();
+    static const char *const scene = "    vec2 scene = vec2(144.0, 32.0) + v_uv * vec2(1632.0, 608.0);\n";
+    static const std::string common = std::string(kBlockHeader) + kBlockSample + kPanelEdge;
+    static const std::string panel = common + kBlockCoords + kBlockColor + scene +
+        "    mask = panel_edge_alpha(scene, arc, mask, 0.84);\n" + kBlockOutput;
+    static const std::string extended = common + kMapEdge + kBlockCoords + kBlockColor + scene +
+        "    mask = panel_edge_alpha(scene, arc, mask, 1.0);\n    extend_map_edge(scene, c, mask);\n" + kBlockOutput;
+    return extend ? extended.c_str() : panel.c_str();
 }
 
 std::string map_block_shader()

@@ -32,7 +32,11 @@ int main() {
     assert(maxHeight-minHeight<=3); // 99 -> 100 keeps the same type size.
     const Box b=bounds(zero,s.w,s.h);
     const double aspect=(double)(b.x1-b.x0+1)/(b.y1-b.y0+1);
-    assert(aspect>0.70&&aspect<1.0);
+    assert(aspect>0.84&&aspect<1.0);
+    int counter=0;
+    const int middle=(b.y0+b.y1)/2;
+    for(int x=b.x0;x<=b.x1;x++) counter+=!white(zero,middle*s.w+x);
+    assert(counter>(b.x1-b.x0+1)*40/100);
     // The zero is a connected glyph, not six disconnected LCD segments.
     std::vector<bool> seen(s.w*s.h,false);int components=0;
     for(int y=b.y0;y<=b.y1;y++)for(int x=b.x0;x<=b.x1;x++){

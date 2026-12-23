@@ -620,7 +620,8 @@ int main()
     rect_is(extended.rect, g08_safe.rect.x, g08_safe.rect.y, g08_safe.rect.w, g08_safe.rect.h,
             "the extension keeps the fullscreen map position and size");
     check(extended.target == "panel" && extended.extend_map_edge &&
-              !g08_safe.extend_map_edge && !g08.plan(1920, 704, 1088, 480).extend_map_edge,
+              !g08_safe.extend_map_edge && g08_safe.refine_panel_edge && extended.refine_panel_edge &&
+              !g08.plan(1920, 704, 1088, 480).refine_panel_edge,
           "only the compatible panel in the extension mode gets the effect");
     check(g08.set_mode("panel-soft", &err), "ID7 selects the soft-edge fullscreen mode");
     const FullViewPlan soft = g08.plan(1920, 720, 1088, 480);
@@ -628,7 +629,7 @@ int main()
             "the soft edge keeps the fullscreen map position and size");
     check(soft.target == "panel" && soft.shape_mask_overlay && soft.shape_mask_w == 816 &&
               soft.shape_mask_h == 304 && soft.shape.fade_bottom == 48 && soft.shape.arch == 400 &&
-              !soft.extend_map_edge,
+              !soft.extend_map_edge && !soft.refine_panel_edge,
           "the soft-edge variant uses the tested clearance over the original contour");
     {
         std::ifstream clearance(soft.shape_mask, std::ios::binary);

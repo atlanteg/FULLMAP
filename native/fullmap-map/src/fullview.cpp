@@ -152,6 +152,16 @@ bool FullViewEngine::set_scale_pct(unsigned pct, std::string *err)
     return true;
 }
 
+bool FullViewEngine::set_panel_scale_pct(unsigned pct, std::string *err)
+{
+    if (pct < 100 || pct > 160 || pct % 20 != 0) {
+        *err = "panel_scale_pct must be 100, 120, 140 or 160";
+        return false;
+    }
+    settings_.panel_scale_pct = pct;
+    return true;
+}
+
 bool FullViewEngine::set_offset(int x, int y, std::string *err)
 {
     if (x < -1000 || x > 1000 || y < -1000 || y > 1000) {
@@ -1438,9 +1448,11 @@ FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint
     }
     if (mode == FullViewMode::PanelSoft)
         p.shape.fade_bottom = 48;
-    // The clearance is aligned with the stock indicators on the measured ID7 layout.
-    p.extend_map_edge = mode == FullViewMode::PanelExtended && tw == 1920 && th == 720 &&
-                        p.rect.x == 144 && p.rect.y == 32 && p.rect.w == 1632 && p.rect.h == 608;
+    // These transitions are aligned with the instruments on the measured ID7 layout.
+    p.refine_panel_edge = (mode == FullViewMode::PanelSafe || mode == FullViewMode::PanelExtended) &&
+                          profile_.shape.arch == 400 && tw == 1920 && th == 720 &&
+                          p.rect.x == 144 && p.rect.y == 32 && p.rect.w == 1632 && p.rect.h == 608;
+    p.extend_map_edge = p.refine_panel_edge && mode == FullViewMode::PanelExtended;
     p.speed_window = profile_.speed_window;
     p.speed_window_skew = profile_.speed_window_skew;
     p.speed_window_feather = profile_.speed_window_feather;
@@ -1485,7 +1497,8 @@ std::string FullViewEngine::status_text() const
 {
     std::ostringstream out;
     out << mode_name() << ", resolved " << fullview_mode_name(resolved_mode()) << ", scale " << settings_.scale_pct
-        << "%, offset " << settings_.offset_x << "," << settings_.offset_y << ", aspect "
+        << "%, panel scale " << settings_.panel_scale_pct << "%, offset "
+        << settings_.offset_x << "," << settings_.offset_y << ", aspect "
         << (settings_.keep_aspect ? "kept" : "stretched") << ", car " << car_summary();
     return out.str();
 }

@@ -10,6 +10,15 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.2 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.6
+
+- В классическом и полноэкранных видах доступны 100, 120, 140 и 160 %. Каждый
+  режим сохраняет свой масштаб в профиле водителя.
+- В меню **Показывать на** можно выбрать **Приборная панель + HUD**.
+- В полном экране нижний край плавнее огибает стрелку, а карта мягче
+  уходит в фон у нижних делений спидометра слева.
+- Пропорции цифр виджета скорости ближе к штатной цифровой скорости.
+
 ## Что изменено в 3.1.5
 
 - Новый значок FULLMAP с прозрачным фоном и сглаженным контуром для iDrive и Store.
@@ -187,6 +196,16 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.2, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.6
+
+- Classic and fullscreen offer 100, 120, 140 and 160% zoom. Each view keeps
+  its own zoom in the driver profile.
+- Select **Map mode + HUD** under **Show on** to display the map on both.
+- The fullscreen map blends more smoothly below the vehicle marker and
+  fades near the lower speedometer markings on the left.
+- The speed widget digits more closely match the proportions of the stock
+  digital speed readout.
 
 ### What's new in 3.1.5
 

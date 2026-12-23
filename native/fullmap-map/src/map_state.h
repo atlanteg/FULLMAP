@@ -4,7 +4,7 @@
  * shown over BMW's pop-ups, as the app chose them: cluster, hud,
  * hud_width_pct, hud_offset_x, hud_offset_y and hud_keep_shown, plus the
  * FullView Engine's mode, scale and offsets (fullview_mode,
- * fullview_scale_pct, fullview_offset_x, fullview_offset_y), which patchd
+ * fullview_scale_pct, fullview_panel_scale_pct, fullview_offset_x, fullview_offset_y), which patchd
  * saves in map_state_file (key = value lines), a file of its own so that
  * fullmap-map.local.conf stays one an earlier version of this tool
  * starts with. Each valid value replaces the configuration's; one out of
@@ -20,7 +20,7 @@
 namespace woc {
 
 /* The keys map_state_file holds. */
-extern const char *const kMapStateKeys[10];
+extern const char *const kMapStateKeys[11];
 
 void load_map_state(cld::Config *cfg, const std::string &path);
 

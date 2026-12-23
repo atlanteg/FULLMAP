@@ -867,7 +867,7 @@ bool speed_spec_valid(const SpeedOverlaySpec &spec)
 
 SpeedSourceWindow speed_cover_window(int32_t quad_x, int32_t quad_y, uint32_t quad_w, uint32_t quad_h,
                                      uint32_t src_w, uint32_t src_h, int32_t rect_x, int32_t rect_y,
-                                     uint32_t rect_w, uint32_t rect_h, bool cover)
+                                     uint32_t rect_w, uint32_t rect_h, bool cover, unsigned zoom_pct)
 {
     SpeedSourceWindow r;
     if (!quad_w || !quad_h || !src_w || !src_h || !rect_w || !rect_h || (src_w & 1u) || (src_h & 1u))
@@ -883,6 +883,15 @@ SpeedSourceWindow speed_cover_window(int32_t quad_x, int32_t quad_y, uint32_t qu
     double y = ((double)(rect_y - quad_y) + off_y) / sy;
     double w = (double)rect_w / sx;
     double hh = (double)rect_h / sy;
+    if (zoom_pct > 100) {
+        const double scale = 100.0 / zoom_pct;
+        // Match the map's bottom-centred source zoom under the glass.
+        x = src_w / 2.0 + (x - src_w / 2.0) * scale;
+        const double bottom = (quad_h + off_y) / sy;
+        y = bottom + (y - bottom) * scale;
+        w *= scale;
+        hh *= scale;
+    }
     if (x < 0) { w += x; x = 0; }
     if (y < 0) { hh += y; y = 0; }
     w = std::min(w, (double)src_w - x);
@@ -1129,12 +1138,17 @@ static bool speed_overlay_draw_masked(const uint8_t *src, uint32_t src_w, uint32
     return speed_overlay_draw_masked_color(src, src_w, src_h, win, spec, fg, nullptr, nullptr, atlas, alpha);
 }
 
+static uint32_t speed_digit_width(uint32_t cap)
+{
+    return (cap * 130u + 50u) / 100u;
+}
+
 static uint32_t stock_speed_width(const char *number, uint32_t cap)
 {
     if (number[0] == '-') return text_width(number, cap);
     uint32_t width = 0;
     for (const char *p = number; *p; p++)
-        width += (kFullmapSpeedAdvance[*p - '0'] * cap + 64u) / 128u;
+        width += (kFullmapSpeedAdvance[*p - '0'] * speed_digit_width(cap) + 64u) / 128u;
     return width;
 }
 
@@ -1143,6 +1157,7 @@ static void put_stock_speed(std::vector<uint8_t> *mask, uint32_t w, uint32_t h,
 {
     if (number[0] == '-') { put_text(mask, w, h, number, x, y, cap); return; }
     uint32_t pen = x;
+    const uint32_t cell_width = speed_digit_width(cap);
     const auto at = [](int digit, int gx, int gy) -> double {
         if (gx < 0 || gy < 0 || gx >= 128 || gy >= 128) return 0;
         const unsigned char b = kFullmapSpeedDigits[digit][(gy * 128 + gx) / 2];
@@ -1153,8 +1168,8 @@ static void put_stock_speed(std::vector<uint8_t> *mask, uint32_t w, uint32_t h,
         for (uint32_t row = y; row < h && row < y + cap; row++) {
             const double v = ((double)(row - y) + 0.5) * 128.0 / cap - 0.5;
             const int gy = (int)std::floor(v); const double fy = v - gy;
-            for (uint32_t col = pen; col < w && col < pen + cap; col++) {
-                const double u = ((double)(col - pen) + 0.5) * 128.0 / cap - 0.5;
+            for (uint32_t col = pen; col < w && col < pen + cell_width; col++) {
+                const double u = ((double)(col - pen) + 0.5) * 128.0 / cell_width - 0.5;
                 const int gx = (int)std::floor(u); const double fx = u - gx;
                 const double a = (at(digit,gx,gy)*(1.0-fx)+at(digit,gx+1,gy)*fx)*(1.0-fy) +
                                  (at(digit,gx,gy+1)*(1.0-fx)+at(digit,gx+1,gy+1)*fx)*fy;
@@ -1162,7 +1177,7 @@ static void put_stock_speed(std::vector<uint8_t> *mask, uint32_t w, uint32_t h,
                 dest = std::max(dest, (uint8_t)std::lround(a));
             }
         }
-        pen += (kFullmapSpeedAdvance[digit] * cap + 64u) / 128u;
+        pen += (kFullmapSpeedAdvance[digit] * cell_width + 64u) / 128u;
     }
 }
 
@@ -1194,8 +1209,8 @@ static void draw_cluster_speed(std::vector<uint8_t> *mask, std::vector<uint8_t> 
     cap = std::min(cap, bh > 16 ? bh - 16u : 8u);
     uint32_t ucap = 0, gap = 0;
     auto measure = [&]() {
-        ucap = std::max(7u, cap * 36u / 100u);
-        gap = std::max(3u, cap / 8u);
+        ucap = std::max(7u, cap * 42u / 100u);
+        gap = std::max(3u, cap / 5u);
         return stock_speed_width("888", cap) + (spec.unit ? gap + text_width("km/h", ucap) : 0u);
     };
     while (measure() + 2u * pad > w && cap > 8u) cap--;

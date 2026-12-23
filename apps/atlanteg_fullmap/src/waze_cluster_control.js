@@ -107,7 +107,8 @@ const SAFE = '504x368+286+72';
 const HUD_MIN_PCT = 30, HUD_MAX_PCT = 85, HUD_STEP_PCT = 5, HUD_STANDARD_PCT = 57;
 const HUD_SIZE_STEPS = (HUD_MAX_PCT - HUD_MIN_PCT) / HUD_STEP_PCT;
 /* Where the map can show, the choices in their order on the page. */
-const SHOWN_ON = ['cluster', 'hud', 'off'];
+const SHOWN_ON = ['cluster', 'hud', 'both', 'off'];
+const MAP_ZOOM_LEVELS = [100, 120, 140, 160];
 /* The FullView Engine's modes the page offers: the map as it is, the stock
  * central box, and the whole panel at the car's measured size. The filled
  * centre, the experimental panel and the automatic choice are gone -- they
@@ -538,7 +539,7 @@ class WazeClusterControl extends EventEmitter {
         if (!SHOWN_ON.includes(choice) || !this.canChooseShownOn() || choice === this.shownOn()) {
             return;
         }
-        const want = { cluster: choice === 'cluster', hud: choice === 'hud' };
+        const want = { cluster: choice === 'cluster' || choice === 'both', hud: choice === 'hud' || choice === 'both' };
         const changes = ['cluster', 'hud'].filter((d) => this._shows(d) !== want[d]).sort((a, b) => want[b] - want[a]);
         this._askedShownOn = choice;
         changes.forEach((d) => {
@@ -832,13 +833,26 @@ class WazeClusterControl extends EventEmitter {
         return typeof v === 'number' ? v : null;
     }
 
-    setClassicScale(pct) {
-        if (this.fullviewMode() !== 'classic' || !this.canChangeFullview() ||
-            !Number.isInteger(pct) || pct < 100 || pct > 130 || pct % 10 !== 0 || pct === this.fullviewScale()) {
+    mapZoom() {
+        const mode = this.fullviewMode();
+        if (mode === 'classic') return this.fullviewScale();
+        if (!mode || !mode.startsWith('panel-')) return null;
+        if (this._askedFullview && this._askedFullview.panelScale != null) {
+            return this._askedFullview.panelScale;
+        }
+        const v = this.renderStatus && this.renderStatus.fullview_panel_scale_pct;
+        return typeof v === 'number' ? v : null;
+    }
+
+    setMapZoom(pct) {
+        const current = this.mapZoom();
+        if (current === null || pct === current || !MAP_ZOOM_LEVELS.includes(pct) || !this.canChangeFullview()) {
             return;
         }
-        this._askFullview({ scale: pct });
-        this._setDriverSetting({ cmd: 'fullview', scale_pct: pct }, { cmd: 'fullview', scale_pct: String(pct) });
+        const classic = this.fullviewMode() === 'classic';
+        const field = classic ? 'scale_pct' : 'panel_scale_pct';
+        this._askFullview(classic ? { scale: pct } : { panelScale: pct });
+        this._setDriverSetting({ cmd: 'fullview', [field]: pct }, { cmd: 'fullview', [field]: String(pct) });
         this.emit('change');
     }
 
@@ -1480,6 +1494,7 @@ class WazeClusterControl extends EventEmitter {
             const a = this._askedFullview;
             if (a && (a.mode == null || a.mode === msg.fullview_mode) &&
                 (a.scale == null || a.scale === msg.fullview_scale_pct) &&
+                (a.panelScale == null || a.panelScale === msg.fullview_panel_scale_pct) &&
                 (!a.at || (a.at[0] === msg.fullview_offset_x && a.at[1] === msg.fullview_offset_y))) {
                 this._clearAskedFullview();
             }
@@ -1542,7 +1557,7 @@ class WazeClusterControl extends EventEmitter {
 module.exports = {
     WazeClusterControl, LineSocket,
     RENDER_PATH, PATCH_PATH, PENDING_PATH, AA_PENDING_PATH, BOOT_ID_PATH,
-    SIZE, SAFE, ZOOM_STEP, RESTART_FAILED, SHOWN_ON, HUD_SIZE_STEPS,
+    SIZE, SAFE, ZOOM_STEP, RESTART_FAILED, SHOWN_ON, MAP_ZOOM_LEVELS, HUD_SIZE_STEPS,
     FULLVIEW_MODES, FULLVIEW_MODE_WORDS, FULLVIEW_COMPAT_WORDS, FULLVIEW_SCALE_STEP, FULLVIEW_MOVE_PX,
     CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, CARD_MOVE_PX, MAP_COLOURS
 };

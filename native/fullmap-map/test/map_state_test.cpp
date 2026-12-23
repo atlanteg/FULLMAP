@@ -41,6 +41,7 @@ static cld::Config conf()
     c.define("fullview_scale_pct", "100");
     c.define("fullview_offset_x", "0");
     c.define("fullview_offset_y", "0");
+    c.define("fullview_panel_scale_pct", "100");
     return c;
 }
 
@@ -58,11 +59,11 @@ int main()
     unlink(path.c_str());
     cld::Config c = conf();
     load_map_state(&c, path);
-    ok("no state file: the configuration's", settings(c) == "1 0 60 0 0 0 off 100 0 0");
+    ok("no state file: the configuration's", settings(c) == "1 0 60 0 0 0 off 100 0 0 100");
     std::ofstream(path) << "hud = 1\ncluster = 0\nhud_width_pct = 85\nhud_offset_x = -40\nhud_offset_y = 800\n";
     c = conf();
     load_map_state(&c, path);
-    ok("the state file's, over the configuration's", settings(c) == "0 1 85 -40 800 0 off 100 0 0");
+    ok("the state file's, over the configuration's", settings(c) == "0 1 85 -40 800 0 off 100 0 0 100");
     std::ofstream(path) << "cluster = 2\nhud = 1\nhud_width_pct = 10\n\nhud_offset_x = 900\nhud_offset_y = -20\n"
                            "hud_fps = 30\ntarget = panel\ngarbage\nhud = yes\nhud_keep_shown = 2\n";
     c = conf();
@@ -70,18 +71,18 @@ int main()
     c.define("target", "map");
     load_map_state(&c, path);
     ok("out of range, another key or a line that does not read: left out, the rest taken",
-       settings(c) == "1 1 60 0 -20 0 off 100 0 0" && c.str("hud_fps") == "10" && c.str("target") == "map");
+       settings(c) == "1 1 60 0 -20 0 off 100 0 0 100" && c.str("hud_fps") == "10" && c.str("target") == "map");
     std::ofstream(path) << "hud_width_pct = 0\nhud_offset_x = 1x\nhud_offset_y = \ncluster =1\n";
     c = conf();
     load_map_state(&c, path);
-    ok("Standard (0) taken; a number with more after it, or none, left out", settings(c) == "1 0 0 0 0 0 off 100 0 0");
+    ok("Standard (0) taken; a number with more after it, or none, left out", settings(c) == "1 0 0 0 0 0 off 100 0 0 100");
     /* FullView's own keys: each mode taken, a scale or offset out of range
      * or a mode that is none left out. */
     std::ofstream(path) << "fullview_mode = panel-safe\nfullview_scale_pct = 150\nfullview_offset_x = -30\n"
-                           "fullview_offset_y = 400\n";
+                           "fullview_offset_y = 400\nfullview_panel_scale_pct = 140\n";
     c = conf();
     load_map_state(&c, path);
-    ok("FullView's mode, scale and offsets taken", settings(c) == "1 0 60 0 0 0 panel-safe 150 -30 400");
+    ok("FullView's mode, scale and offsets taken", settings(c) == "1 0 60 0 0 0 panel-safe 150 -30 400 140");
     std::ofstream(path) << "fullview_mode = panel-soft\n";
     c = conf();
     load_map_state(&c, path);
@@ -90,28 +91,28 @@ int main()
     woc::load_map_state(&c, path);
     ok("the map extension choice is restored after restart", c.str("fullview_mode") == "panel-extended");
     std::ofstream(path) << "fullview_mode = whole-panel\nfullview_scale_pct = 3000\nfullview_offset_x = -1001\n"
-                           "fullview_offset_y = 1001\nfullview_scale_pct = 49\n";
+                           "fullview_offset_y = 1001\nfullview_scale_pct = 49\nfullview_panel_scale_pct = 130\n";
     c = conf();
     load_map_state(&c, path);
     ok("a mode that is none and a scale or offset out of range: left out",
-       settings(c) == "1 0 60 0 0 0 off 100 0 0");
+       settings(c) == "1 0 60 0 0 0 off 100 0 0 100");
     std::ofstream(path) << "fullview_mode = panel-full\nfullview_scale_pct = 300\n";
     c = conf();
     load_map_state(&c, path);
     ok("panel-full and the widest scale taken, the offsets' kept",
-       settings(c) == "1 0 60 0 0 0 panel-full 300 0 0");
+       settings(c) == "1 0 60 0 0 0 panel-full 300 0 0 100");
     /* The HUD map kept shown over BMW's pop-ups: 0 or 1 only. */
     std::ofstream(path) << "hud_keep_shown = 1\n";
     c = conf();
     load_map_state(&c, path);
-    ok("hud_keep_shown taken", settings(c) == "1 0 60 0 0 1 off 100 0 0");
+    ok("hud_keep_shown taken", settings(c) == "1 0 60 0 0 1 off 100 0 0 100");
 
     std::ofstream(path) << "hud = 1\n";
     chmod(path.c_str(), 0);
     if (access(path.c_str(), R_OK) != 0) {   /* root reads it anyway */
         c = conf();
         load_map_state(&c, path);
-        ok("a state file that cannot be read: the configuration's", settings(c) == "1 0 60 0 0 0 off 100 0 0");
+        ok("a state file that cannot be read: the configuration's", settings(c) == "1 0 60 0 0 0 off 100 0 0 100");
     }
     unlink(path.c_str());
     std::ifstream shipped("fullmap-map.conf");

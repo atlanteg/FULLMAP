@@ -1531,7 +1531,7 @@ static void panel_hud_cards_only_and_bc()
     settle_classic();
     classic_sample();
     const unsigned original_width = marker_width;
-    ok("classic: 130% zoom is applied", fv_classic.set_scale_pct(130, &err) && feeds.set_fullview(fv_classic, &err));
+    ok("classic: 160% zoom is applied", fv_classic.set_scale_pct(160, &err) && feeds.set_fullview(fv_classic, &err));
     single_classic_frame(260, 828);
     const auto zoomed = classic_sample();
     const crs::Layer *zoomed_map = find_layer(0, crs::Klass::Content, 1088);
@@ -1544,6 +1544,19 @@ static void panel_hud_cards_only_and_bc()
     panel_map = find_layer(1, crs::Klass::Content, 1632);
     ok("classic: fullscreen contour returns", panel_map && panel_map->params.visible &&
        has_uniform(b.gpu.graph("panel"), panel_map, "u_arch", {400}));
+
+    ok("fullscreen: 160% zoom is applied separately",
+       fv_panel.set_panel_scale_pct(160, &err) && feeds.set_fullview(fv_panel, &err));
+    pump(500, &padded);
+    panel_map = find_layer(1, crs::Klass::Content, 1632);
+    const auto panel_zoom = shown_uniform(b.gpu.graph("panel"), panel_map, "u_crop");
+    ok("fullscreen: zoom keeps the crop centred and bottom aligned even with right padding",
+       panel_map && panel_map->params.rect.h == 720 && panel_zoom.size() == 4 &&
+       std::abs(panel_zoom[0] / trimmed[0] - 0.625f) < 1e-5f &&
+       std::abs(panel_zoom[2] + panel_zoom[0] / 2 - trimmed[0] / 2) < 1e-5f &&
+       std::abs(panel_zoom[1] + panel_zoom[3] - 1.0f) < 1e-5f);
+    ok("fullscreen: reset zoom", fv_panel.set_panel_scale_pct(100, &err) && feeds.set_fullview(fv_panel, &err));
+    pump(500, &f1);
 
     /* Round-trip stock -> panel-safe and verify immediate recovery + arc preservation. */
     ok("p0: switch panel-safe -> stock", feeds.set_fullview(fv_stock, &err));

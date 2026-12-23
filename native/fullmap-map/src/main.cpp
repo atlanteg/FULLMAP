@@ -127,6 +127,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"fullview_compatibility\":" + json_escape(s.fullview_compatibility) +
            ",\"fullview_warning\":" + json_escape(s.fullview_warning) +
            ",\"fullview_scale_pct\":" + std::to_string(s.fullview_scale_pct) +
+           ",\"fullview_panel_scale_pct\":" + std::to_string(s.fullview_panel_scale_pct) +
            ",\"fullview_offset_x\":" + std::to_string(s.fullview_offset_x) +
            ",\"fullview_offset_y\":" + std::to_string(s.fullview_offset_y) +
            ",\"hud_keep_shown\":" + (s.hud_keep_shown ? "1" : "0") +
@@ -266,8 +267,10 @@ public:
         const std::string &mode = saved.str("fullview_mode");
         const std::string chosen = (fullview_profile_loaded || mode == "classic") ? mode : "off";
         if (chosen != fv.mode_name() || saved.num("fullview_scale_pct") != current.scale_pct ||
+            saved.num("fullview_panel_scale_pct") != current.panel_scale_pct ||
             saved.num("fullview_offset_x") != current.offset_x || saved.num("fullview_offset_y") != current.offset_y) {
             on_command({{"cmd", "fullview"}, {"mode", chosen}, {"scale_pct", saved.str("fullview_scale_pct")},
+                        {"panel_scale_pct", saved.str("fullview_panel_scale_pct")},
                         {"offset_x", saved.str("fullview_offset_x")}, {"offset_y", saved.str("fullview_offset_y")}});
         }
         on_command({{"cmd", "hud"}, {"hud_width_pct", saved.str("hud_width_pct")},
@@ -387,13 +390,14 @@ public:
             SpeedStore::instance().set_limit((v < 0 || v > 250) ? 0 : (int)v);
             log_info("alert: speed limit %ld km/h", (long)SpeedStore::instance().limit());
         } else if (cmd == "fullview" &&
-                   (msg.count("mode") || msg.count("scale_pct") || msg.count("offset_x") ||
+                   (msg.count("mode") || msg.count("scale_pct") || msg.count("panel_scale_pct") || msg.count("offset_x") ||
                     msg.count("offset_y") || msg.count("keep_aspect") || msg.count("transparent"))) {
             FullViewEngine fv = feeds_->fullview();
             std::string err;
             bool ok = true;
             auto mode = msg.find("mode");
             auto scale = msg.find("scale_pct");
+            auto panel_scale = msg.find("panel_scale_pct");
             auto fx = msg.find("offset_x"), fy = msg.find("offset_y");
             auto keep = msg.find("keep_aspect"), transparent = msg.find("transparent");
             if (mode != msg.end())
@@ -404,6 +408,12 @@ public:
                 err = ok ? "" : "scale_pct must be a whole number from 50 to 300";
                 if (ok)
                     ok = fv.set_scale_pct((unsigned)v, &err);
+            }
+            if (ok && panel_scale != msg.end()) {
+                long v = 0;
+                ok = whole_number(panel_scale->second, 100, 160, &v) && fv.set_panel_scale_pct((unsigned)v, &err);
+                if (!ok)
+                    err = "panel_scale_pct must be 100, 120, 140 or 160";
             }
             if (ok && (fx != msg.end() || fy != msg.end())) {
                 const long x = fx != msg.end() ? std::strtol(fx->second.c_str(), nullptr, 10)
@@ -691,6 +701,9 @@ int serve(Config cfg)
             } else {
                 fullview.set_scale_pct((unsigned)v, &err);
             }
+            if (!whole_number(cfg.str("fullview_panel_scale_pct"), 100, 160, &v) ||
+                !fullview.set_panel_scale_pct((unsigned)v, &err))
+                log_warn("fullview_panel_scale_pct %s: using 100", cfg.str("fullview_panel_scale_pct").c_str());
             const long x = whole_number(cfg.str("fullview_offset_x"), -1000, 1000, &v) ? v : 0;
             const long y = whole_number(cfg.str("fullview_offset_y"), -1000, 1000, &v) ? v : 0;
             if (!fullview.set_offset((int)x, (int)y, &err))
@@ -1299,6 +1312,7 @@ void define_keys(Config *cfg)
     cfg->define("fullview_dir", "/var/opt/fullmap-map/vehicles");
     cfg->define("fullview_mode", "off");
     cfg->define("fullview_scale_pct", "100");
+    cfg->define("fullview_panel_scale_pct", "100");
     cfg->define("fullview_offset_x", "0");
     cfg->define("fullview_offset_y", "0");
     cfg->define("fullview_keep_aspect", "");  /* empty: the profile decides, see serve() */

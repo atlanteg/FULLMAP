@@ -123,13 +123,13 @@ function state() {
 }
 function profiles() { var t = fs.readFileSync(PROFILES, 'utf8'); try { return JSON.parse(t); } catch (e) { throw new Error(e.message + ': ' + t); } }
 /* Every key of the map settings, in the order MAP_KEYS writes them. */
-function settings(cluster, hud, pct, x, y, mode, scale, fx, fy, keep) {
+function settings(cluster, hud, pct, x, y, mode, scale, fx, fy, keep, panelScale) {
     return { cluster: cluster, hud: hud, hud_width_pct: pct, hud_offset_x: x, hud_offset_y: y,
         hud_keep_shown: keep || 0,
         fullview_mode: typeof mode === 'string' ? mode : 'off',
         fullview_scale_pct: typeof scale === 'number' ? scale : 100,
         fullview_offset_x: typeof fx === 'number' ? fx : 0,
-        fullview_offset_y: typeof fy === 'number' ? fy : 0 };
+        fullview_offset_y: typeof fy === 'number' ? fy : 0, fullview_panel_scale_pct: panelScale || 100 };
 }
 /* Older assertions cover the original map keys. New assertions below also
  * check the fields and files introduced with the expanded profiles. */
@@ -238,7 +238,12 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
         return state().fullview_scale_pct === 150 && state().fullview_offset_x === -30 && state().fullview_offset_y === 60 &&
             profiles().own[A].fullview_scale_pct === 150;
     }));
-    var badFv = await askAll([{ cmd: 'fullview', mode: 'whole-panel' }, { cmd: 'fullview', scale_pct: 49 },
+    r = await ask({ cmd: 'fullview', panel_scale_pct: 160 });
+    ok('fullscreen zoom is independent and follows the driver profile', r.ok && await when(function () {
+        return state().fullview_panel_scale_pct === 160 && profiles().own[A].fullview_panel_scale_pct === 160 &&
+            profiles().shared.fullview_panel_scale_pct === 100 && state().fullview_scale_pct === 150;
+    }));
+    var badFv = await askAll([{ cmd: 'fullview', mode: 'whole-panel' }, { cmd: 'fullview', scale_pct: 49 }, { cmd: 'fullview', panel_scale_pct: 130 },
         { cmd: 'fullview', offset_x: -1001 }, { cmd: 'fullview', offset_y: 1001 }, { cmd: 'fullview' }]);
     ok('a mode that is none, a scale or offset out of range, or nothing to set: refused, nothing written',
         badFv.every(function (x) { return x.ok === false && !!x.reason; }) &&
@@ -255,7 +260,7 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     ok('map.state.conf: the shared settings, every key', await when(function () { return same(state(), settings(1, 1, 70, 0, 0)); }), JSON.stringify(state()));
     ok('profiles.json: A\'s own settings with its change, the shared ones in effect', await when(function () {
         pf = profiles();
-        return same(pf.own[A], settings(1, 1, 50, 0, 0, 'panel-safe', 150, -30, 60)) && pf.active === null;
+        return same(pf.own[A], settings(1, 1, 50, 0, 0, 'panel-safe', 150, -30, 60, 0, 160)) && pf.active === null;
     }), JSON.stringify(pf));
     ok('the local conf untouched', fs.readFileSync(CONF, 'utf8') === LOCAL);
 
@@ -264,19 +269,19 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     await ask({ cmd: 'cluster', on: 0 });
     await when(function () { return state().cluster === 0 && profiles().shared.cluster === 0; });
     r = await ask({ cmd: 'profile', id: A });
-    ok('back to A: its own settings, changed', r.ok && r.own === true && r.changed === true && same(r.settings, settings(1, 1, 50, 0, 0, 'panel-safe', 150, -30, 60)));
+    ok('back to A: its own settings, changed', r.ok && r.own === true && r.changed === true && same(r.settings, settings(1, 1, 50, 0, 0, 'panel-safe', 150, -30, 60, 0, 160)));
     ok('map.state.conf: A\'s; profiles.json: the shared settings with B\'s changes', await when(function () {
         pf = profiles();
-        return same(state(), settings(1, 1, 50, 0, 0, 'panel-safe', 150, -30, 60)) && same(pf.shared, settings(0, 1, 70, 40, -20)) && pf.active === A;
+        return same(state(), settings(1, 1, 50, 0, 0, 'panel-safe', 150, -30, 60, 0, 160)) && same(pf.shared, settings(0, 1, 70, 40, -20)) && pf.active === A;
     }), JSON.stringify(pf));
     r = await ask({ cmd: 'profile', id: A });
     ok('the same profile again: nothing changes', r.ok && r.own === true && r.changed === false);
 
     /* The format a patchd and render without profiles read. */
     var lines = fs.readFileSync(STATE, 'utf8').split('\n').filter(Boolean);
-    ok('map.state.conf: only "key = value" lines of the ten map keys, fullview_mode a word', lines.length === 10 &&
+    ok('map.state.conf: only "key = value" lines of the eleven map keys, fullview_mode a word', lines.length === 11 &&
         lines.every(function (l) {
-            return /^(cluster|hud|hud_width_pct|hud_offset_x|hud_offset_y|hud_keep_shown|fullview_scale_pct|fullview_offset_x|fullview_offset_y) = -?\d+$/.test(l) ||
+            return /^(cluster|hud|hud_width_pct|hud_offset_x|hud_offset_y|hud_keep_shown|fullview_scale_pct|fullview_offset_x|fullview_offset_y|fullview_panel_scale_pct) = -?\d+$/.test(l) ||
                 /^fullview_mode = [a-z-]+$/.test(l);
         }), lines.join('|'));
 

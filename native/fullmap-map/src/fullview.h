@@ -48,10 +48,8 @@ enum class FullViewMode { Off, Classic, Stock, Central, Center, PanelSafe, Panel
 
 struct FullViewSettings {
     FullViewMode mode = FullViewMode::Off;
-    /* Parsed for compatibility and reported in the status, but no longer
-     * applied to a plan: the panel takes the profile's measured rectangle at
-     * its real ratio, never a zoomed one. */
-    unsigned scale_pct = 100;
+    unsigned scale_pct = 100;        /* source zoom for Classic */
+    unsigned panel_scale_pct = 100;  /* source zoom for fullscreen, without moving the quad */
     int offset_x = 0, offset_y = 0;   /* scene pixels, -1000..1000 */
     bool keep_aspect = true;
     bool transparent = true;   /* the rest of a panel scene stays clear */
@@ -421,6 +419,7 @@ struct FullViewPlan {
     std::string shape_mask;         /* r8 silhouette mask, absolute path; empty: none */
     uint32_t shape_mask_w = 0, shape_mask_h = 0;
     bool shape_mask_overlay = false;
+    bool refine_panel_edge = false;
     bool extend_map_edge = false;
     MapRect speed_window;           /* mask-local window over the factory speed; unset: none */
     int32_t speed_window_skew = 0;  /* its horizontal shear, mask px bottom->top */
@@ -451,6 +450,7 @@ public:
 
     bool set_mode(const std::string &text, std::string *err);
     bool set_scale_pct(unsigned pct, std::string *err);
+    bool set_panel_scale_pct(unsigned pct, std::string *err);
     bool set_offset(int x, int y, std::string *err);
     bool set_keep_aspect(bool keep) { settings_.keep_aspect = keep; return true; }
     bool set_transparent(bool transparent) { settings_.transparent = transparent; return true; }

@@ -13,9 +13,9 @@
 
 namespace woc {
 
-const char *const kMapStateKeys[10] = {"cluster", "hud", "hud_width_pct", "hud_offset_x", "hud_offset_y",
+const char *const kMapStateKeys[11] = {"cluster", "hud", "hud_width_pct", "hud_offset_x", "hud_offset_y",
                                        "hud_keep_shown", "fullview_mode", "fullview_scale_pct",
-                                       "fullview_offset_x", "fullview_offset_y"};
+                                       "fullview_offset_x", "fullview_offset_y", "fullview_panel_scale_pct"};
 
 namespace {
 
@@ -49,6 +49,8 @@ bool valid(const std::string &key, const std::string &value)
         return v >= -800 && v <= 800;
     if (key == "fullview_scale_pct")
         return v >= 50 && v <= 300;
+    if (key == "fullview_panel_scale_pct")
+        return v >= 100 && v <= 160 && v % 20 == 0;
     if (key == "fullview_offset_x" || key == "fullview_offset_y")
         return v >= -1000 && v <= 1000;
     return v == 0 || v == 1;

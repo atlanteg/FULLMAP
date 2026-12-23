@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake the OFL speed digits at high resolution; no vehicle assets or SDK needed."""
 from pathlib import Path
-from PIL import Image,ImageDraw,ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import hashlib
 root=Path(__file__).resolve().parent.parent
 fontpath=root/'tools/fonts/RussoOne-Regular.ttf'
@@ -13,6 +13,8 @@ sy=124/(bottom-top);sx=sy*0.90
 planes=[];adv=[]
 for ch in '0123456789':
  im=Image.new('L',(400,400));ImageDraw.Draw(im).text((32,280),ch,font=f,anchor='ls',fill=255)
+ # Open up the counters and soften the weight before resizing the glyph.
+ im=im.filter(ImageFilter.MinFilter(9))
  glyph=im.crop((32+left,280+top,32+260,280+bottom)).resize((round((260-left)*sx),124),Image.Resampling.LANCZOS)
  cell=Image.new('L',(128,128));cell.paste(glyph,(2,2))
  pixels=cell.tobytes();packed=[(pixels[i]>>4)<<4|(pixels[i+1]>>4) for i in range(0,len(pixels),2)]

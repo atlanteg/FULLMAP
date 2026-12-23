@@ -11,7 +11,8 @@ public:
     explicit StockVideoClient(const std::string &, const std::string & = cr::kDefaultSocket);
     // Includes paired-asset errors, translated to their public effect ref.
     std::function<void(const std::string &, uint32_t, const std::string &)> on_error;
-    uint32_t video(const cr::LayerOptions &, const cr::VideoOptions &, bool extend_map_edge = false);
+    uint32_t video(const cr::LayerOptions &, const cr::VideoOptions &, bool extend_map_edge = false,
+                   unsigned zoom_pct = 100, bool refine_panel_edge = false);
     void poll(int64_t);
     void set(uint32_t, const cr::LayerOptions &);
     void drop(uint32_t);
@@ -28,7 +29,8 @@ public:
     bool frame_waiting(uint32_t) const;
     size_t frame_bytes(uint32_t) const;
     static bool needs_effect(const cr::LayerOptions &, const cr::VideoOptions &);
-    static std::vector<float> crop(const cr::LayerOptions &, const cr::VideoOptions &, unsigned content_width = 0);
+    static std::vector<float> crop(const cr::LayerOptions &, const cr::VideoOptions &, unsigned content_width = 0,
+                                   unsigned zoom_pct = 100);
     static unsigned unpadded_map_width(const uint8_t *atlas, unsigned width, unsigned height);
 private:
     struct Video {
@@ -36,6 +38,7 @@ private:
         cr::LayerOptions lo;
         cr::VideoOptions vo;
         unsigned content_width = 0;
+        unsigned zoom_pct = 100;
         RightPadding right_padding;
         std::vector<uint8_t> raw, packed, scratch, rect, padded;
         int64_t seen_ms = 0, alert_ms = -1, pack_ms = -1;

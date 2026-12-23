@@ -209,6 +209,12 @@ int main() {
     assert(extension_layer.at("fs") == crk::map_edge_block_shader());
     assert(extension_layer.at("target") == "panel" && extension_layer.at("y") == "32");
     c.drop(extension);
+    const uint32_t fullscreen = c.video(extended, v, false, 100, true);
+    assert(fullscreen);
+    p.pump(c, 3000);
+    assert(p.last("layer", fullscreen).at("fs") == crk::map_edge_block_shader(false));
+    assert(p.last("layer", fullscreen).at("fs").find("extend_map_edge(") == std::string::npos);
+    c.drop(fullscreen);
     stable_right_padding();
     std::puts("stock_video_client: protocol, orientation/crop, shape, bounds, stall/repeat, reconnect and cleanup PASS");
 }

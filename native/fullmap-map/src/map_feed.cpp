@@ -818,7 +818,10 @@ void MapFeed::make_layer()
     lo_.h = q.h;
     lo_.visible = !hud_cards && (live_ && !frozen_ && picture_ == Picture::Shown);
     vo.external_mask = masked;
-    layer_ = client_.video(lo_, vo, fv.extend_map_edge && lo_.target == "panel" && !hosted());
+    panel_zoom_ = cfg_.target == "panel" && fv.target == "panel" && !fv.slot_mode
+        ? cfg_.fullview.settings().panel_scale_pct : 100;
+    const bool refine = fv.refine_panel_edge && lo_.target == "panel" && !hosted();
+    layer_ = client_.video(lo_, vo, refine && fv.extend_map_edge, panel_zoom_, refine);
     layer_packed_ = vo.always_packed;
     if (hosted())
         target_size(client_.targets, host_.into, &tw, &th);
@@ -1323,7 +1326,7 @@ void MapFeed::make_speed_pod(const FullViewPlan &fv, const crk::QuadRect &q, uin
     }
     ps.window = speed_cover_window((int32_t)q.x, (int32_t)q.y, q.w, q.h, cfg_.video.w, cfg_.video.h,
                                    (int32_t)rect.x, (int32_t)rect.y, rect.w, rect.h,
-                                   fv.fit == 1);
+                                   fv.fit == 1, panel_zoom_);
     cr::LayerOptions plo;
     plo.target = target_;
     plo.klass = "overlay";
@@ -1422,7 +1425,7 @@ void MapFeed::apply_pod_shift()
         pod_.pod.rect = r;
         pod_.window = speed_cover_window((int32_t)pod_.q.x, (int32_t)pod_.q.y, pod_.q.w, pod_.q.h,
                                          cfg_.video.w, cfg_.video.h, (int32_t)r.x, (int32_t)r.y, r.w, r.h,
-                                         pod_.cover);
+                                         pod_.cover, panel_zoom_);
         pod_.lo.x = (int)r.x;
         pod_.lo.y = (int)r.y;
         client_.set(pod_.layer, pod_.lo);
@@ -1450,7 +1453,7 @@ void MapFeed::apply_pod_shift()
             continue;
         gs.pod.rect = r;
         gs.window = speed_cover_window((int32_t)gs.q.x, (int32_t)gs.q.y, gs.q.w, gs.q.h, cfg_.video.w,
-                                       cfg_.video.h, (int32_t)r.x, (int32_t)r.y, r.w, r.h, gs.cover);
+                                       cfg_.video.h, (int32_t)r.x, (int32_t)r.y, r.w, r.h, gs.cover, panel_zoom_);
         gs.lo.x = (int)r.x;
         gs.lo.y = (int)r.y;
         client_.set(gs.layer, gs.lo);
@@ -1601,7 +1604,7 @@ void MapFeed::make_guidance_pod(const FullViewPlan &fv, const crk::QuadRect &q, 
         } else {
             ps.window = speed_cover_window((int32_t)q.x, (int32_t)q.y, q.w, q.h, cfg_.video.w, cfg_.video.h,
                                            (int32_t)rect.x, (int32_t)rect.y, rect.w, rect.h,
-                                           fv.fit == 1);
+                                           fv.fit == 1, panel_zoom_);
         }
         cr::LayerOptions plo;
         plo.target = card_target;
@@ -1748,7 +1751,7 @@ void MapFeed::make_bc_pod(const FullViewPlan &fv, const crk::QuadRect &q, uint32
     bs.pod = pod;
     bs.pod.rect = rect;
     bs.window = speed_cover_window((int32_t)q.x, (int32_t)q.y, q.w, q.h, cfg_.video.w, cfg_.video.h,
-                                   (int32_t)rect.x, (int32_t)rect.y, rect.w, rect.h, fv.fit == 1);
+                                   (int32_t)rect.x, (int32_t)rect.y, rect.w, rect.h, fv.fit == 1, panel_zoom_);
     cr::LayerOptions plo;
     plo.target = target_;
     plo.klass = "overlay";
@@ -1861,7 +1864,7 @@ void MapFeed::make_info_pod(unsigned i, const FullViewPlan &fv, const crk::QuadR
     }
     ps.under = speed_cover_window((int32_t)q.x, (int32_t)q.y, q.w, q.h, cfg_.video.w, cfg_.video.h,
                                   (int32_t)ip.rect.x, (int32_t)ip.rect.y, ip.rect.w, ip.rect.h,
-                                  fv.fit == 1);
+                                  fv.fit == 1, panel_zoom_);
     ps.card.x = ip.src.x;
     ps.card.y = ip.src.y;
     ps.card.w = ip.src.w;
@@ -2845,7 +2848,7 @@ void MapFeed::send_pending(int64_t now_ms)
         if (!classic_padding_.initialized())
             classic_padding_.observe(StockVideoClient::unpadded_map_width(held_.data(), shape_.w, shape_.h));
         const unsigned content = classic_padding_.width();
-        const unsigned zoom = std::max(100u, std::min(130u, cfg_.fullview.settings().scale_pct));
+        const unsigned zoom = std::max(100u, std::min(160u, cfg_.fullview.settings().scale_pct));
         const unsigned previous_width = shape_.crop_w;
         shape_.crop_x = shape_.crop_y = shape_.crop_h = 0;
         shape_.crop_w = content;
@@ -3036,6 +3039,7 @@ FeedStatus MapFeed::status(const std::string &decode, const std::string &stream)
     s.fullview_experimental = fv.enabled && fv.experimental;
     s.fullview_warning = fv.enabled ? fv.warning : std::string();
     s.fullview_scale_pct = (int)cfg_.fullview.settings().scale_pct;
+    s.fullview_panel_scale_pct = cfg_.fullview.settings().panel_scale_pct;
     s.fullview_offset_x = cfg_.fullview.settings().offset_x;
     s.fullview_offset_y = cfg_.fullview.settings().offset_y;
     s.hud_width_pct = cfg_.hud_width_pct;

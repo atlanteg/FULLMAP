@@ -330,7 +330,7 @@ function checkShippedLayout() {
     const menu = {
         1: ['wocTitle', 'wocHeadGeneral', 'wocShowOn', 'wocFullmapLanguage', 'wocOverspeedAlert',
             'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocModeImmersive', 'wocModeSoftEdge',
-            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocClassicScale', 'wocNavCards', 'wocNavHud',
+            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocMapScale', 'wocNavCards', 'wocNavHud',
             'wocLogs', 'wocNavAbout'],
         2: ['wocLogsTitle', 'wocHeadCarPlay', 'wocFullviewCar', 'wocStatus', 'wocWifi', 'wocWifiHint',
             'wocProfile', 'wocRestart', 'wocRestartStatus', 'wocCapture', 'wocCaptureStatus', 'wocLogsSave',
@@ -378,9 +378,9 @@ function checkShippedLayout() {
         byName[name].desc.properties.Focusable.value === 3), 'wocShowOn');
     const dropdown = 'LT_DropDownMenu_1Row_2Col3070';
     const choices = {
-        wocShowOn: ['Cluster', 'HUD (experimental)', 'Off'],
+        wocShowOn: ['Cluster', 'HUD (experimental)', 'Cluster + HUD', 'Off'],
         wocMapColours: ['Auto', 'Light', 'Dark'],
-        wocClassicScale: ['100 %', '110 %', '120 %', '130 %'],
+        wocMapScale: ['100 %', '120 %', '140 %', '160 %'],
         wocCardPreset: ['No badge', 'M badge', 'Attention camera', 'Both'],
         wocCardWhich: ['Speed card', 'Turn card', 'Trip bar']
     };
@@ -435,13 +435,15 @@ async function main() {
         colours.pick(2);
         await until('dark map chosen', () => patch.received.some((m) => m.cmd === 'carplay-view' && m.colours === 'night'));
 
-        const mode = { fullview_mode: 'panel-safe', fullview_map_extension: 0, fullview_scale_pct: 100 };
+        const mode = { fullview_mode: 'panel-safe', fullview_map_extension: 0, fullview_scale_pct: 100,
+            fullview_panel_scale_pct: 100 };
         const renderStatus = render._status.bind(render);
         render._status = () => Object.assign(renderStatus(), mode);
         render.on('command', (m) => {
             if (m.cmd !== 'fullview') return;
             if (m.mode) mode.fullview_mode = m.mode;
             if (m.scale_pct != null) mode.fullview_scale_pct = Number(m.scale_pct);
+            if (m.panel_scale_pct != null) mode.fullview_panel_scale_pct = Number(m.panel_scale_pct);
             render.announce(render.state, render.reason);
         });
         const extension = byName.wocModeMapExtension;
@@ -455,13 +457,18 @@ async function main() {
         byName.wocModeClassic.press();
         await until('Classic selected and saved', () => mode.fullview_mode === 'classic' &&
             !byName.wocNavCards.enabled && patch.received.some((m) => m.cmd === 'fullview' && m.mode === 'classic'));
-        await until('Classic zoom available', () => byName.wocClassicScale.visible && byName.wocClassicScale.enabled);
-        byName.wocClassicScale.pick(2);
-        await until('Classic zoom saved', () => mode.fullview_scale_pct === 120 &&
-            patch.received.some((m) => m.cmd === 'fullview' && m.scale_pct === 120));
+        await until('Classic zoom available', () => byName.wocMapScale.visible && byName.wocMapScale.enabled);
+        byName.wocMapScale.pick(3);
+        await until('Classic zoom saved', () => mode.fullview_scale_pct === 160 &&
+            patch.received.some((m) => m.cmd === 'fullview' && m.scale_pct === 160));
         byName.wocModeImmersive.press();
         await until('back to fullscreen with widgets', () => mode.fullview_mode === 'panel-safe' &&
-            byName.wocNavCards.enabled && !byName.wocClassicScale.visible);
+            byName.wocNavCards.enabled && byName.wocMapScale.visible && byName.wocMapScale.cells.HeaderText === 'Size: 100 %');
+        await sleep(450);
+        byName.wocMapScale.pick(2);
+        await until('fullscreen zoom saved separately', () => mode.fullview_panel_scale_pct === 140 &&
+            mode.fullview_scale_pct === 160 &&
+            patch.received.some((m) => m.cmd === 'fullview' && m.panel_scale_pct === 140));
         console.log('ok   the map colour picker and fullscreen extension and Classic modes send the correct choices');
 
         /* a card's Move button acts on the card the drop-down chose, and the
@@ -567,13 +574,12 @@ async function main() {
         render.announce(render.state, render.reason);
         await until('enabled again', () => keep.enabled === true);
         await sleep(450);
-        /* The legacy both-displays setting is read correctly even though
-         * the picker offers only Map mode, HUD mode and Off. */
+        /* A HUD mapping error preserves the stored both-displays choice. */
         render.cluster = 1;
         render.hudState = 'disabled';
         render.announce(render.state, render.reason);
         await until('disabled after errors', () => byName.wocHud.text === 'HUD map: Disabled after errors' &&
-            showOn.shown() === 'Show on: Map mode' && byName.wocGuide.enabled === true &&
+            showOn.shown() === 'Show on: Map mode + HUD' && byName.wocGuide.enabled === true &&
             hudRows().every((e) => e === false) && byName.wocHudCentre.enabled === false);
         render.hudState = null;
         render.received.length = 0;
@@ -589,7 +595,7 @@ async function main() {
         const saves = () => patch.received.filter((m) => /^(cluster|hud)$/.test(m.cmd)).length;
         let saved = saves();
         await sleep(450);
-        showOn.pick(2);
+        showOn.pick(3);
         await until('off from the cluster', () => render.cluster === 0 && render.hud === 0 && offShown());
         assert.deepStrictEqual(render.received, [{ cmd: 'cluster', on: '0' }], 'only the cluster off');
         await until('off saved', () => saves() === saved + 1);
@@ -599,15 +605,17 @@ async function main() {
         byName.wocHudLeft.emit('action');
         await sleep(100);
         assert.deepStrictEqual(render.received, [], 'greyed while off: nothing sent');
-        render.cluster = 1;
-        render.hud = 1;
-        render.announce(render.state, render.reason);
-        await until('legacy both from the renderer', () => showOn.shown() === 'Show on: Map mode' &&
-            hudRows().every((e) => e === true) && byName.wocGuide.enabled === true);
-        render.received.length = 0;
         saved = saves();
         await sleep(450);
         showOn.pick(2);
+        await until('both outputs shown', () => render.cluster === 1 && render.hud === 1 &&
+            showOn.shown() === 'Show on: Map mode + HUD' && hudRows().every((e) => e === true) && byName.wocGuide.enabled === true);
+        assert.deepStrictEqual(render.received, [{ cmd: 'cluster', on: '1' }, { cmd: 'hud', on: '1' }]);
+        await until('both outputs saved', () => saves() === saved + 2);
+        render.received.length = 0;
+        saved = saves();
+        await sleep(450);
+        showOn.pick(3);
         await until('off from both', () => render.cluster === 0 && render.hud === 0 && offShown());
         assert.deepStrictEqual(render.received, [{ cmd: 'cluster', on: '0' }, { cmd: 'hud', on: '0' }], 'both off');
         await until('off from both saved', () => saves() === saved + 2);
@@ -745,7 +753,7 @@ async function main() {
         console.log('ok   CarPlay Wi-Fi: 5 GHz alone, 2.4 GHz with the line under it; neither while the band is unknown');
 
         assert.deepStrictEqual([...shownOrHidden].filter((name) => !/^wocLogs/.test(name)).sort(),
-            ['wocCapture', 'wocCaptureStatus', 'wocClassicScale', 'wocRestart', 'wocRestartStatus', 'wocWifi', 'wocWifiHint'],
+            ['wocCapture', 'wocCaptureStatus', 'wocMapScale', 'wocRestart', 'wocRestartStatus', 'wocWifi', 'wocWifiHint'],
             'the settings rows stay in place while status rows come and go');
         ['wocGuide', 'wocShowOn', 'wocProfile', 'wocHudSize', 'wocHudLeft', 'wocHudCentre', 'wocHudKeep']
             .forEach((n) => assert.deepStrictEqual([...byName[n].enabledSeen].sort(), [false, true], `${n} greyed and enabled in place`));
