@@ -10,6 +10,13 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.2 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.7
+
+- В компактном режиме HUD ползунок меняет размер карты. Навигационные
+  подсказки сохраняют своё место.
+- На совместимой приборке ID7 переход внизу стал плавнее по обе стороны
+  от стрелки, а край карты отступает от отметки 40 на спидометре.
+
 ## Что изменено в 3.1.6
 
 - В классическом и полноэкранных видах доступны 100, 120, 140 и 160 %. Каждый
@@ -196,6 +203,13 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.2, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.7
+
+- The size slider resizes the compact HUD map while the guidance cards
+  stay in place.
+- On compatible ID7 clusters, the bottom map edge blends more smoothly on
+  both sides of the vehicle marker and clears the 40 mark on the speedometer.
 
 ### What's new in 3.1.6
 

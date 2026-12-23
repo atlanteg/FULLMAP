@@ -88,9 +88,9 @@
 "    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);\n" \
 "    return mix(b, a, h) - k * h * (1.0 - h);\n" \
 "}\n" \
-"vec3 cluster_arc_field() {\n" \
+"vec3 cluster_arc_field_at(vec2 uv) {\n" \
 "    vec2 hs = max(u_corners.xy, vec2(1.0));\n" \
-"    vec2 p = v_uv * (2.0 * hs);\n" \
+"    vec2 p = uv * (2.0 * hs);\n" \
 "    float feather = clamp(u_shape.w, 1.0, 1000.0);\n" \
 "    /* Fullscreen ID7 bezel-fitted contour (ported from cockpit+): polynomial\n" \
 "       side curves + gentle top/bottom arches joined via normalized smin.\n" \
@@ -193,6 +193,7 @@
 "       there once the straight ramps are applied. */\n" \
 "    return vec3(d, feather_use, topA * (u_fade.w < 0.5 ? bot : 1.0));\n" \
 "}\n" \
+"vec3 cluster_arc_field() { return cluster_arc_field_at(v_uv); }\n" \
 "float cluster_arc(vec3 f) {\n" \
 "    return clamp((1.0 - smoothstep(-f.y, 0.0, f.x)) * f.z, 0.0, 1.0);\n" \
 "}\n" \

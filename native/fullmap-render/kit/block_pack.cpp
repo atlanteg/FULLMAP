@@ -82,20 +82,38 @@ static const char *const kBlockSample = R"(vec3 sample_block(vec2 blk, vec2 q) {
 }
 )";
 static const char *const kBlockColor = "    vec3 c = sample_block(blk, q);\n";
+static const char *const kSpeedometerClearance = R"(
+float speedometer_clearance(vec2 p) {
+    // Recede from the 40 graduation along the left contour, blending back above and below it.
+    float at_40 = smoothstep(389.0, 429.0, p.y) * (1.0 - smoothstep(480.0, 525.0, p.y));
+    return mix(1.0, smoothstep(246.0, 300.0, p.x), at_40);
+}
+)";
 static const char *const kPanelEdge = R"(
-float panel_edge_alpha(vec2 p, vec3 arc, float mask, float marker_strength) {
+// Integral of smoothstep, continued linearly after the ramp.
+float edge_ramp_area(float t) {
+    float u = clamp(t, 0.0, 1.0);
+    return u * u * u * (1.0 - 0.5 * u) + max(t - 1.0, 0.0);
+}
+float panel_edge_alpha(vec2 p, vec3 arc, float mask, float depth) {
     // The lower left speed graduations follow the existing contour.
     if (p.x < 530.0 && p.y > 375.0 && p.y < 620.0) {
         float near_scale = 1.0 - smoothstep(6.0, 70.0, -arc.x);
         float lower_arc = smoothstep(375.0, 429.0, p.y) * (1.0 - smoothstep(584.0, 620.0, p.y));
         mask *= 1.0 - 0.24 * near_scale * lower_arc * (1.0 - smoothstep(470.0, 530.0, p.x));
     }
-    // Carry the map down under the position marker, with long blends on both sides.
-    // The sign and the bottom status row lie outside this region.
-    if (p.x > 772.0 && p.x < 1136.0 && p.y > 564.0 && p.y < 638.0) {
-        float across = smoothstep(772.0, 919.0, p.x) * (1.0 - smoothstep(996.0, 1136.0, p.x));
-        float down = smoothstep(564.0, 584.0, p.y) * (1.0 - smoothstep(615.0, 638.0, p.y));
-        mask += (1.0 - mask) * across * down * marker_strength;
+    // Bend the same lower contour under the position marker. The wide,
+    // near-linear shoulders ease in and out with zero end slope and curvature.
+    float centre = abs(p.x - 960.0);
+    if (centre < 286.0 && p.y > 520.0) {
+        float t = clamp((286.0 - centre) / 264.0, 0.0, 1.0);
+        const float ramp = 0.20;
+        float along = (edge_ramp_area(t / ramp) - edge_ramp_area((t - 1.0 + ramp) / ramp)) *
+                      (ramp / (1.0 - ramp));
+        float end_y = 606.0 + depth * along;
+        float shift = (depth * along + (end_y - p.y) * 0.56 * along) *
+                      smoothstep(520.0, 562.0, p.y);
+        mask = cluster_mask(cluster_arc_field_at(v_uv - vec2(0.0, shift / 608.0)));
     }
     return mask;
 }
@@ -137,15 +155,25 @@ static const char *const kBlockOutput = R"(    /* Both quads must fade identical
 static const std::string kDirectBlockShader = std::string(kBlockHeader) + kBlockSample + kBlockCoords + kBlockColor + kBlockOutput;
 const char *const kBlockFragmentShader = kDirectBlockShader.c_str();
 
-const char *map_edge_block_shader(bool extend)
+const char *map_edge_block_shader(PanelEdge edge)
 {
     static const char *const scene = "    vec2 scene = vec2(144.0, 32.0) + v_uv * vec2(1632.0, 608.0);\n";
-    static const std::string common = std::string(kBlockHeader) + kBlockSample + kPanelEdge;
-    static const std::string panel = common + kBlockCoords + kBlockColor + scene +
-        "    mask = panel_edge_alpha(scene, arc, mask, 0.84);\n" + kBlockOutput;
-    static const std::string extended = common + kMapEdge + kBlockCoords + kBlockColor + scene +
-        "    mask = panel_edge_alpha(scene, arc, mask, 1.0);\n    extend_map_edge(scene, c, mask);\n" + kBlockOutput;
-    return extend ? extended.c_str() : panel.c_str();
+    static const char *const clearance = "    float clear40 = speedometer_clearance(scene);\n"
+                                         "    mask *= clear40;\n    alert *= clear40;\n";
+    static const std::string common = std::string(kBlockHeader) + kBlockSample + kSpeedometerClearance;
+    static const std::string soft = common + kBlockCoords + kBlockColor + scene + clearance + kBlockOutput;
+    static const std::string panel = common + kPanelEdge + kBlockCoords + kBlockColor + scene +
+        "    mask = panel_edge_alpha(scene, arc, mask, 29.0);\n" + clearance + kBlockOutput;
+    static const std::string extended = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
+        "    mask = panel_edge_alpha(scene, arc, mask, 32.0);\n    extend_map_edge(scene, c, mask);\n" +
+        clearance + kBlockOutput;
+    switch (edge) {
+    case PanelEdge::Fullscreen: return panel.c_str();
+    case PanelEdge::Soft: return soft.c_str();
+    case PanelEdge::Extended: return extended.c_str();
+    case PanelEdge::None: return kBlockFragmentShader;
+    }
+    return kBlockFragmentShader;
 }
 
 std::string map_block_shader()

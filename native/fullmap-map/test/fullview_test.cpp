@@ -629,7 +629,7 @@ int main()
             "the soft edge keeps the fullscreen map position and size");
     check(soft.target == "panel" && soft.shape_mask_overlay && soft.shape_mask_w == 816 &&
               soft.shape_mask_h == 304 && soft.shape.fade_bottom == 48 && soft.shape.arch == 400 &&
-              !soft.extend_map_edge && !soft.refine_panel_edge,
+              !soft.extend_map_edge && soft.refine_panel_edge,
           "the soft-edge variant uses the tested clearance over the original contour");
     {
         std::ifstream clearance(soft.shape_mask, std::ios::binary);

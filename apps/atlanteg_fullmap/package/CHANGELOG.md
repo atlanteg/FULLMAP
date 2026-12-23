@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.7
+
+- Make the HUD slider resize the compact map while keeping guidance cards anchored.
+- Smooth the lower ID7 fullscreen map edge around the vehicle marker and clear the 40 speedometer marking.
+
 ## 3.1.6
 
 - Save separate 100, 120, 140 and 160% zoom settings for Classic and fullscreen in each driver profile.

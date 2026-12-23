@@ -114,6 +114,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"cluster\":" + (s.cluster ? "1" : "0") +
            ",\"turnview_paused\":" + (turnview_paused ? "1" : "0") + ",\"hud\":" + (s.hud ? "1" : "0") + ",\"hud_state\":" + json_escape(s.hud_state) +
            ",\"hud_width_pct\":" + std::to_string(s.hud_width_pct) +
+           ",\"hud_standard_width_pct\":" + std::to_string(s.hud_standard_width_pct) +
            ",\"hud_x\":" + std::to_string(s.hud_offset_x) + ",\"hud_y\":" + std::to_string(s.hud_offset_y) +
            /* The app's Full view section reads these and nothing else: it
             * greys the two mode buttons out unless fullview_mode is a string

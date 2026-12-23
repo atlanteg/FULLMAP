@@ -89,10 +89,10 @@ std::vector<float> StockVideoClient::crop(const cr::LayerOptions &lo, const cr::
     if (padded_h) { c[1] *= (float)v.h / padded_h; c[3] *= (float)v.h / padded_h; }
     return c;
 }
-uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOptions &vo, bool extend_map_edge,
-                                 unsigned zoom_pct, bool refine_panel_edge)
+uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOptions &vo, crk::PanelEdge edge,
+                                 unsigned zoom_pct)
 {
-    if (zoom_pct <= 100 && !extend_map_edge && !refine_panel_edge && !needs_effect(lo, vo)) return cr::Client::video(lo, vo);
+    if (zoom_pct <= 100 && edge == crk::PanelEdge::None && !needs_effect(lo, vo)) return cr::Client::video(lo, vo);
     // Never truncate a non-block-aligned picture or lose its transparency.
     if (!vo.w || vo.h < 2 || vo.w > 1920 || vo.h > 720 || vo.w % 4 || vo.h % 2 ||
         !lo.w || !lo.h || lo.w > 1920 || lo.h > 720 || videos_.size() >= 16) return 0;
@@ -102,8 +102,7 @@ uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOpti
     const uint32_t asset = cr::Client::asset(ao);
     if (!asset) return 0;
     cr::EffectOptions eo;
-    eo.fs = extend_map_edge || refine_panel_edge
-        ? crk::map_edge_block_shader(extend_map_edge) : crk::kBlockFragmentShader;
+    eo.fs = crk::map_edge_block_shader(edge);
     cr::LayerOptions hidden = lo; hidden.visible = false;
     const uint32_t ref = cr::Client::effect(hidden, eo);
     if (!ref) { cr::Client::drop(asset); return 0; }

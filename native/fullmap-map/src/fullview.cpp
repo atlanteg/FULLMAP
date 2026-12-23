@@ -1449,7 +1449,8 @@ FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint
     if (mode == FullViewMode::PanelSoft)
         p.shape.fade_bottom = 48;
     // These transitions are aligned with the instruments on the measured ID7 layout.
-    p.refine_panel_edge = (mode == FullViewMode::PanelSafe || mode == FullViewMode::PanelExtended) &&
+    p.refine_panel_edge = (mode == FullViewMode::PanelSafe || mode == FullViewMode::PanelSoft ||
+                           mode == FullViewMode::PanelExtended) &&
                           profile_.shape.arch == 400 && tw == 1920 && th == 720 &&
                           p.rect.x == 144 && p.rect.y == 32 && p.rect.w == 1632 && p.rect.h == 608;
     p.extend_map_edge = p.refine_panel_edge && mode == FullViewMode::PanelExtended;

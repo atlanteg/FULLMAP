@@ -1280,14 +1280,15 @@ static void hud_trip_card()
         unsigned matches = 0;
         for (const auto *l : b.svc->compositor().layers()) {
             const auto &r = l->params.rect;
-            if (l->target() == 2 && r.x == x && r.w == 304 &&
-                ((r.h == 120 && r.y == y) || (r.h == 80 && r.y == y - 80) || (r.h == 44 && r.y == y + 120)))
+            if (l->target() == 2 &&
+                ((r.x == x + 44 && r.y == y + 18 && r.w == 216 && r.h == 84) ||
+                 (r.x == x && r.w == 304 && ((r.h == 80 && r.y == y - 80) || (r.h == 44 && r.y == y + 120)))))
                 ++matches;
         }
         return matches == 3;
     };
     pump(1200, &f1);
-    ok("hud split: the map and both navigation cards start in their profile positions", split_at(368, 196));
+    ok("hud split: the saved 60% map is centred and both cards start in their profile positions", split_at(368, 196));
     feeds.set_hud_offset(24, -10);
     pump(1200, &f1);
     ok("hud split: offsets move the map and both cards together", split_at(392, 186));
@@ -1748,6 +1749,42 @@ static void id7_guidance_visibility_and_crop()
     BcStore::instance().set(BcData());
     pump(100, false);
     ok("widgets: BC Off hides the selected panel page", bc && !bc->params.visible);
+
+    const auto hud_content_at = [&](int x, int y, uint32_t w, uint32_t h) {
+        for (const crs::Layer *layer : b.svc->compositor().layers()) {
+            const auto &r = layer->params.rect;
+            if (layer->target() == 2 && layer->params.klass == crs::Klass::Content && layer->params.visible &&
+                r.x == x && r.y == y && r.w == w && r.h == h)
+                return true;
+        }
+        return false;
+    };
+    feeds.set_hud(true);
+    pump(1200, true);
+    ok("id7 HUD map: Standard fills the profiled area at the slider maximum",
+       hud_content_at(368, 196, 304, 120) && feeds.status("decode").hud_standard_width_pct == 85);
+    feeds.set_hud_width(40);
+    pump(1000, true);
+    h_turn = find_layer(2, "image", 304, 80);
+    h_trip = find_layer(2, "image", 304, 44);
+    ok("id7 HUD map: 40% resizes its quad and keeps the two cards anchored",
+       hud_content_at(448, 228, 144, 56) && h_turn && h_turn->params.rect.x == 368 &&
+       h_turn->params.rect.y == 116 && h_trip && h_trip->params.rect.x == 368 && h_trip->params.rect.y == 316);
+    feeds.set_hud_offset(20, -10);
+    pump(300, true);
+    ok("id7 HUD map: the offset moves the 40% map and both cards together",
+       hud_content_at(468, 218, 144, 56) &&
+       h_turn && h_turn->params.rect.x == 388 && h_turn->params.rect.y == 106 &&
+       h_trip && h_trip->params.rect.x == 388 && h_trip->params.rect.y == 306);
+    feeds.set_hud_offset(0, 0);
+    feeds.set_hud_width(20);
+    pump(1000, true);
+    ok("id7 HUD map: the smallest setting keeps a usable video texture", hud_content_at(480, 240, 80, 32));
+    feeds.set_hud_width(85);
+    pump(1000, true);
+    ok("id7 HUD map: 85% restores the full profiled area", hud_content_at(368, 196, 304, 120));
+    feeds.set_hud_width(0);
+    feeds.set_hud(false);
 
     ok("id7 e2e: switch to stock map", feeds.set_fullview(fv_stock, &err));
     /* Stationary stream (repeat only) AND moving stream must both show turn & trip cards. */

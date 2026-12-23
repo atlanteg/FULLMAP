@@ -526,6 +526,12 @@ async function main() {
         /* ---- where the map shows, and the HUD ---- */
         const showOn = byName.wocShowOn;
         const size = byName.wocHudSize;
+        mode.hud_standard_width_pct = 85;
+        render.announce(render.state, render.reason);
+        await until('compact HUD: Standard is at the largest slider position', () =>
+            size.text === 'Size: Standard' && size.cells['0:Value'] === 11);
+        delete mode.hud_standard_width_pct;
+        render.announce(render.state, render.reason);
         const hudRows = () => ['wocHudKeep', 'wocHudSize', 'wocHudLeft', 'wocHudRight', 'wocHudUp', 'wocHudDown'].map((n) => byName[n].enabled);
         await until('the cluster, the HUD off', () => showOn.shown() === 'Show on: Map mode' && showOn.enabled === true &&
             byName.wocHud.text === 'HUD map: Off' && size.text === 'Size: Standard' && size.cells['0:Value'] === 5 &&

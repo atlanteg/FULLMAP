@@ -416,6 +416,18 @@ MapFeed::MapFeed(const FeedConfig &cfg)
 /* The HUD's square of map: defined below, where the cards' own places are. */
 bool hud_square_rect(const FullViewPlan &fv, uint32_t tw, uint32_t th, const crk::QuadRect &q, MapRect *out);
 
+/* Keep the map inside the profiled HUD area. The cards keep the full
+ * area's anchors, so resizing the map leaves the reserved speed/ADAS area clear. */
+static crk::QuadRect resize_hud_map(crk::QuadRect q, unsigned pct)
+{
+    if (!pct || pct >= kHudMaxPct || q.w < 64 || q.h < 32)
+        return q;
+    const double scale = std::max({(double)pct / kHudMaxPct, 64.0 / q.w, 32.0 / q.h});
+    const uint32_t w = std::min(q.w, (uint32_t)std::lround(q.w * scale / 4) * 4);
+    const uint32_t h = std::min(q.h, (uint32_t)std::lround(q.h * scale / 4) * 4);
+    return crk::QuadRect{q.x + (((q.w - w) / 2) & ~1u), q.y + (((q.h - h) / 2) & ~1u), w, h};
+}
+
 void MapFeed::make_layer()
 {
     alert_capable_ = false;
@@ -514,14 +526,16 @@ void MapFeed::make_layer()
     vo.shape_fade_top = vo.shape_fade_bottom = vo.shape_feather_top = 0;
     vo.shape_fade_black = false;
     const FullViewPlan fv = cfg_.fullview.plan(tw, th, cfg_.video.w, cfg_.video.h);
-    /* On the HUD the map is the square between the two cards, not the stock
-     * 453x200 picture beside them: the wide picture was taken out and the map
-     * itself cut square into the gap, so this quad IS the square and the crop
-     * below is what makes it square instead of squeezed. */
+    /* The compact HUD map has a profile-defined area between the cards.
+     * The width setting scales the map within that area. The area itself
+     * still anchors both cards and follows the HUD position offset. */
     hud_square_ = MapRect();
+    crk::QuadRect hud_card_anchor{};
     if (cfg_.target == "hud" && !cfg_.hud_cards_only && fv.enabled && fv.hud_mini &&
-        hud_square_rect(fv, tw, th, quad(tw, th, false), &hud_square_))
-        q = hud_position(crk::QuadRect{hud_square_.x, hud_square_.y, hud_square_.w, hud_square_.h}, tw, th);
+        hud_square_rect(fv, tw, th, crk::map_quad(tw, th, cfg_.video.w, cfg_.video.h), &hud_square_)) {
+        hud_card_anchor = hud_position(crk::QuadRect{hud_square_.x, hud_square_.y, hud_square_.w, hud_square_.h}, tw, th);
+        q = hosted() ? hud_card_anchor : resize_hud_map(hud_card_anchor, cfg_.hud_width_pct);
+    }
     if (hud_square_.set() && !cfg_.scale_down)
         log_warn("render: the HUD's square of map needs hud_scale_down = 1; without it the "
                  "picture is not cropped to the square");
@@ -820,8 +834,15 @@ void MapFeed::make_layer()
     vo.external_mask = masked;
     panel_zoom_ = cfg_.target == "panel" && fv.target == "panel" && !fv.slot_mode
         ? cfg_.fullview.settings().panel_scale_pct : 100;
-    const bool refine = fv.refine_panel_edge && lo_.target == "panel" && !hosted();
-    layer_ = client_.video(lo_, vo, refine && fv.extend_map_edge, panel_zoom_, refine);
+    crk::PanelEdge edge = crk::PanelEdge::None;
+    if (fv.refine_panel_edge && lo_.target == "panel" && !hosted()) {
+        edge = crk::PanelEdge::Fullscreen;
+        if (fv.extend_map_edge)
+            edge = crk::PanelEdge::Extended;
+        else if (cfg_.fullview.resolved_mode() == FullViewMode::PanelSoft)
+            edge = crk::PanelEdge::Soft;
+    }
+    layer_ = client_.video(lo_, vo, edge, panel_zoom_);
     layer_packed_ = vo.always_packed;
     if (hosted())
         target_size(client_.targets, host_.into, &tw, &th);
@@ -904,7 +925,7 @@ void MapFeed::make_layer()
      * full-panel profile's rects are in a different pixel space. */
     if (layer_ && fv.enabled && (fv.target == "panel" || fv.target == "map") &&
         (fv.guidance_pod.enabled || fv.trip_pod.enabled))
-        make_guidance_pod(fv, q, tw, th);
+        make_guidance_pod(fv, hud_square_.set() && !hosted() ? hud_card_anchor : q, tw, th);
     if (layer_ && !scaling_ && cfg_.target != "hud" && fv.enabled && !fv.slot_mode &&
         fv.target == "panel" && fv.bc_pod.enabled)
         make_bc_pod(fv, q, tw, th);
@@ -2080,9 +2101,10 @@ void MapFeed::set_hud_offset(int dx, int dy)
     /* hosted, the host places it: the offset waits for the HUD's own */
     if (cfg_.target != "hud" || !layer_ || hosted() || !target_size(client_.targets, "hud", &tw, &th))
         return;
-    const crk::QuadRect q = hud_square_.set() ?
+    const crk::QuadRect anchor = hud_square_.set() ?
         hud_position(crk::QuadRect{hud_square_.x, hud_square_.y, hud_square_.w, hud_square_.h}, tw, th) :
         quad(tw, th);
+    const crk::QuadRect q = hud_square_.set() ? resize_hud_map(anchor, cfg_.hud_width_pct) : anchor;
     lo_.x = (int)q.x;
     lo_.y = (int)q.y;
     client_.set(layer_, lo_);
@@ -2091,11 +2113,11 @@ void MapFeed::set_hud_offset(int dx, int dy)
         GuidancePodSlot &gs = guidance_[c];
         if (!gs.layer)
             continue;
-        const MapRect r = hud_card_rect(gs.pod, tw, th, q, cfg_.hud_cards_only, c == 1);
+        const MapRect r = hud_card_rect(gs.pod, tw, th, anchor, cfg_.hud_cards_only, c == 1);
         if (r.x == gs.pod.rect.x && r.y == gs.pod.rect.y)
             continue;
         gs.pod.rect = r;
-        gs.q = q;
+        gs.q = anchor;
         gs.lo.x = (int)r.x;
         gs.lo.y = (int)r.y;
         client_.set(gs.layer, gs.lo);
@@ -3043,6 +3065,7 @@ FeedStatus MapFeed::status(const std::string &decode, const std::string &stream)
     s.fullview_offset_x = cfg_.fullview.settings().offset_x;
     s.fullview_offset_y = cfg_.fullview.settings().offset_y;
     s.hud_width_pct = cfg_.hud_width_pct;
+    s.hud_standard_width_pct = hud_square_.set() ? kHudMaxPct : 0;
     s.hud_offset_x = placed_x_;
     s.hud_keep_shown = cfg_.hud_keep_shown;
     s.hud_offset_y = placed_y_;

@@ -141,6 +141,7 @@ struct FeedStatus {
     bool hud = false;              /* the HUD setting (MapFeeds) */
     std::string hud_state = "off";   /* off, disabled, or the HUD feed's state */
     unsigned hud_width_pct = 0;   /* the HUD map's size setting (0: the default) */
+    unsigned hud_standard_width_pct = 0;
     int hud_offset_x = 0, hud_offset_y = 0;   /* and where it is moved to from the centre */
     /* FullView Engine's setting as the render has it (mode off: inactive). */
     std::string fullview_mode;

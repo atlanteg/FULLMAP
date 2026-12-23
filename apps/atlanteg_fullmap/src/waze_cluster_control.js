@@ -605,14 +605,15 @@ class WazeClusterControl extends EventEmitter {
     }
 
     /* The size as a slider position, 0 (HUD_MIN_PCT) to HUD_SIZE_STEPS
-     * (HUD_MAX_PCT); Standard sits at the step at or below its ~57 %. Null
-     * while the render has not said. */
+     * (HUD_MAX_PCT). Compact HUD maps report where Standard sits; older
+     * renderers use the fitted box at about 57%. */
     hudSizeStep() {
         const w = this.hudWidth();
         if (w == null) {
             return null;
         }
-        const pct = Math.max(HUD_MIN_PCT, Math.min(HUD_MAX_PCT, w || HUD_STANDARD_PCT));
+        const standard = (this.renderStatus && this.renderStatus.hud_standard_width_pct) || HUD_STANDARD_PCT;
+        const pct = Math.max(HUD_MIN_PCT, Math.min(HUD_MAX_PCT, w || standard));
         return Math.floor((pct - HUD_MIN_PCT) / HUD_STEP_PCT);
     }
 

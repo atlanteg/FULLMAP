@@ -2,6 +2,7 @@
 #ifndef FULLMAP_STOCK_VIDEO_CLIENT_H
 #define FULLMAP_STOCK_VIDEO_CLIENT_H
 #include "cluster_render/client.h"
+#include "block_pack.h"
 #include "right_padding.h"
 namespace woc {
 // Producer-only adaptation: exact FULLMAP shaders on an unchanged stock
@@ -11,8 +12,8 @@ public:
     explicit StockVideoClient(const std::string &, const std::string & = cr::kDefaultSocket);
     // Includes paired-asset errors, translated to their public effect ref.
     std::function<void(const std::string &, uint32_t, const std::string &)> on_error;
-    uint32_t video(const cr::LayerOptions &, const cr::VideoOptions &, bool extend_map_edge = false,
-                   unsigned zoom_pct = 100, bool refine_panel_edge = false);
+    uint32_t video(const cr::LayerOptions &, const cr::VideoOptions &, crk::PanelEdge edge = crk::PanelEdge::None,
+                   unsigned zoom_pct = 100);
     void poll(int64_t);
     void set(uint32_t, const cr::LayerOptions &);
     void drop(uint32_t);
