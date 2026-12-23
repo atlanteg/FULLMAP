@@ -6,6 +6,7 @@
     "ko_KR"
   ],
   "words": {
+    "About": "앱 정보",
     "Logs": "로그",
     "Restart head unit": "헤드 유닛 재시작",
     "Hide BMW's turn box": "BMW 방향 안내 숨기기",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "BMW 팝업 위에 HUD 지도 유지",
     "Immersive fullscreen": "전체 화면 표시",
     "Fullscreen with soft edge": "전체 화면 · 부드러운 가장자리",
+    "Fullscreen with map extension": "전체 화면 · 지도 확장",
     "Standard view": "표준 보기",
     "Cards": "카드",
     "Speed card": "속도 카드",

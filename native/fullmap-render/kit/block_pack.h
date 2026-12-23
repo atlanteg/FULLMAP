@@ -36,6 +36,7 @@ namespace crk {
  * atlas shader's. Bytes come back exactly from the RGBA8 texels as
  * floor(s * 255 + 0.5) in highp floats, a selector byte at a time. */
 extern const char *const kBlockFragmentShader;
+const char *map_edge_block_shader();
 extern const char *const kMapLookup;
 std::string map_block_shader();
 

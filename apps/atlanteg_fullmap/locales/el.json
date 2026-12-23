@@ -6,6 +6,7 @@
     "el_GR"
   ],
   "words": {
+    "About": "Σχετικά με την εφαρμογή",
     "Logs": "Αρχεία καταγραφής",
     "Restart head unit": "Επανεκκίνηση μονάδας",
     "Hide BMW's turn box": "Απόκρυψη οδηγιών στροφής BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Διατήρηση χάρτη στο HUD πάνω από τα αναδυόμενα της BMW",
     "Immersive fullscreen": "Πλήρης οθόνη χωρίς πλαίσια",
     "Fullscreen with soft edge": "Πλήρης οθόνη με απαλό περίγραμμα",
+    "Fullscreen with map extension": "Πλήρης οθόνη με επέκταση χάρτη",
     "Standard view": "Τυπική προβολή",
     "Cards": "Κάρτες",
     "Speed card": "Κάρτα ταχύτητας",

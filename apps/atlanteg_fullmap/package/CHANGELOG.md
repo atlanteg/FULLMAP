@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 3.0.5
+
+- Add an optional fullscreen map extension for the matching ID7 layout, with a tapered right edge and clearance for the speed-limit sign and vehicle marker.
+- Add an About page to settings with the FULLMAP version and the Enhanced by Atlant credit.
 
 ## 3.0.4
 

@@ -8,6 +8,7 @@
     "zh_yue_Hans_CN"
   ],
   "words": {
+    "About": "关于应用",
     "Logs": "运行日志与导出",
     "Restart head unit": "重启主机",
     "Hide BMW's turn box": "隐藏原厂转向提示",
@@ -106,6 +107,7 @@
     "Keep HUD map over BMW's pop-ups": "HUD 保持在原厂弹窗之上",
     "Immersive fullscreen": "全屏地图",
     "Fullscreen with soft edge": "全屏柔边",
+    "Fullscreen with map extension": "全屏地图延伸",
     "Standard view": "标准地图",
     "Cards": "仪表卡片设置",
     "Speed card": "速度卡",

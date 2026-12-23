@@ -1,6 +1,6 @@
 {
   "name": "atlanteg_fullmap",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "description": "FULLMAP fullscreen cluster maps, based on AuraMap. Russian and English cards.",
   "private": false,
   "main": "javascript/runner.js",

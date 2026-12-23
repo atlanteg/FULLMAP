@@ -6,6 +6,7 @@
     "sl_SI"
   ],
   "words": {
+    "About": "O aplikaciji",
     "Logs": "Dnevniki",
     "Restart head unit": "Znova zaženi enoto",
     "Hide BMW's turn box": "Skrij navodila BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Ohrani zemljevid na HUD nad pojavnimi okni BMW",
     "Immersive fullscreen": "Celozaslonski brez robov",
     "Fullscreen with soft edge": "Celozaslonsko z mehkim robom",
+    "Fullscreen with map extension": "Celozaslonsko z razširjenim zemljevidom",
     "Standard view": "Standardni prikaz",
     "Cards": "Kartice",
     "Speed card": "Kartica hitrosti",

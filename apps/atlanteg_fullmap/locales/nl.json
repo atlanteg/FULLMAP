@@ -8,6 +8,7 @@
     "nl_BE"
   ],
   "words": {
+    "About": "Over de app",
     "Logs": "Logs",
     "Restart head unit": "Headunit herstarten",
     "Hide BMW's turn box": "BMW-afslaginfo verbergen",
@@ -102,6 +103,7 @@
     "Keep HUD map over BMW's pop-ups": "Kaart in HUD boven BMW-pop-ups houden",
     "Immersive fullscreen": "Volledig scherm zonder rand",
     "Fullscreen with soft edge": "Volledig scherm met zachte rand",
+    "Fullscreen with map extension": "Volledig scherm met uitgebreide kaart",
     "Standard view": "Standaardweergave",
     "Cards": "Kaarten",
     "Speed card": "Snelheidskaart",

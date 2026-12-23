@@ -6,6 +6,7 @@
     "sv_SE"
   ],
   "words": {
+    "About": "Om appen",
     "Logs": "Loggar",
     "Restart head unit": "Starta om huvudenheten",
     "Hide BMW's turn box": "Dölj BMW:s svängruta",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Behåll karta i HUD över BMW:s popup-fönster",
     "Immersive fullscreen": "Helskärm utan kanter",
     "Fullscreen with soft edge": "Helskärm med mjuk kant",
+    "Fullscreen with map extension": "Helskärm med utökad karta",
     "Standard view": "Standardvy",
     "Cards": "Kort",
     "Speed card": "Hastighetskort",

@@ -29,7 +29,7 @@ std::string trim(const std::string &s)
 bool fullview_mode_ok(const std::string &v)
 {
     return v == "off" || v == "classic" || v == "stock" || v == "central" || v == "panel-safe" ||
-           v == "panel-soft" || v == "panel-full" || v == "auto";
+           v == "panel-soft" || v == "panel-extended" || v == "panel-full" || v == "auto";
 }
 
 /* A whole number in the key's range: the map on (1) or off (0), 0 or 20-100 %

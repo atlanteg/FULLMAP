@@ -203,6 +203,28 @@
             }
           ]
         },
+        "411": {
+          "type": "button",
+          "name": "wocModeMapExtension",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Fullscreen with map extension",
+                "type": "Text"
+              }
+            }
+          ]
+        },
         "97": {
           "type": "button",
           "name": "wocModeStandard",
@@ -396,6 +418,28 @@
             {
               "Text": {
                 "value": "HUD",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "407": {
+          "type": "button",
+          "name": "wocNavAbout",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "About",
                 "type": "Text"
               }
             }
@@ -1499,6 +1543,80 @@
             {
               "Text": {
                 "value": "Centre",
+                "type": "Text"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "5": {
+      "type": "state",
+      "name": "ST_OnlineApps_FullmapAbout",
+      "properties": {
+        "ParentState": {
+          "value": 1,
+          "type": "UInt"
+        }
+      },
+      "components": {
+        "408": {
+          "type": "title",
+          "name": "wocAboutTitle",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "About",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "409": {
+          "type": "label",
+          "name": "wocAboutVersion",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "FULLMAP",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "410": {
+          "type": "label",
+          "name": "wocAboutCredit",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Enhanced by Atlant",
                 "type": "Text"
               }
             }

@@ -6,6 +6,7 @@
     "de_DE"
   ],
   "words": {
+    "About": "Über die App",
     "Logs": "Protokolle",
     "Restart head unit": "Headunit neu starten",
     "Hide BMW's turn box": "BMW-Abbiegehinweis ausblenden",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Karte im HUD vor BMW-Pop-ups behalten",
     "Immersive fullscreen": "Vollbild ohne Ränder",
     "Fullscreen with soft edge": "Vollbild mit weichem Rand",
+    "Fullscreen with map extension": "Vollbild mit erweiterter Karte",
     "Standard view": "Standardansicht",
     "Cards": "Karten",
     "Speed card": "Speed-Karte",

@@ -6,6 +6,7 @@
     "sk_SK"
   ],
   "words": {
+    "About": "O aplikácii",
     "Logs": "Záznamy",
     "Restart head unit": "Reštartovať jednotku",
     "Hide BMW's turn box": "Skryť navigačné pokyny BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Ponechať mapu na HUD nad kontextovými oknami BMW",
     "Immersive fullscreen": "Celou obrazovkou bez okrajov",
     "Fullscreen with soft edge": "Celá obrazovka s jemným okrajom",
+    "Fullscreen with map extension": "Celá obrazovka s rozšírenou mapou",
     "Standard view": "Štandardné zobrazenie",
     "Cards": "Karty",
     "Speed card": "Karta rýchlosti",

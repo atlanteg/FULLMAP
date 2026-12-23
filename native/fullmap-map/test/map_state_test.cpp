@@ -86,6 +86,9 @@ int main()
     c = conf();
     load_map_state(&c, path);
     ok("the soft-edge choice is restored after restart", c.str("fullview_mode") == "panel-soft");
+    std::ofstream(path) << "fullview_mode = panel-extended\n";
+    woc::load_map_state(&c, path);
+    ok("the map extension choice is restored after restart", c.str("fullview_mode") == "panel-extended");
     std::ofstream(path) << "fullview_mode = whole-panel\nfullview_scale_pct = 3000\nfullview_offset_x = -1001\n"
                            "fullview_offset_y = 1001\nfullview_scale_pct = 49\n";
     c = conf();

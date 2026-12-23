@@ -6,6 +6,7 @@
     "uk_UA"
   ],
   "words": {
+    "About": "Про програму",
     "Logs": "Журнали",
     "Restart head unit": "Перезапустити пристрій",
     "Hide BMW's turn box": "Приховати підказки поворотів BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Залишати карту на HUD поверх спливних вікон BMW",
     "Immersive fullscreen": "Повноекранний без рамок",
     "Fullscreen with soft edge": "Повний екран із м’яким краєм",
+    "Fullscreen with map extension": "Повний екран із розширеною картою",
     "Standard view": "Стандартний вигляд",
     "Cards": "Картки",
     "Speed card": "Картка швидкості",

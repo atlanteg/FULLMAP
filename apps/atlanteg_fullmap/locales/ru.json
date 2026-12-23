@@ -6,6 +6,7 @@
     "ru_RU"
   ],
   "words": {
+    "About": "О программе",
     "Logs": "Журналы",
     "Restart head unit": "Перезапустить устройство",
     "Hide BMW's turn box": "Скрыть подсказки поворотов BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Оставлять карту на HUD поверх всплывающих окон BMW",
     "Immersive fullscreen": "Полный экран без рамок",
     "Fullscreen with soft edge": "Полный экран · мягкий край",
+    "Fullscreen with map extension": "Полный экран · больше карты",
     "Standard view": "Стандартный вид",
     "Cards": "Карточки",
     "Speed card": "Карточка скорости",

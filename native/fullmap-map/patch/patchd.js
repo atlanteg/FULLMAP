@@ -44,7 +44,7 @@
  *                  {"cmd":"hud","on":0|1}
  *                  {"cmd":"hud-size","hud_width_pct":0|20..100}   (over 85 saved as 85)
  *                  {"cmd":"hud-pos","hud_x":-800..800,"hud_y":-800..800}
- *                  {"cmd":"fullview","mode":"off"|"stock"|"central"|"panel-safe"|"panel-soft"|"panel-full"|"auto",
+ *                  {"cmd":"fullview","mode":"off"|"stock"|"central"|"panel-safe"|"panel-soft"|"panel-extended"|"panel-full"|"auto",
  *                          "scale_pct":50..300,"offset_x":-1000..1000,"offset_y":-1000..1000}
  *                                   (any of the four) the map on the cluster on
  *                                   or off, on the HUD on or off, the HUD's size
@@ -270,7 +270,7 @@ var MAP_STATE = path.join(STATE_DIR, 'map.state.conf');
 var MAP_KEYS = ['cluster', 'hud', 'hud_width_pct', 'hud_offset_x', 'hud_offset_y', 'hud_keep_shown',
     'fullview_mode', 'fullview_scale_pct', 'fullview_offset_x', 'fullview_offset_y'];
 /* The FullView modes the render knows (native/src/fullview.h). */
-var FULLVIEW_MODES = ['off', 'classic', 'stock', 'central', 'center', 'panel-safe', 'panel-soft', 'panel-full', 'auto'];
+var FULLVIEW_MODES = ['off', 'classic', 'stock', 'central', 'center', 'panel-safe', 'panel-soft', 'panel-extended', 'panel-full', 'auto'];
 
 /* A key = value file's settings; none when it cannot be read. */
 function readConf(file) {

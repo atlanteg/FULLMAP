@@ -6,6 +6,7 @@
     "es_MX"
   ],
   "words": {
+    "About": "Acerca de la aplicación",
     "Logs": "Registros",
     "Restart head unit": "Reiniciar unidad principal",
     "Hide BMW's turn box": "Ocultar indicación de giro de BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Mantener mapa en el HUD sobre ventanas emergentes de BMW",
     "Immersive fullscreen": "Pantalla completa sin bordes",
     "Fullscreen with soft edge": "Pantalla completa con borde suave",
+    "Fullscreen with map extension": "Pantalla completa con mapa ampliado",
     "Standard view": "Vista estándar",
     "Cards": "Tarjetas",
     "Speed card": "Tarjeta de velocidad",

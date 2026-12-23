@@ -113,5 +113,15 @@ int main() {
     c.drop(ref);c.drop(m);p.pump(c,3000);size_t d1=0,d2=0;
     for(size_t i=0;i<p.messages.size();i++)if(p.messages[i].at("op")=="drop") {auto id=std::stoul(p.messages[i].at("ref"));if(id==ref)d1=i;if(id==asset)d2=i;}
     assert(d1&&d2>d1);
+    cr::LayerOptions extended = lo;
+    extended.w = 1632;
+    extended.h = 608;
+    const uint32_t extension = c.video(extended, v, true);
+    assert(extension);
+    p.pump(c, 3000);
+    const auto extension_layer = p.last("layer", extension);
+    assert(extension_layer.at("fs") == crk::map_edge_block_shader());
+    assert(extension_layer.at("target") == "panel" && extension_layer.at("y") == "32");
+    c.drop(extension);
     std::puts("stock_video_client: protocol, orientation/crop, shape, bounds, stall/repeat, reconnect and cleanup PASS");
 }

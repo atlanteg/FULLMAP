@@ -6,6 +6,7 @@
     "fi_FI"
   ],
   "words": {
+    "About": "Tietoja sovelluksesta",
     "Logs": "Lokit",
     "Restart head unit": "Käynnistä pääyksikkö uudelleen",
     "Hide BMW's turn box": "Piilota BMW:n kääntymisohje",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Pidä HUD-kartta BMW:n ponnahdusikkunoiden päällä",
     "Immersive fullscreen": "Koko näytön kattava",
     "Fullscreen with soft edge": "Koko näyttö pehmeällä reunalla",
+    "Fullscreen with map extension": "Koko näyttö laajennetulla kartalla",
     "Standard view": "Vakionäkymä",
     "Cards": "Kortit",
     "Speed card": "Nopeuskortti",

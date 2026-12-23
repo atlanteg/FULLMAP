@@ -145,6 +145,7 @@ struct FeedStatus {
     /* FullView Engine's setting as the render has it (mode off: inactive). */
     std::string fullview_mode;
     bool fullview_soft_edge = false;
+    bool fullview_map_extension = false;
     std::string fullview_car;
     std::string fullview_compatibility;
     bool fullview_retain_cluster_elements = true;

@@ -6,6 +6,7 @@
     "ro_RO"
   ],
   "words": {
+    "About": "Despre aplicație",
     "Logs": "Jurnale",
     "Restart head unit": "Repornire unitate",
     "Hide BMW's turn box": "Ascundere indicații BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Păstrare hartă pe HUD peste ferestrele pop-up BMW",
     "Immersive fullscreen": "Ecran complet fără margini",
     "Fullscreen with soft edge": "Ecran complet cu margine estompată",
+    "Fullscreen with map extension": "Ecran complet cu hartă extinsă",
     "Standard view": "Vizualizare standard",
     "Cards": "Carduri",
     "Speed card": "Card de viteză",

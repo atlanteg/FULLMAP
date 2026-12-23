@@ -817,7 +817,7 @@ void MapFeed::make_layer()
     lo_.h = q.h;
     lo_.visible = !hud_cards && (live_ && !frozen_ && picture_ == Picture::Shown);
     vo.external_mask = masked;
-    layer_ = client_.video(lo_, vo);
+    layer_ = client_.video(lo_, vo, fv.extend_map_edge && lo_.target == "panel" && !hosted());
     layer_packed_ = vo.always_packed;
     if (hosted())
         target_size(client_.targets, host_.into, &tw, &th);
@@ -2958,6 +2958,7 @@ FeedStatus MapFeed::status(const std::string &decode, const std::string &stream)
     s.hosted = hosted();
     s.fullview_mode = fullview_mode_name(cfg_.fullview.settings().mode);
     s.fullview_soft_edge = cfg_.fullview.supports_soft_edge();
+    s.fullview_map_extension = cfg_.fullview.supports_map_extension();
     s.fullview_car = cfg_.fullview.profile().car_code;
     s.fullview_compatibility = cfg_.fullview.profile().compatibility;
     const FullViewPlan fv = cfg_.fullview.plan(0, 0, cfg_.video.w, cfg_.video.h);

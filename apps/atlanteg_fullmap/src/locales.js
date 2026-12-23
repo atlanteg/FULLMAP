@@ -10,6 +10,7 @@ module.exports = [
    "ar_AE"
   ],
   "words": {
+   "About": "حول التطبيق",
    "Logs": "السجلات",
    "Restart head unit": "إعادة تشغيل الوحدة الرئيسية",
    "Hide BMW's turn box": "إخفاء مربع الانعطاف من BMW",
@@ -104,6 +105,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "إبقاء خريطة HUD فوق النوافذ المنبثقة من BMW",
    "Immersive fullscreen": "الشاشة الكاملة الغامرة",
    "Fullscreen with soft edge": "ملء الشاشة بحافة ناعمة",
+   "Fullscreen with map extension": "ملء الشاشة مع امتداد الخريطة",
    "Standard view": "العرض القياسي",
    "Cards": "البطاقات",
    "Speed card": "بطاقة السرعة",
@@ -142,6 +144,7 @@ module.exports = [
    "cs_CZ"
   ],
   "words": {
+   "About": "O aplikaci",
    "Logs": "Protokoly",
    "Restart head unit": "Restartovat hlavní jednotku",
    "Hide BMW's turn box": "Skrýt okno odbočení BMW",
@@ -236,6 +239,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Ponechat mapu na HUD přes vyskakovací okna BMW",
    "Immersive fullscreen": "Celou obrazovkou bez okrajů",
    "Fullscreen with soft edge": "Celá obrazovka s měkkým okrajem",
+   "Fullscreen with map extension": "Celá obrazovka s rozšířenou mapou",
    "Standard view": "Standardní zobrazení",
    "Cards": "Karty",
    "Speed card": "Karta rychlosti",
@@ -274,6 +278,7 @@ module.exports = [
    "da_DK"
   ],
   "words": {
+   "About": "Om appen",
    "Logs": "Logfiler",
    "Restart head unit": "Genstart hovedenhed",
    "Hide BMW's turn box": "Skjul BMW's svinganvisning",
@@ -368,6 +373,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Behold kort i HUD over BMW's pop-ups",
    "Immersive fullscreen": "Fuldskærm uden kanter",
    "Fullscreen with soft edge": "Fuld skærm med blød kant",
+   "Fullscreen with map extension": "Fuld skærm med udvidet kort",
    "Standard view": "Standardvisning",
    "Cards": "Kort",
    "Speed card": "Hastighedskort",
@@ -406,6 +412,7 @@ module.exports = [
    "de_DE"
   ],
   "words": {
+   "About": "Über die App",
    "Logs": "Protokolle",
    "Restart head unit": "Headunit neu starten",
    "Hide BMW's turn box": "BMW-Abbiegehinweis ausblenden",
@@ -500,6 +507,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Karte im HUD vor BMW-Pop-ups behalten",
    "Immersive fullscreen": "Vollbild ohne Ränder",
    "Fullscreen with soft edge": "Vollbild mit weichem Rand",
+   "Fullscreen with map extension": "Vollbild mit erweiterter Karte",
    "Standard view": "Standardansicht",
    "Cards": "Karten",
    "Speed card": "Speed-Karte",
@@ -538,6 +546,7 @@ module.exports = [
    "el_GR"
   ],
   "words": {
+   "About": "Σχετικά με την εφαρμογή",
    "Logs": "Αρχεία καταγραφής",
    "Restart head unit": "Επανεκκίνηση μονάδας",
    "Hide BMW's turn box": "Απόκρυψη οδηγιών στροφής BMW",
@@ -632,6 +641,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Διατήρηση χάρτη στο HUD πάνω από τα αναδυόμενα της BMW",
    "Immersive fullscreen": "Πλήρης οθόνη χωρίς πλαίσια",
    "Fullscreen with soft edge": "Πλήρης οθόνη με απαλό περίγραμμα",
+   "Fullscreen with map extension": "Πλήρης οθόνη με επέκταση χάρτη",
    "Standard view": "Τυπική προβολή",
    "Cards": "Κάρτες",
    "Speed card": "Κάρτα ταχύτητας",
@@ -670,6 +680,7 @@ module.exports = [
    "es_MX"
   ],
   "words": {
+   "About": "Acerca de la aplicación",
    "Logs": "Registros",
    "Restart head unit": "Reiniciar unidad principal",
    "Hide BMW's turn box": "Ocultar indicación de giro de BMW",
@@ -764,6 +775,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Mantener mapa en el HUD sobre ventanas emergentes de BMW",
    "Immersive fullscreen": "Pantalla completa sin bordes",
    "Fullscreen with soft edge": "Pantalla completa con borde suave",
+   "Fullscreen with map extension": "Pantalla completa con mapa ampliado",
    "Standard view": "Vista estándar",
    "Cards": "Tarjetas",
    "Speed card": "Tarjeta de velocidad",
@@ -802,6 +814,7 @@ module.exports = [
    "es_ES"
   ],
   "words": {
+   "About": "Acerca de la aplicación",
    "Logs": "Registros",
    "Restart head unit": "Reiniciar unidad principal",
    "Hide BMW's turn box": "Ocultar indicación de giro de BMW",
@@ -896,6 +909,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Mantener mapa en el HUD sobre ventanas emergentes de BMW",
    "Immersive fullscreen": "Pantalla completa sin bordes",
    "Fullscreen with soft edge": "Pantalla completa con borde suave",
+   "Fullscreen with map extension": "Pantalla completa con mapa ampliado",
    "Standard view": "Vista estándar",
    "Cards": "Tarjetas",
    "Speed card": "Tarjeta de velocidad",
@@ -934,6 +948,7 @@ module.exports = [
    "fi_FI"
   ],
   "words": {
+   "About": "Tietoja sovelluksesta",
    "Logs": "Lokit",
    "Restart head unit": "Käynnistä pääyksikkö uudelleen",
    "Hide BMW's turn box": "Piilota BMW:n kääntymisohje",
@@ -1028,6 +1043,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Pidä HUD-kartta BMW:n ponnahdusikkunoiden päällä",
    "Immersive fullscreen": "Koko näytön kattava",
    "Fullscreen with soft edge": "Koko näyttö pehmeällä reunalla",
+   "Fullscreen with map extension": "Koko näyttö laajennetulla kartalla",
    "Standard view": "Vakionäkymä",
    "Cards": "Kortit",
    "Speed card": "Nopeuskortti",
@@ -1066,6 +1082,7 @@ module.exports = [
    "fr_CA"
   ],
   "words": {
+   "About": "À propos",
    "Logs": "Journaux",
    "Restart head unit": "Redémarrer le système",
    "Hide BMW's turn box": "Masquer le guidage BMW",
@@ -1160,6 +1177,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Garder la carte sur le HUD devant les fenêtres contextuelles BMW",
    "Immersive fullscreen": "Plein écran sans bord",
    "Fullscreen with soft edge": "Plein écran avec bord doux",
+   "Fullscreen with map extension": "Plein écran avec carte étendue",
    "Standard view": "Vue standard",
    "Cards": "Cartes",
    "Speed card": "Carte vitesse",
@@ -1198,6 +1216,7 @@ module.exports = [
    "fr_FR"
   ],
   "words": {
+   "About": "À propos",
    "Logs": "Journaux",
    "Restart head unit": "Redémarrer le système",
    "Hide BMW's turn box": "Masquer le guidage BMW",
@@ -1292,6 +1311,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Garder la carte sur le HUD devant les pop-up BMW",
    "Immersive fullscreen": "Plein écran sans bord",
    "Fullscreen with soft edge": "Plein écran avec bord doux",
+   "Fullscreen with map extension": "Plein écran avec carte étendue",
    "Standard view": "Vue standard",
    "Cards": "Cartes",
    "Speed card": "Carte vitesse",
@@ -1330,6 +1350,7 @@ module.exports = [
    "he_IL"
   ],
   "words": {
+   "About": "אודות היישום",
    "Logs": "יומנים",
    "Restart head unit": "הפעלה מחדש של המערכת",
    "Hide BMW's turn box": "הסתרת תיבת הפניות של BMW",
@@ -1424,6 +1445,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "השארת המפה ב-HUD מעל החלונות הקופצים של BMW",
    "Immersive fullscreen": "מסך מלא ללא גבולות",
    "Fullscreen with soft edge": "מסך מלא עם קצה רך",
+   "Fullscreen with map extension": "מסך מלא עם הרחבת המפה",
    "Standard view": "תצוגה רגילה",
    "Cards": "כרטיסים",
    "Speed card": "כרטיס מהירות",
@@ -1462,6 +1484,7 @@ module.exports = [
    "hu_HU"
   ],
   "words": {
+   "About": "Az alkalmazás névjegye",
    "Logs": "Naplók",
    "Restart head unit": "Fejegység újraindítása",
    "Hide BMW's turn box": "BMW navigációs ablak elrejtése",
@@ -1556,6 +1579,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Térkép megtartása a HUD-on a BMW felugró ablakai felett",
    "Immersive fullscreen": "Keret nélküli teljes képernyő",
    "Fullscreen with soft edge": "Teljes képernyő lágy peremmel",
+   "Fullscreen with map extension": "Teljes képernyő kibővített térképpel",
    "Standard view": "Szokásos nézet",
    "Cards": "Kártyák",
    "Speed card": "Sebességkártya",
@@ -1594,6 +1618,7 @@ module.exports = [
    "id_ID"
   ],
   "words": {
+   "About": "Tentang aplikasi",
    "Logs": "Log",
    "Restart head unit": "Mulai ulang head unit",
    "Hide BMW's turn box": "Sembunyikan petunjuk belok BMW",
@@ -1688,6 +1713,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Pertahankan peta di HUD di atas pop-up BMW",
    "Immersive fullscreen": "Layar penuh tanpa tepi",
    "Fullscreen with soft edge": "Layar penuh dengan tepi lembut",
+   "Fullscreen with map extension": "Layar penuh dengan peta diperluas",
    "Standard view": "Tampilan standar",
    "Cards": "Kartu",
    "Speed card": "Kartu kecepatan",
@@ -1726,6 +1752,7 @@ module.exports = [
    "it_IT"
   ],
   "words": {
+   "About": "Informazioni sull’app",
    "Logs": "Log",
    "Restart head unit": "Riavvia sistema",
    "Hide BMW's turn box": "Nascondi indicazioni BMW",
@@ -1820,6 +1847,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Mantieni la mappa sull'HUD sopra i pop-up BMW",
    "Immersive fullscreen": "Schermo intero senza bordi",
    "Fullscreen with soft edge": "Schermo intero con bordo sfumato",
+   "Fullscreen with map extension": "Schermo intero con mappa estesa",
    "Standard view": "Vista standard",
    "Cards": "Schede",
    "Speed card": "Scheda velocità",
@@ -1858,6 +1886,7 @@ module.exports = [
    "ja_JP"
   ],
   "words": {
+   "About": "アプリについて",
    "Logs": "ログ",
    "Restart head unit": "ヘッドユニットを再起動",
    "Hide BMW's turn box": "BMWの進路案内を非表示",
@@ -1952,6 +1981,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "HUDの地図をBMWのポップアップより優先",
    "Immersive fullscreen": "フルスクリーン表示",
    "Fullscreen with soft edge": "全画面・ソフトエッジ",
+   "Fullscreen with map extension": "全画面・地図延長",
    "Standard view": "標準表示",
    "Cards": "カード",
    "Speed card": "速度カード",
@@ -1990,6 +2020,7 @@ module.exports = [
    "ko_KR"
   ],
   "words": {
+   "About": "앱 정보",
    "Logs": "로그",
    "Restart head unit": "헤드 유닛 재시작",
    "Hide BMW's turn box": "BMW 방향 안내 숨기기",
@@ -2084,6 +2115,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "BMW 팝업 위에 HUD 지도 유지",
    "Immersive fullscreen": "전체 화면 표시",
    "Fullscreen with soft edge": "전체 화면 · 부드러운 가장자리",
+   "Fullscreen with map extension": "전체 화면 · 지도 확장",
    "Standard view": "표준 보기",
    "Cards": "카드",
    "Speed card": "속도 카드",
@@ -2122,6 +2154,7 @@ module.exports = [
    "no_NO"
   ],
   "words": {
+   "About": "Om appen",
    "Logs": "Logger",
    "Restart head unit": "Start hovedenheten på nytt",
    "Hide BMW's turn box": "Skjul BMWs svinganvisning",
@@ -2216,6 +2249,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Behold kart i HUD over BMWs popup-vinduer",
    "Immersive fullscreen": "Fullskjerm uten kanter",
    "Fullscreen with soft edge": "Fullskjerm med myk kant",
+   "Fullscreen with map extension": "Fullskjerm med utvidet kart",
    "Standard view": "Standardvisning",
    "Cards": "Kort",
    "Speed card": "Hastighetskort",
@@ -2256,6 +2290,7 @@ module.exports = [
    "nl_BE"
   ],
   "words": {
+   "About": "Over de app",
    "Logs": "Logs",
    "Restart head unit": "Headunit herstarten",
    "Hide BMW's turn box": "BMW-afslaginfo verbergen",
@@ -2350,6 +2385,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Kaart in HUD boven BMW-pop-ups houden",
    "Immersive fullscreen": "Volledig scherm zonder rand",
    "Fullscreen with soft edge": "Volledig scherm met zachte rand",
+   "Fullscreen with map extension": "Volledig scherm met uitgebreide kaart",
    "Standard view": "Standaardweergave",
    "Cards": "Kaarten",
    "Speed card": "Snelheidskaart",
@@ -2388,6 +2424,7 @@ module.exports = [
    "pl_PL"
   ],
   "words": {
+   "About": "Informacje o aplikacji",
    "Logs": "Logi",
    "Restart head unit": "Uruchom ponownie jednostkę główną",
    "Hide BMW's turn box": "Ukryj okno manewrów BMW",
@@ -2482,6 +2519,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Zachowaj mapę na HUD nad wyskakującymi oknami BMW",
    "Immersive fullscreen": "Pełny ekran bez ramki",
    "Fullscreen with soft edge": "Pełny ekran z miękką krawędzią",
+   "Fullscreen with map extension": "Pełny ekran z rozszerzoną mapą",
    "Standard view": "Widok standardowy",
    "Cards": "Karty",
    "Speed card": "Karta prędkości",
@@ -2520,6 +2558,7 @@ module.exports = [
    "pt_BR"
   ],
   "words": {
+   "About": "Sobre o aplicativo",
    "Logs": "Registros",
    "Restart head unit": "Reiniciar unidade principal",
    "Hide BMW's turn box": "Ocultar indicação de conversão da BMW",
@@ -2614,6 +2653,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Manter mapa no HUD sobre pop-ups da BMW",
    "Immersive fullscreen": "Tela inteira sem margens",
    "Fullscreen with soft edge": "Tela inteira com borda suave",
+   "Fullscreen with map extension": "Tela inteira com mapa estendido",
    "Standard view": "Visualização padrão",
    "Cards": "Cartões",
    "Speed card": "Cartão de velocidade",
@@ -2652,6 +2692,7 @@ module.exports = [
    "pt_PT"
   ],
   "words": {
+   "About": "Sobre a aplicação",
    "Logs": "Registos",
    "Restart head unit": "Reiniciar unidade principal",
    "Hide BMW's turn box": "Ocultar indicação de viragem BMW",
@@ -2746,6 +2787,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Manter mapa no HUD sobre pop-ups BMW",
    "Immersive fullscreen": "Ecrã inteiro sem margens",
    "Fullscreen with soft edge": "Ecrã inteiro com margem suave",
+   "Fullscreen with map extension": "Ecrã inteiro com mapa estendido",
    "Standard view": "Vista padrão",
    "Cards": "Cartões",
    "Speed card": "Cartão de velocidade",
@@ -2784,6 +2826,7 @@ module.exports = [
    "ro_RO"
   ],
   "words": {
+   "About": "Despre aplicație",
    "Logs": "Jurnale",
    "Restart head unit": "Repornire unitate",
    "Hide BMW's turn box": "Ascundere indicații BMW",
@@ -2878,6 +2921,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Păstrare hartă pe HUD peste ferestrele pop-up BMW",
    "Immersive fullscreen": "Ecran complet fără margini",
    "Fullscreen with soft edge": "Ecran complet cu margine estompată",
+   "Fullscreen with map extension": "Ecran complet cu hartă extinsă",
    "Standard view": "Vizualizare standard",
    "Cards": "Carduri",
    "Speed card": "Card de viteză",
@@ -2916,6 +2960,7 @@ module.exports = [
    "ru_RU"
   ],
   "words": {
+   "About": "О программе",
    "Logs": "Журналы",
    "Restart head unit": "Перезапустить устройство",
    "Hide BMW's turn box": "Скрыть подсказки поворотов BMW",
@@ -3010,6 +3055,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Оставлять карту на HUD поверх всплывающих окон BMW",
    "Immersive fullscreen": "Полный экран без рамок",
    "Fullscreen with soft edge": "Полный экран · мягкий край",
+   "Fullscreen with map extension": "Полный экран · больше карты",
    "Standard view": "Стандартный вид",
    "Cards": "Карточки",
    "Speed card": "Карточка скорости",
@@ -3048,6 +3094,7 @@ module.exports = [
    "sk_SK"
   ],
   "words": {
+   "About": "O aplikácii",
    "Logs": "Záznamy",
    "Restart head unit": "Reštartovať jednotku",
    "Hide BMW's turn box": "Skryť navigačné pokyny BMW",
@@ -3142,6 +3189,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Ponechať mapu na HUD nad kontextovými oknami BMW",
    "Immersive fullscreen": "Celou obrazovkou bez okrajov",
    "Fullscreen with soft edge": "Celá obrazovka s jemným okrajom",
+   "Fullscreen with map extension": "Celá obrazovka s rozšírenou mapou",
    "Standard view": "Štandardné zobrazenie",
    "Cards": "Karty",
    "Speed card": "Karta rýchlosti",
@@ -3180,6 +3228,7 @@ module.exports = [
    "sl_SI"
   ],
   "words": {
+   "About": "O aplikaciji",
    "Logs": "Dnevniki",
    "Restart head unit": "Znova zaženi enoto",
    "Hide BMW's turn box": "Skrij navodila BMW",
@@ -3274,6 +3323,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Ohrani zemljevid na HUD nad pojavnimi okni BMW",
    "Immersive fullscreen": "Celozaslonski brez robov",
    "Fullscreen with soft edge": "Celozaslonsko z mehkim robom",
+   "Fullscreen with map extension": "Celozaslonsko z razširjenim zemljevidom",
    "Standard view": "Standardni prikaz",
    "Cards": "Kartice",
    "Speed card": "Kartica hitrosti",
@@ -3312,6 +3362,7 @@ module.exports = [
    "sv_SE"
   ],
   "words": {
+   "About": "Om appen",
    "Logs": "Loggar",
    "Restart head unit": "Starta om huvudenheten",
    "Hide BMW's turn box": "Dölj BMW:s svängruta",
@@ -3406,6 +3457,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Behåll karta i HUD över BMW:s popup-fönster",
    "Immersive fullscreen": "Helskärm utan kanter",
    "Fullscreen with soft edge": "Helskärm med mjuk kant",
+   "Fullscreen with map extension": "Helskärm med utökad karta",
    "Standard view": "Standardvy",
    "Cards": "Kort",
    "Speed card": "Hastighetskort",
@@ -3444,6 +3496,7 @@ module.exports = [
    "th_TH"
   ],
   "words": {
+   "About": "เกี่ยวกับแอป",
    "Logs": "ล็อก",
    "Restart head unit": "รีสตาร์ทเฮดยูนิต",
    "Hide BMW's turn box": "ซ่อนกล่องบอกทางเลี้ยวของ BMW",
@@ -3538,6 +3591,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "คงแผนที่บน HUD ไว้เหนือป๊อปอัปของ BMW",
    "Immersive fullscreen": "เต็มหน้าจอขอบกลม",
    "Fullscreen with soft edge": "เต็มหน้าจอพร้อมขอบนุ่ม",
+   "Fullscreen with map extension": "เต็มหน้าจอพร้อมส่วนขยายแผนที่",
    "Standard view": "ภาพมาตรฐาน",
    "Cards": "การ์ด",
    "Speed card": "การ์ดความเร็ว",
@@ -3576,6 +3630,7 @@ module.exports = [
    "tr_TR"
   ],
   "words": {
+   "About": "Uygulama hakkında",
    "Logs": "Günlükler",
    "Restart head unit": "Ana üniteyi yeniden başlat",
    "Hide BMW's turn box": "BMW'nin dönüş talimatlarını gizle",
@@ -3670,6 +3725,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "HUD haritasını BMW açılır pencerelerinin üstünde tut",
    "Immersive fullscreen": "Kenarsız tam ekran",
    "Fullscreen with soft edge": "Yumuşak kenarlı tam ekran",
+   "Fullscreen with map extension": "Harita uzantılı tam ekran",
    "Standard view": "Standart görünüm",
    "Cards": "Kartlar",
    "Speed card": "Hız kartı",
@@ -3708,6 +3764,7 @@ module.exports = [
    "uk_UA"
   ],
   "words": {
+   "About": "Про програму",
    "Logs": "Журнали",
    "Restart head unit": "Перезапустити пристрій",
    "Hide BMW's turn box": "Приховати підказки поворотів BMW",
@@ -3802,6 +3859,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Залишати карту на HUD поверх спливних вікон BMW",
    "Immersive fullscreen": "Повноекранний без рамок",
    "Fullscreen with soft edge": "Повний екран із м’яким краєм",
+   "Fullscreen with map extension": "Повний екран із розширеною картою",
    "Standard view": "Стандартний вигляд",
    "Cards": "Картки",
    "Speed card": "Картка швидкості",
@@ -3840,6 +3898,7 @@ module.exports = [
    "vi_VN"
   ],
   "words": {
+   "About": "Giới thiệu ứng dụng",
    "Logs": "Nhật ký",
    "Restart head unit": "Khởi động lại hệ thống",
    "Hide BMW's turn box": "Ẩn ô chỉ hướng của BMW",
@@ -3934,6 +3993,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "Giữ bản đồ trên HUD phía trên cửa sổ bật lên của BMW",
    "Immersive fullscreen": "Toàn màn hình không viền",
    "Fullscreen with soft edge": "Toàn màn hình với viền mờ",
+   "Fullscreen with map extension": "Toàn màn hình với bản đồ mở rộng",
    "Standard view": "Xem chuẩn",
    "Cards": "Thẻ",
    "Speed card": "Thẻ tốc độ",
@@ -3974,6 +4034,7 @@ module.exports = [
    "zh_yue_Hans_CN"
   ],
   "words": {
+   "About": "关于应用",
    "Logs": "运行日志与导出",
    "Restart head unit": "重启主机",
    "Hide BMW's turn box": "隐藏原厂转向提示",
@@ -4072,6 +4133,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "HUD 保持在原厂弹窗之上",
    "Immersive fullscreen": "全屏地图",
    "Fullscreen with soft edge": "全屏柔边",
+   "Fullscreen with map extension": "全屏地图延伸",
    "Standard view": "标准地图",
    "Cards": "仪表卡片设置",
    "Speed card": "速度卡",
@@ -4108,6 +4170,7 @@ module.exports = [
    "zh_yue_Hant_CN"
   ],
   "words": {
+   "About": "關於應用程式",
    "Logs": "記錄檔",
    "Restart head unit": "重新啟動主機",
    "Hide BMW's turn box": "隱藏 BMW 轉向提示",
@@ -4202,6 +4265,7 @@ module.exports = [
    "Keep HUD map over BMW's pop-ups": "HUD 地圖保持在 BMW 彈出視窗之上",
    "Immersive fullscreen": "全螢幕地圖",
    "Fullscreen with soft edge": "全螢幕柔邊",
+   "Fullscreen with map extension": "全螢幕地圖延伸",
    "Standard view": "標準檢視",
    "Cards": "卡片",
    "Speed card": "速度卡",

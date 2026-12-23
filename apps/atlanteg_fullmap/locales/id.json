@@ -6,6 +6,7 @@
     "id_ID"
   ],
   "words": {
+    "About": "Tentang aplikasi",
     "Logs": "Log",
     "Restart head unit": "Mulai ulang head unit",
     "Hide BMW's turn box": "Sembunyikan petunjuk belok BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Pertahankan peta di HUD di atas pop-up BMW",
     "Immersive fullscreen": "Layar penuh tanpa tepi",
     "Fullscreen with soft edge": "Layar penuh dengan tepi lembut",
+    "Fullscreen with map extension": "Layar penuh dengan peta diperluas",
     "Standard view": "Tampilan standar",
     "Cards": "Kartu",
     "Speed card": "Kartu kecepatan",

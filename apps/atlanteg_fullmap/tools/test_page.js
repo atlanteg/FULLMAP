@@ -278,6 +278,25 @@ function runSource() {
 
 /* ---- scenario ----------------------------------------------------------------- */
 
+async function aboutScenario() {
+    runSource();
+    const entry = byName.wocNavAbout;
+    const title = byName.wocAboutTitle;
+    const state = byName.ST_OnlineApps_FullmapAbout;
+    await until('About button and version', () => entry.text === 'About' && !!byName.wocAboutVersion.text);
+    assert.strictEqual(title.text, 'About');
+    assert.strictEqual(byName.wocAboutVersion.text, `FULLMAP v${APP_JSON.application.version}`);
+    assert.strictEqual(byName.wocAboutCredit.desc.rows[0].Text.value, 'Enhanced by Atlant');
+    assert.strictEqual(state.desc.properties.ParentState.value, 1);
+    entry.press();
+    await until('About state opened', () => rhmi.opened.includes(state.desc.name));
+    state.emit('visible', { visible: true });
+    await until('language subscription', () => typeof displayLanguage === 'function');
+    displayLanguage('RUSSISCH');
+    await until('Russian About labels', () => entry.text === 'О программе' && title.text === 'О программе');
+    console.log('About opens from settings and shows the installed version and credit');
+}
+
 async function main() {
     const components = UI.containers['1'].components;
     const xmlIds = (cid) => [...XML.split('<container id="').find((c) => c.startsWith(`${cid}"`))
@@ -794,7 +813,7 @@ async function main() {
 }
 
 /* The app's sockets keep retrying, so the run ends here. */
-main().then(() => {
+(process.argv.includes('--about') ? aboutScenario() : main()).then(() => {
     console.log('all passed');
     exit(0);
 }, (err) => {

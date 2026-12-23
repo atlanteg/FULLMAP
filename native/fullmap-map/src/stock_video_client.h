@@ -10,7 +10,7 @@ public:
     explicit StockVideoClient(const std::string &, const std::string & = cr::kDefaultSocket);
     // Includes paired-asset errors, translated to their public effect ref.
     std::function<void(const std::string &, uint32_t, const std::string &)> on_error;
-    uint32_t video(const cr::LayerOptions &, const cr::VideoOptions &);
+    uint32_t video(const cr::LayerOptions &, const cr::VideoOptions &, bool extend_map_edge = false);
     void poll(int64_t);
     void set(uint32_t, const cr::LayerOptions &);
     void drop(uint32_t);

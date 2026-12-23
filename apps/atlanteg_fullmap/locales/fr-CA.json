@@ -6,6 +6,7 @@
     "fr_CA"
   ],
   "words": {
+    "About": "À propos",
     "Logs": "Journaux",
     "Restart head unit": "Redémarrer le système",
     "Hide BMW's turn box": "Masquer le guidage BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Garder la carte sur le HUD devant les fenêtres contextuelles BMW",
     "Immersive fullscreen": "Plein écran sans bord",
     "Fullscreen with soft edge": "Plein écran avec bord doux",
+    "Fullscreen with map extension": "Plein écran avec carte étendue",
     "Standard view": "Vue standard",
     "Cards": "Cartes",
     "Speed card": "Carte vitesse",

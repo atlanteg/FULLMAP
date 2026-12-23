@@ -102,12 +102,14 @@ const CARD_RESET_NAME = 'wocCardReset';
 const MODE_BUTTONS = {
     'panel-safe': 'wocModeImmersive',
     'panel-soft': 'wocModeSoftEdge',
+    'panel-extended': 'wocModeMapExtension',
     'stock': 'wocModeStandard',
     'classic': 'wocModeClassic'
 };
 const MODE_WORDS = {
     'panel-safe': 'Immersive fullscreen',
     'panel-soft': 'Fullscreen with soft edge',
+    'panel-extended': 'Fullscreen with map extension',
     'stock': 'Standard view',
     'classic': 'CLASSIC'
 };
@@ -119,6 +121,10 @@ const CARDS_STATE = 'ST_OnlineApps_FullmapCards';
 const CARDS_TITLE_NAME = 'wocCardsTitle';
 const HUD_STATE = 'ST_OnlineApps_FullmapHud';
 const HUD_TITLE_NAME = 'wocHudTitle';
+const ABOUT_STATE = 'ST_OnlineApps_FullmapAbout';
+const NAV_ABOUT_NAME = 'wocNavAbout';
+const ABOUT_TITLE_NAME = 'wocAboutTitle';
+const ABOUT_VERSION_NAME = 'wocAboutVersion';
 const LOGS_NAME = 'wocLogs';
 const LOGS_STATE = 'ST_OnlineApps_FullmapLogs';
 const LOGS_SAVE = 'wocLogsSave';
@@ -157,7 +163,7 @@ class WazeClusterApp extends OnlineApp {
         this._lastPress = {};
         this._written = {};
         this._visible = false;
-        this._pages = { main: false, cards: false, hud: false, logs: false };
+        this._pages = { main: false, cards: false, hud: false, logs: false, about: false };
         this._shownPage = 'main';   /* the page last shown, which shows again when the app does */
         this._hideTimer = null;
         this._qr = { url: undefined, file: null, chain: Promise.resolve() };
@@ -242,8 +248,9 @@ class WazeClusterApp extends OnlineApp {
         this._cardsState = rhmi.getByName(CARDS_STATE);
         this._hudState = rhmi.getByName(HUD_STATE);
         this._logsState = rhmi.getByName(LOGS_STATE);
-        if (!this._state || !this._cardsState || !this._hudState || !this._logsState) {
-            return Promise.reject(new Error(`uiDescription lacks one of ${STATE_NAME}, ${CARDS_STATE}, ${HUD_STATE}, ${LOGS_STATE}`));
+        this._aboutState = rhmi.getByName(ABOUT_STATE);
+        if (!this._state || !this._cardsState || !this._hudState || !this._logsState || !this._aboutState) {
+            return Promise.reject(new Error(`uiDescription lacks one of ${STATE_NAME}, ${CARDS_STATE}, ${HUD_STATE}, ${LOGS_STATE}, ${ABOUT_STATE}`));
         }
         const names = [STATUS_NAME, RESTART_STATUS_NAME, WIFI_NAME, WIFI_HINT_NAME, RESTART_NAME, GUIDE_NAME,
             HEAD_GENERAL_NAME, HEAD_HUD_NAME, HEAD_CARPLAY_NAME, SHOW_ON_NAME, FULLMAP_LANGUAGE_NAME, OVERSPEED_ALERT_NAME, PROFILE_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME,
@@ -255,6 +262,7 @@ class WazeClusterApp extends OnlineApp {
                 Object.values(CARD_MOVE_NAMES),
                 [HUD_CENTRE_NAME, CAPTURE_NAME, CAPTURE_STATUS,
                 NAV_CARDS_NAME, NAV_HUD_NAME, CARDS_TITLE_NAME, HUD_TITLE_NAME,
+                NAV_ABOUT_NAME, ABOUT_TITLE_NAME, ABOUT_VERSION_NAME,
                 LOGS_NAME, LOGS_SAVE, LOGS_STATUS, LOGS_QR, LOGS_URL], LOGS_ROW_NAMES);
         names.forEach((name) => { this._components[name] = rhmi.getByName(name); });
         const missing = names.filter((name) => !this._components[name]);
@@ -365,6 +373,8 @@ class WazeClusterApp extends OnlineApp {
             .catch((err) => logger.warn(`openState ${HUD_STATE} failed: ${err && err.message}`)));
         this._bind(LOGS_NAME, () => Promise.resolve(rhmi.openState(LOGS_STATE))
             .catch((err) => logger.warn(`openState ${LOGS_STATE} failed: ${err && err.message}`)));
+        this._bind(NAV_ABOUT_NAME, () => Promise.resolve(rhmi.openState(ABOUT_STATE))
+            .catch((err) => logger.warn(`openState ${ABOUT_STATE} failed: ${err && err.message}`)));
         this._bind(LOGS_SAVE, () => this._logs.save());
         // Presses also arrive as the application's raw 'userEvent'; both paths
         // land in _press, which keeps a press delivered twice to one.
@@ -399,12 +409,14 @@ class WazeClusterApp extends OnlineApp {
         this._cardsState.on('visible', (event) => this._pageVisible('cards', isTrue(event && event.visible)));
         this._hudState.on('visible', (event) => this._pageVisible('hud', isTrue(event && event.visible)));
         this._logsState.on('visible', (event) => this._pageVisible('logs', isTrue(event && event.visible)));
+        this._aboutState.on('visible', (event) => this._pageVisible('about', isTrue(event && event.visible)));
         this._removeStaleQr();
         return Promise.all([
             this._state.updateResources(),
             this._cardsState.updateResources(),
             this._hudState.updateResources(),
-            this._logsState.updateResources()
+            this._logsState.updateResources(),
+            this._aboutState.updateResources()
         ]).then(() => {
             logger.info(`page ready: ${names.length} components found`);
             this._render();
@@ -529,7 +541,7 @@ class WazeClusterApp extends OnlineApp {
         if (visible) {
             this._sawForeground = true;
             this._setVisible(true);
-        } else if (!this._pages.main && !this._pages.cards && !this._pages.hud && !this._pages.logs) {
+        } else if (!Object.values(this._pages).some(Boolean)) {
             this._hideTimer = setTimeout(() => {
                 this._hideTimer = null;
                 this._setVisible(false);
@@ -539,7 +551,7 @@ class WazeClusterApp extends OnlineApp {
 
     _setVisible(visible) {
         if (!visible) {
-            this._pages = { main: false, cards: false, hud: false, logs: false };
+            this._pages = { main: false, cards: false, hud: false, logs: false, about: false };
             this._logs.close();
         }
         if (this._shutdownPromise || this._visible === visible) {
@@ -642,6 +654,11 @@ class WazeClusterApp extends OnlineApp {
             return;
         }
         const c = this._control;
+        const about = t('About');
+        this._write(NAV_ABOUT_NAME, about);
+        this._write(ABOUT_TITLE_NAME, about);
+        const version = this._packageJson && this._packageJson.version;
+        this._write(ABOUT_VERSION_NAME, version ? `FULLMAP v${version}` : 'FULLMAP');
         [[HEAD_GENERAL_NAME, t('Projection')], [NAV_CARDS_NAME, t('Cards')], [NAV_HUD_NAME, t('HUD')],
             [CARDS_TITLE_NAME, t('Cards')], [HUD_TITLE_NAME, t('HUD')],
             [HEAD_CARPLAY_NAME, t('System status')],
@@ -718,7 +735,6 @@ class WazeClusterApp extends OnlineApp {
             this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== c.fullviewMode());
         });
         /* the app's own version, next to the car the engine resolved */
-        const version = this._packageJson && this._packageJson.version;
         this._write(FULLVIEW_CAR_NAME, version ? `${c.fullviewStatusText()} \u00b7 v${version}` : c.fullviewStatusText());
         /* the cards: which are drawn, the preset the profile filled in, and
          * where the one the Move buttons act on sits. A card the profile

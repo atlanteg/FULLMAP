@@ -6,6 +6,7 @@
     "tr_TR"
   ],
   "words": {
+    "About": "Uygulama hakkında",
     "Logs": "Günlükler",
     "Restart head unit": "Ana üniteyi yeniden başlat",
     "Hide BMW's turn box": "BMW'nin dönüş talimatlarını gizle",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "HUD haritasını BMW açılır pencerelerinin üstünde tut",
     "Immersive fullscreen": "Kenarsız tam ekran",
     "Fullscreen with soft edge": "Yumuşak kenarlı tam ekran",
+    "Fullscreen with map extension": "Harita uzantılı tam ekran",
     "Standard view": "Standart görünüm",
     "Cards": "Kartlar",
     "Speed card": "Hız kartı",

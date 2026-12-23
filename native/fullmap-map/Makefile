@@ -406,9 +406,9 @@ test-fullmap: $(BUILD)/host/fullmap_speed_test $(BUILD)/host/stock_video_client_
 	$(BUILD)/host/stock_video_client_test
 	$(BUILD)/host/turnview_yield_test
 
-$(BUILD)/host/stock_video_client_test: test/stock_video_client_test.cpp src/stock_video_client.cpp src/stock_video_client.h $(CR_SRC) $(KIT)/block_pack.cpp
+$(BUILD)/host/stock_video_client_test: test/stock_video_client_test.cpp src/stock_video_client.cpp src/stock_video_client.h $(CR_SRC) $(KIT)/block_pack.cpp $(CR)/src/log.cpp
 	mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -Isrc -I$(KIT) -I$(CR)/include -o $@ test/stock_video_client_test.cpp src/stock_video_client.cpp $(CR_SRC) $(KIT)/block_pack.cpp -lpthread
+	$(CXX) $(CXXFLAGS) -Isrc -I$(KIT) -I$(CR)/include -I$(CR)/src -o $@ test/stock_video_client_test.cpp src/stock_video_client.cpp $(CR_SRC) $(KIT)/block_pack.cpp $(CR)/src/log.cpp -lpthread
 
 $(BUILD)/host/fullmap_speed_test: test/fullmap_speed_test.cpp src/speed_overlay.cpp src/speed_overlay.h src/fullmap_speed_font.h
 	mkdir -p $(@D)

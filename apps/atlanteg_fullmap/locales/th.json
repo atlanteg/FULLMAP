@@ -6,6 +6,7 @@
     "th_TH"
   ],
   "words": {
+    "About": "เกี่ยวกับแอป",
     "Logs": "ล็อก",
     "Restart head unit": "รีสตาร์ทเฮดยูนิต",
     "Hide BMW's turn box": "ซ่อนกล่องบอกทางเลี้ยวของ BMW",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "คงแผนที่บน HUD ไว้เหนือป๊อปอัปของ BMW",
     "Immersive fullscreen": "เต็มหน้าจอขอบกลม",
     "Fullscreen with soft edge": "เต็มหน้าจอพร้อมขอบนุ่ม",
+    "Fullscreen with map extension": "เต็มหน้าจอพร้อมส่วนขยายแผนที่",
     "Standard view": "ภาพมาตรฐาน",
     "Cards": "การ์ด",
     "Speed card": "การ์ดความเร็ว",

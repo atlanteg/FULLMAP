@@ -6,6 +6,7 @@
     "da_DK"
   ],
   "words": {
+    "About": "Om appen",
     "Logs": "Logfiler",
     "Restart head unit": "Genstart hovedenhed",
     "Hide BMW's turn box": "Skjul BMW's svinganvisning",
@@ -100,6 +101,7 @@
     "Keep HUD map over BMW's pop-ups": "Behold kort i HUD over BMW's pop-ups",
     "Immersive fullscreen": "Fuldskærm uden kanter",
     "Fullscreen with soft edge": "Fuld skærm med blød kant",
+    "Fullscreen with map extension": "Fuld skærm med udvidet kort",
     "Standard view": "Standardvisning",
     "Cards": "Kort",
     "Speed card": "Hastighedskort",

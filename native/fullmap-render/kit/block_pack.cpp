@@ -69,7 +69,8 @@ static const char *const kBlockCoords = R"(void main() {
     vec2 blk = floor(p / 4.0);
     vec2 q = p - blk * 4.0;
 )";
-static const char *const kBlockColor = R"(    vec2 tex = vec2(u_size.x * 0.5, u_size.y * 0.25);
+static const char *const kBlockSample = R"(vec3 sample_block(vec2 blk, vec2 q) {
+    vec2 tex = vec2(u_size.x * 0.5, u_size.y * 0.25);
     vec4 e = texture2D(u_image, vec2(blk.x * 2.0 + 0.5, blk.y + 0.5) / tex);
     vec4 s = texture2D(u_image, vec2(blk.x * 2.0 + 1.5, blk.y + 0.5) / tex);
     vec3 c0 = rgb565(byte_of(e.r), byte_of(e.g));
@@ -77,8 +78,43 @@ static const char *const kBlockColor = R"(    vec2 tex = vec2(u_size.x * 0.5, u_
     float row = byte_of(q.y < 1.0 ? s.r : q.y < 2.0 ? s.g : q.y < 3.0 ? s.b : s.a);
     float div = q.x < 1.0 ? 1.0 : q.x < 2.0 ? 4.0 : q.x < 3.0 ? 16.0 : 64.0;
     float sel = mod(floor(row / div), 4.0);
-    vec3 c = sel < 0.5 ? c0 : sel < 1.5 ? c1 : sel < 2.5 ? (2.0 * c0 + c1) / 3.0 : (c0 + 2.0 * c1) / 3.0;
-    /* Both quads must fade identically, or the picture would step when the
+    return sel < 0.5 ? c0 : sel < 1.5 ? c1 : sel < 2.5 ? (2.0 * c0 + c1) / 3.0 : (c0 + 2.0 * c1) / 3.0;
+}
+)";
+static const char *const kBlockColor = "    vec3 c = sample_block(blk, q);\n";
+static const char *const kMapEdge = R"(
+vec3 edge_sample(vec2 scene) {
+    vec2 local = (scene - vec2(144.0, 32.0)) / vec2(1632.0, 608.0);
+    vec2 p = clamp(floor((local * u_crop.xy + u_crop.zw) * u_size), vec2(0.0), u_size - 1.0);
+    vec2 b = floor(p / 4.0);
+    return sample_block(b, p - b * 4.0);
+}
+void extend_map_edge(inout vec3 color, inout float mask) {
+    vec2 p = vec2(144.0, 32.0) + v_uv * vec2(1632.0, 608.0);
+    // Keep the low route marker in the original pixels through the bottom feather.
+    if (p.x > 866.0 && p.x < 1030.0 && p.y > 562.0 && p.y < 637.0) {
+        float marker = smoothstep(866.0, 904.0, p.x) * (1.0 - smoothstep(987.0, 1030.0, p.x)) *
+                       smoothstep(562.0, 583.0, p.y) * (1.0 - smoothstep(615.0, 637.0, p.y));
+        mask += (1.0 - mask) * marker;
+        return;
+    }
+    if (p.x <= 489.0 || p.x >= 748.0 || p.y <= 518.0 || p.y >= 622.0) return;
+    // Keep the entire factory sign clear, including its antialiased rim.
+    float sign_clear = smoothstep(45.0, 51.0, length(p - vec2(538.0, 621.0)));
+    float right = 748.0 - 42.0 * smoothstep(548.0, 622.0, p.y);
+    float along_edge = smoothstep(489.0, 504.0, p.x) * (1.0 - smoothstep(right - 54.0, right, p.x));
+    float down = smoothstep(518.0, 535.0, p.y) * (1.0 - smoothstep(596.0, 622.0, p.y));
+    float added = (1.0 - mask) * sign_clear * along_edge * down;
+    if (added <= 0.002) return;
+    float y = min(p.y, 588.0);
+    float spread = 3.0 * smoothstep(580.0, 610.0, p.y);
+    vec2 dv = vec2(spread, 0.5 * spread);
+    vec3 continued = 0.5 * (edge_sample(vec2(p.x, y) - dv) + edge_sample(vec2(p.x, y) + dv));
+    color = mix(color, continued, added / (mask + added));
+    mask += added;
+}
+)";
+static const char *const kBlockOutput = R"(    /* Both quads must fade identically, or the picture would step when the
        renderer switches between them (see shape_mask.h). */
     c *= 1.0 - cluster_bottom_darken();
     /* Same red rim as the exact atlas: switching between the two quads
@@ -88,12 +124,20 @@ static const char *const kBlockColor = R"(    vec2 tex = vec2(u_size.x * 0.5, u_
        otherwise the contour the glow rides is the one place it cannot show. */
     gl_FragColor = vec4(c, u_opacity * max(mask, alert));
 })";
-static const std::string kDirectBlockShader = std::string(kBlockHeader) + kBlockCoords + kBlockColor;
+static const std::string kDirectBlockShader = std::string(kBlockHeader) + kBlockSample + kBlockCoords + kBlockColor + kBlockOutput;
 const char *const kBlockFragmentShader = kDirectBlockShader.c_str();
+
+const char *map_edge_block_shader()
+{
+    static const std::string shader = std::string(kBlockHeader) + kBlockSample + kMapEdge + kBlockCoords +
+        kBlockColor + "    extend_map_edge(c, mask);\n" + kBlockOutput;
+    return shader.c_str();
+}
 
 std::string map_block_shader()
 {
-    return std::string(kBlockHeader) + kMapLookup + kBlockCoords + "    blk = map_block(blk);\n" + kBlockColor;
+    return std::string(kBlockHeader) + kBlockSample + kMapLookup + kBlockCoords +
+        "    blk = map_block(blk);\n" + kBlockColor + kBlockOutput;
 }
 
 namespace {
