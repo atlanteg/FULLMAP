@@ -364,7 +364,8 @@ private:
      * picture. */
     void keep_newest();
     /* On the HUD also notes the offset it places the map at. */
-    crk::QuadRect quad(uint32_t tw, uint32_t th) const;
+    crk::QuadRect quad(uint32_t tw, uint32_t th, bool apply_hud_offset = true) const;
+    crk::QuadRect hud_position(crk::QuadRect q, uint32_t tw, uint32_t th) const;
     void count_second(int64_t now_ms);
     /* The layer is visible or about to be, on a connection. */
     bool sending() const;

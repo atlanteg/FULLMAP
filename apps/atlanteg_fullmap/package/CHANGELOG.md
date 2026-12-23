@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.5
+
+- Update the FULLMAP icon with transparency and smooth edges.
+- Add per-driver zoom to Classic and keep the HUD map and guidance together after changing their position or rebuilding the layer.
+- Let Store updates set aside a confirmed stale link from the old map engine.
+
 ## 3.1.4
 
 - Save language, map layout and colours, widgets, the last BC selection and HUD settings per iDrive profile, including Guest.

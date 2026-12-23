@@ -1263,6 +1263,40 @@ static void hud_trip_card()
                        (kv.second.f == crs::TexFormat::R8 && kv.second.px.size() == 400u * 72);
     ok("hud trip: no glass, the reading carries its own alpha", hud_mask);
 
+    std::ofstream split(conf);
+    split << "car_code = HUDSPLIT\ncompatibility = verified\n"
+             "hud_mini_pod = 1\nhud_square_rect = 368,196,304,120\n"
+             "guidance_pod = 1\nguidance_pod_rect = 540,100,416,132\n"
+             "guidance_pod_hud = 1\nguidance_pod_hud_w = 304\nguidance_pod_hud_h = 80\n"
+             "guidance_pod_hud_anchor = 0\nguidance_pod_hud_gap = 0\nguidance_pod_hud_dy = -80\n"
+             "trip_pod = 1\ntrip_pod_rect = 720,638,480,72\n"
+             "trip_pod_hud = 1\ntrip_pod_hud_w = 304\ntrip_pod_hud_h = 44\n"
+             "trip_pod_hud_anchor = 1\ntrip_pod_hud_gap = 0\ntrip_pod_hud_dy = 44\n";
+    split.close();
+    FullViewEngine fv_split;
+    ok("hud split: profile loads", fv_split.load_profile(conf, &err) && fv_split.set_mode("auto", &err) &&
+       feeds.set_fullview(fv_split, &err));
+    const auto split_at = [&](int x, int y) {
+        unsigned matches = 0;
+        for (const auto *l : b.svc->compositor().layers()) {
+            const auto &r = l->params.rect;
+            if (l->target() == 2 && r.x == x && r.w == 304 &&
+                ((r.h == 120 && r.y == y) || (r.h == 80 && r.y == y - 80) || (r.h == 44 && r.y == y + 120)))
+                ++matches;
+        }
+        return matches == 3;
+    };
+    pump(1200, &f1);
+    ok("hud split: the map and both navigation cards start in their profile positions", split_at(368, 196));
+    feeds.set_hud_offset(24, -10);
+    pump(1200, &f1);
+    ok("hud split: offsets move the map and both cards together", split_at(392, 186));
+    feeds.set_hud(false);
+    pump(400, &f1);
+    feeds.set_hud(true);
+    pump(1200, &f1);
+    ok("hud split: rebuilding the layer preserves the same offsets", split_at(392, 186));
+
     GuidanceStore::instance().set_test(0);
     ::unlink(conf.c_str());
 }
@@ -1430,7 +1464,9 @@ static void panel_hud_cards_only_and_bc()
         }
         return frame;
     };
+    unsigned marker_width = 0;
     const auto classic_sample = [&]() -> std::pair<double, unsigned> {
+        marker_width = 0;
         for (const auto &slot : b.gpu.graph("map")->shown.buffers) {
             const auto &buf = slot.second;
             if (buf.f != crs::TexFormat::R8 || buf.w != 1088 || buf.h != 720 || buf.px.empty())
@@ -1442,8 +1478,10 @@ static void panel_hud_cards_only_and_bc()
                     ++n;
                     sum += x;
                 }
-            if (n)
+            if (n) {
+                marker_width = n;
                 return {(double)sum / n + 0.5, row[1060]};
+            }
         }
         return {-1, 0};
     };
@@ -1486,6 +1524,20 @@ static void panel_hud_cards_only_and_bc()
     feeds.set_stream(true, false, Picture::Shown);
     single_classic_frame(152, 960);
     ok("classic: a new stream uses its first padding observation immediately", classic_sample() == near_threshold);
+    single_classic_frame(260, 828);
+    feeds.repeat((uint64_t)b.now, b.now);
+    settle_classic();
+    feeds.repeat((uint64_t)b.now, b.now);
+    settle_classic();
+    classic_sample();
+    const unsigned original_width = marker_width;
+    ok("classic: 130% zoom is applied", fv_classic.set_scale_pct(130, &err) && feeds.set_fullview(fv_classic, &err));
+    single_classic_frame(260, 828);
+    const auto zoomed = classic_sample();
+    const crs::Layer *zoomed_map = find_layer(0, crs::Klass::Content, 1088);
+    ok("classic: zoom enlarges features but preserves centre, padding removal and the stock slot",
+       zoomed_map && zoomed_map->params.rect.h == 480 && original_width > 0 && marker_width > original_width &&
+       std::abs(zoomed.first - 544) <= 1 && zoomed.second == 76);
     feeds.set_frame_size(1088, 480);
     ok("classic: return to fullscreen", feeds.set_fullview(fv_panel, &err));
     pump(1200, &f1);

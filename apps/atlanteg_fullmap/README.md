@@ -31,6 +31,8 @@ TurnView или другим приложениям. Порядок перехо
 - **Полный экран · больше карты** плавно продолжает карту у нижнего края на совместимой
   приборке ID7.
 - В разделе **Вид и настройки** режим **КЛАССИЧЕСКИЙ** использует центральную область.
+  Выберите размер от 100 до 130 %, чтобы приблизить карту. Масштаб сохраняется
+  в настройках водителя.
 - В разделе **Виджеты** настраиваются цифровая скорость и виджет поездки.
   Красная пульсация при превышении скорости по умолчанию выключена.
 - **Язык FULLMAP** задаёт язык меню и виджетов. Выберите **Как в iDrive** или
@@ -77,7 +79,8 @@ See the [migration instructions](../../README.md#переход-с-обычны�
 - **Fullscreen with soft edge** keeps the upcoming speed-limit warning legible.
 - **Fullscreen with map extension** smoothly extends the map along the bottom
   edge on compatible ID7 clusters.
-- **Classic** in **View & settings** uses the centre map area.
+- **Classic** in **View & settings** uses the centre map area. Set the size
+  from 100 to 130% to zoom in. The driver's settings retain the chosen zoom.
 - **Widgets** controls digital speed and trip information. The red overspeed
   glow is off by default.
 - **FULLMAP language** follows iDrive or uses one of 14 languages for the menu

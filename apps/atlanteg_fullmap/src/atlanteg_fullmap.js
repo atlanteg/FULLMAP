@@ -113,6 +113,8 @@ const MODE_WORDS = {
     'stock': 'Standard view',
     'classic': 'Classic'
 };
+const CLASSIC_SCALE_NAME = 'wocClassicScale';
+const CLASSIC_SCALES = [100, 110, 120, 130];
 const CAPTURE_NAME = 'wocCapture';
 const CAPTURE_STATUS = 'wocCaptureStatus';
 const NAV_CARDS_NAME = 'wocNavCards';
@@ -262,7 +264,7 @@ class WazeClusterApp extends OnlineApp {
         const names = [STATUS_NAME, RESTART_STATUS_NAME, WIFI_NAME, WIFI_HINT_NAME, RESTART_NAME, GUIDE_NAME,
             HEAD_GENERAL_NAME, HEAD_HUD_NAME, HEAD_CARPLAY_NAME, SHOW_ON_NAME, FULLMAP_LANGUAGE_NAME, OVERSPEED_ALERT_NAME, PROFILE_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME,
             HEAD_FULLVIEW_NAME, FULLVIEW_CAR_NAME, HEAD_CARDS_NAME, CARD_PRESET_NAME, CARD_WHICH_NAME, CARD_AT_NAME,
-            CARD_RESET_NAME]
+            CARD_RESET_NAME, CLASSIC_SCALE_NAME]
             .concat(Object.values(HUD_MOVE_NAMES),
                 Object.values(MODE_BUTTONS),
                 Object.values(CARD_ON_NAMES),
@@ -375,6 +377,11 @@ class WazeClusterApp extends OnlineApp {
                 return Promise.resolve();
             });
         });
+        this._components[CLASSIC_SCALE_NAME].on('action', (ev) => this._press(CLASSIC_SCALE_NAME, () => {
+            delete this._written[`cell:${CLASSIC_SCALE_NAME}:SelectedItem`];
+            this._control.setClassicScale(CLASSIC_SCALES[ev && ev.row]);
+            this._render();
+        }));
         this._bind(CAPTURE_NAME, () => this._control.capture());
         this._bind(LOGS_USB, () => {
             delete this._written[`selected:${LOGS_USB}`];
@@ -649,7 +656,8 @@ class WazeClusterApp extends OnlineApp {
         const key = `visible:${name}`;
         if (this._written[key] !== visible) {
             this._written[key] = visible;
-            Promise.resolve(this._components[name].setVisible(visible))
+            const comp = this._components[name];
+            Promise.resolve(comp.setVisible ? comp.setVisible(visible) : comp.setProperty('Visible', visible ? 1 : 0, 'UInt'))
                 .catch((err) => logger.warn(`${name} visibility failed: ${err && err.message}`));
         }
     }
@@ -753,6 +761,12 @@ class WazeClusterApp extends OnlineApp {
             this._write(name, t(MODE_WORDS[mode]));
             this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== c.fullviewMode());
         });
+        const classic = mapMode && c.fullviewMode() === 'classic';
+        const scale = Math.max(100, Math.min(130, c.fullviewScale() || 100));
+        this._writeDropDown(CLASSIC_SCALE_NAME, t('Size: {0}', t('{0} %', scale)),
+            CLASSIC_SCALES.map((pct) => t('{0} %', pct)), Math.round((scale - 100) / 10));
+        this._setVisibleComp(CLASSIC_SCALE_NAME, classic);
+        this._setEnabled(CLASSIC_SCALE_NAME, classic && c.canChangeFullview());
         /* the app's own version, next to the car the engine resolved */
         this._write(FULLVIEW_CAR_NAME, version ? `${c.fullviewStatusText()} \u00b7 v${version}` : c.fullviewStatusText());
         /* the cards: which are drawn, the preset the profile filled in, and

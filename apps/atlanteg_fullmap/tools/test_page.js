@@ -116,6 +116,7 @@ class FakeComponent extends EventEmitter {
         return this.setValue(0, 'Value', value, 'SInt');
     }
     setProperty(name, value) {
+        if (name === 'Visible') return FakeComponent.prototype.setVisible.call(this, value === 1);
         assert.strictEqual(name, 'Enabled');
         this.enabled = value === 1;
         this.enabledSeen.add(this.enabled);
@@ -278,6 +279,8 @@ async function languageScenario() {
     const sent = [];
     control.render.link = 'up';
     control.render.send = (command) => { sent.push(command); return true; };
+    // This scenario stubs the sockets and exercises the legacy render command.
+    control.setDriverProfile(true, false, null, false);
     function acknowledge(code) {
         control.renderStatus = { fullmap_language: code };
         control.emit('change');
@@ -327,7 +330,7 @@ function checkShippedLayout() {
     const menu = {
         1: ['wocTitle', 'wocHeadGeneral', 'wocShowOn', 'wocFullmapLanguage', 'wocOverspeedAlert',
             'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocModeImmersive', 'wocModeSoftEdge',
-            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocNavCards', 'wocNavHud',
+            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocClassicScale', 'wocNavCards', 'wocNavHud',
             'wocLogs', 'wocNavAbout'],
         2: ['wocLogsTitle', 'wocHeadCarPlay', 'wocFullviewCar', 'wocStatus', 'wocWifi', 'wocWifiHint',
             'wocProfile', 'wocRestart', 'wocRestartStatus', 'wocCapture', 'wocCaptureStatus', 'wocLogsSave',
@@ -377,6 +380,7 @@ function checkShippedLayout() {
     const choices = {
         wocShowOn: ['Cluster', 'HUD (experimental)', 'Off'],
         wocMapColours: ['Auto', 'Light', 'Dark'],
+        wocClassicScale: ['100 %', '110 %', '120 %', '130 %'],
         wocCardPreset: ['No badge', 'M badge', 'Attention camera', 'Both'],
         wocCardWhich: ['Speed card', 'Turn card', 'Trip bar']
     };
@@ -431,12 +435,13 @@ async function main() {
         colours.pick(2);
         await until('dark map chosen', () => patch.received.some((m) => m.cmd === 'carplay-view' && m.colours === 'night'));
 
-        const mode = { fullview_mode: 'panel-safe', fullview_map_extension: 0 };
+        const mode = { fullview_mode: 'panel-safe', fullview_map_extension: 0, fullview_scale_pct: 100 };
         const renderStatus = render._status.bind(render);
         render._status = () => Object.assign(renderStatus(), mode);
         render.on('command', (m) => {
             if (m.cmd !== 'fullview') return;
-            mode.fullview_mode = m.mode;
+            if (m.mode) mode.fullview_mode = m.mode;
+            if (m.scale_pct != null) mode.fullview_scale_pct = Number(m.scale_pct);
             render.announce(render.state, render.reason);
         });
         const extension = byName.wocModeMapExtension;
@@ -450,8 +455,13 @@ async function main() {
         byName.wocModeClassic.press();
         await until('Classic selected and saved', () => mode.fullview_mode === 'classic' &&
             !byName.wocNavCards.enabled && patch.received.some((m) => m.cmd === 'fullview' && m.mode === 'classic'));
+        await until('Classic zoom available', () => byName.wocClassicScale.visible && byName.wocClassicScale.enabled);
+        byName.wocClassicScale.pick(2);
+        await until('Classic zoom saved', () => mode.fullview_scale_pct === 120 &&
+            patch.received.some((m) => m.cmd === 'fullview' && m.scale_pct === 120));
         byName.wocModeImmersive.press();
-        await until('back to fullscreen with widgets', () => mode.fullview_mode === 'panel-safe' && byName.wocNavCards.enabled);
+        await until('back to fullscreen with widgets', () => mode.fullview_mode === 'panel-safe' &&
+            byName.wocNavCards.enabled && !byName.wocClassicScale.visible);
         console.log('ok   the map colour picker and fullscreen extension and Classic modes send the correct choices');
 
         /* a card's Move button acts on the card the drop-down chose, and the
@@ -735,7 +745,7 @@ async function main() {
         console.log('ok   CarPlay Wi-Fi: 5 GHz alone, 2.4 GHz with the line under it; neither while the band is unknown');
 
         assert.deepStrictEqual([...shownOrHidden].filter((name) => !/^wocLogs/.test(name)).sort(),
-            ['wocCapture', 'wocCaptureStatus', 'wocRestart', 'wocRestartStatus', 'wocWifi', 'wocWifiHint'],
+            ['wocCapture', 'wocCaptureStatus', 'wocClassicScale', 'wocRestart', 'wocRestartStatus', 'wocWifi', 'wocWifiHint'],
             'the settings rows stay in place while status rows come and go');
         ['wocGuide', 'wocShowOn', 'wocProfile', 'wocHudSize', 'wocHudLeft', 'wocHudCentre', 'wocHudKeep']
             .forEach((n) => assert.deepStrictEqual([...byName[n].enabledSeen].sort(), [false, true], `${n} greyed and enabled in place`));

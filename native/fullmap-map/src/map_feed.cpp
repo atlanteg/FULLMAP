@@ -520,8 +520,8 @@ void MapFeed::make_layer()
      * below is what makes it square instead of squeezed. */
     hud_square_ = MapRect();
     if (cfg_.target == "hud" && !cfg_.hud_cards_only && fv.enabled && fv.hud_mini &&
-        hud_square_rect(fv, tw, th, q, &hud_square_))
-        q = crk::QuadRect{hud_square_.x, hud_square_.y, hud_square_.w, hud_square_.h};
+        hud_square_rect(fv, tw, th, quad(tw, th, false), &hud_square_))
+        q = hud_position(crk::QuadRect{hud_square_.x, hud_square_.y, hud_square_.w, hud_square_.h}, tw, th);
     if (hud_square_.set() && !cfg_.scale_down)
         log_warn("render: the HUD's square of map needs hud_scale_down = 1; without it the "
                  "picture is not cropped to the square");
@@ -2029,7 +2029,7 @@ void MapFeed::set_host(const cr::Host &h)
  * the HUD with a size set, that width (the picture's shape kept, at most the
  * HUD's height), centred; on the HUD then moved by the offset, held inside
  * the scene. */
-crk::QuadRect MapFeed::quad(uint32_t tw, uint32_t th) const
+crk::QuadRect MapFeed::quad(uint32_t tw, uint32_t th, bool apply_hud_offset) const
 {
     if (cfg_.target != "hud") {
         const FullViewPlan fv = cfg_.fullview.plan(tw, th, cfg_.video.w, cfg_.video.h);
@@ -2052,6 +2052,11 @@ crk::QuadRect MapFeed::quad(uint32_t tw, uint32_t th) const
         }
         q = crk::QuadRect{(uint32_t)((tw - w) / 2), (uint32_t)((th - h) / 2), (uint32_t)w, (uint32_t)h};
     }
+    return apply_hud_offset ? hud_position(q, tw, th) : q;
+}
+
+crk::QuadRect MapFeed::hud_position(crk::QuadRect q, uint32_t tw, uint32_t th) const
+{
     const long x = (long)q.x + cfg_.hud_offset_x, y = (long)q.y + cfg_.hud_offset_y;
     const long xmax = (long)tw - (long)q.w, ymax = (long)th - (long)q.h;
     const uint32_t cx = q.x, cy = q.y;
@@ -2072,7 +2077,9 @@ void MapFeed::set_hud_offset(int dx, int dy)
     /* hosted, the host places it: the offset waits for the HUD's own */
     if (cfg_.target != "hud" || !layer_ || hosted() || !target_size(client_.targets, "hud", &tw, &th))
         return;
-    const crk::QuadRect q = quad(tw, th);
+    const crk::QuadRect q = hud_square_.set() ?
+        hud_position(crk::QuadRect{hud_square_.x, hud_square_.y, hud_square_.w, hud_square_.h}, tw, th) :
+        quad(tw, th);
     lo_.x = (int)q.x;
     lo_.y = (int)q.y;
     client_.set(layer_, lo_);
@@ -2838,15 +2845,18 @@ void MapFeed::send_pending(int64_t now_ms)
         if (!classic_padding_.initialized())
             classic_padding_.observe(StockVideoClient::unpadded_map_width(held_.data(), shape_.w, shape_.h));
         const unsigned content = classic_padding_.width();
+        const unsigned zoom = std::max(100u, std::min(130u, cfg_.fullview.settings().scale_pct));
         const unsigned previous_width = shape_.crop_w;
         shape_.crop_x = shape_.crop_y = shape_.crop_h = 0;
         shape_.crop_w = content;
-        if (content && lo_.w && lo_.h) {
+        if ((content || zoom > 100) && lo_.w && lo_.h) {
+            const unsigned available = content ? content : shape_.w;
             const unsigned wanted_w = (uint64_t)shape_.h * lo_.w / lo_.h;
-            const unsigned wanted_h = (uint64_t)content * lo_.h / lo_.w;
-            shape_.crop_w = std::max(2u, std::min(content, wanted_w) & ~1u);
-            shape_.crop_h = std::max(2u, std::min(shape_.h, wanted_h) & ~1u);
-            shape_.crop_x = ((content - shape_.crop_w) / 2u) & ~1u;
+            const unsigned wanted_h = (uint64_t)available * lo_.h / lo_.w;
+            shape_.crop_w = std::max(2u, (std::min(available, wanted_w) * 100u / zoom) & ~1u);
+            shape_.crop_h = std::max(2u, (std::min(shape_.h, wanted_h) * 100u / zoom) & ~1u);
+            // Enlarge about the bottom centre so the vehicle marker stays in view.
+            shape_.crop_x = ((available - shape_.crop_w) / 2u) & ~1u;
             shape_.crop_y = shape_.h - shape_.crop_h;
         }
         if (shape_.crop_w != previous_width)

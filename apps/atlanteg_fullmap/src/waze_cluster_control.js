@@ -832,6 +832,16 @@ class WazeClusterControl extends EventEmitter {
         return typeof v === 'number' ? v : null;
     }
 
+    setClassicScale(pct) {
+        if (this.fullviewMode() !== 'classic' || !this.canChangeFullview() ||
+            !Number.isInteger(pct) || pct < 100 || pct > 130 || pct % 10 !== 0 || pct === this.fullviewScale()) {
+            return;
+        }
+        this._askFullview({ scale: pct });
+        this._setDriverSetting({ cmd: 'fullview', scale_pct: pct }, { cmd: 'fullview', scale_pct: String(pct) });
+        this.emit('change');
+    }
+
     fullviewOffset() {
         if (this._askedFullview && this._askedFullview.at) {
             return this._askedFullview.at;

@@ -10,6 +10,15 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.2 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.5
+
+- Новый значок FULLMAP с прозрачным фоном и сглаженным контуром для iDrive и Store.
+- В классическом режиме можно приблизить карту до 110, 120 или 130 %. Масштаб
+  сохраняется в профиле водителя.
+- Положение карты и навигационных подсказок HUD сохраняется при перестроении слоя.
+- Обычное обновление через Store убирает подтверждённую битую ссылку старого
+  движка карт. Общий рендерер для TurnView сохраняется.
+
 ## Что изменено в 3.1.4
 
 - Каждый профиль iDrive, включая гостевой, сохраняет свой язык FULLMAP, вид и
@@ -153,6 +162,13 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 движка карт. Обычный Store не выполняет всю межпакетную миграцию автоматически.
 После корректной миграции дальнейшие обновления 3.x идут стандартно из этой репы.
 
+Установщик может сам перенести штатную битую ссылку
+`waze-on-cluster/current` в резервную папку, если прежний пакет отсутствует
+и его службы остановлены и удалены. В этом случае достаточно выбрать
+**Обновить** у FULLMAP. Если старая установка ещё зарегистрирована, удалите
+приложение старых карт и его движок через Store, сохранив `cluster-render`,
+затем установите FULLMAP.
+
 Когда TurnView запрашивает вывод на приборку, FULLMAP освобождает экран.
 После закрытия TurnView возвращается выбранный режим карты. Вывод на HUD
 управляется отдельно. FULLMAP использует API слоёв и текстур общего рендерера
@@ -171,6 +187,14 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.2, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.5
+
+- A new FULLMAP icon with a transparent background and smooth edges for iDrive and Store.
+- Classic can zoom to 110, 120 or 130%. Each driver profile keeps its zoom.
+- HUD map and guidance positions persist when the renderer rebuilds the layer.
+- A regular Store update sets aside a confirmed stale link from the old map engine.
+  The shared renderer for TurnView stays in place.
 
 ### What's new in 3.1.4
 
@@ -301,6 +325,11 @@ One official renderer serves the cluster. Clients use
 `/dev/shm/cluster-render/render.sock` and share the existing RAMSES scene IDs.
 The installer blocks a conflicting older map engine. Complete the migration
 once, then use Store for later 3.x updates.
+
+The installer can set aside a stale `waze-on-cluster/current` link when it
+confirms the old package and its services are gone. Select **Update** on
+FULLMAP in this case. For a registered installation, remove the old map app
+and engine through Store, keep `cluster-render`, and then install FULLMAP.
 
 FULLMAP yields the cluster when TurnView requests it and restores the
 selected map view when TurnView closes. HUD output is controlled separately.
