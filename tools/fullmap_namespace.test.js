@@ -12,6 +12,11 @@ const restricted=fixture();const originalStat=restricted.lstatSync;restricted.ls
 
 const oldRoot='/var/opt/waze-on-cluster',current=oldRoot+'/current',settings=oldRoot+'/map.state.conf';
 const deployState='/var/opt/mgu-deploy/state.json',backup=oldRoot+'/fullmap-legacy-link-case/current';
+const oldApp='robertn_waze_cluster',oap='/var/opt/public/oap';
+const managerData=oap+'/oap_12201/data',entry=managerData+'/apps/'+oldApp+'.json';
+const customApps=managerData+'/custom_apps.json',home=oap+'/oap_12223';
+const preinstalled='/usr/lib/oap-mainapp/preinstalled_apps';
+const bootId='11111111-1111-4111-8111-111111111111',priorBootId='22222222-2222-4222-8222-222222222222';
 const missing=()=>Object.assign(Error('missing'),{code:'ENOENT'});
 function migration(options={}){
  const target=options.target||'versions/0.18.5';
@@ -21,10 +26,27 @@ function migration(options={}){
  const data=new Map([[oldRoot,dir],[oldRoot+'/versions',dir],[deployState,file],[settings,file]]);
  if(!options.clean)data.set(current,link);
  if(options.installed)data.set(oldRoot+'/'+target,dir);
+ if(options.entry)data.set(entry,Object.assign({},file,{uid:12201,mode:0o650}));
+ if(options.home)data.set(home,dir);
+ if(options.installing)data.set(entry+'.tmp',file);
+ if(options.custom)data.set(customApps,file);
+ if(options.preinstalled)data.set(preinstalled,dir);
  let moves=0,calls=0;
  const io=Object.assign(fixture(null,options.process),{
   lstatSync(p){if(data.has(p))return data.get(p);throw missing();},
-  readFileSync(p){if(p===deployState)return JSON.stringify({tools:options.registered?{'waze-on-cluster':{version:'0.18.5'}}:{}});return fixture(null,options.process).readFileSync(p);},
+  readFileSync(p){
+   if(p===deployState)return JSON.stringify({
+    tools:options.registered?{'waze-on-cluster':{version:'0.18.5'}}:{},
+    apps:options.appRegistered?{[oldApp]:{uid:12223,version:'0.11.0'}}:{},
+    held:options.held?{[oldApp]:{version:'0.11.0'}}:{},
+    pending_reboot:options.pending?[{id:'waze-on-cluster',boot:options.pending}]:[]
+   });
+   if(p==='/proc/sys/kernel/random/boot_id')return bootId+'\n';
+   if(p===entry)return options.corrupt?'{':JSON.stringify({userId:options.invalidUid?'../12':12223});
+   if(p===customApps)return JSON.stringify({[oldApp]:{}});
+   return fixture(null,options.process).readFileSync(p);
+  },
+  readdirSync(p){return p===preinstalled?[oldApp+'@0.11.0.tgz']:fixture().readdirSync(p);},
   readlinkSync(p){assert.equal(data.get(p),link);return target;},
   realpathSync(p){return p;},
   mkdtempSync(prefix){assert.equal(prefix,oldRoot+'/fullmap-legacy-link-');return backup.slice(0,-'/current'.length);},
@@ -32,7 +54,8 @@ function migration(options={}){
  });
  const runner={spawnSync(command,args){
   assert.equal(command,'systemctl');
-  assert.equal(args[args.length-1],'waze-on-cluster*');
+  assert.deepStrictEqual(args.slice(options.entry?-2:-1),
+    options.entry?['waze-on-cluster*','fullmap-render*']:['waze-on-cluster*']);
   return {status:options.systemdFailure?1:0,stdout:options.service&&args[0]==='list-units'?'● waze-on-cluster.service loaded active running\n':''};
  }};
  const activate=()=>{calls++;assert(!data.has(current));return options.activationFailed?1:0;};
@@ -53,6 +76,47 @@ for(const options of [{installed:true},{registered:true},{service:true},{systemd
  assert.deepStrictEqual(m.count(),[0,0]);
  assert(m.data.has(current));
  assert(m.data.has(settings));
+}
+
+// The exact old ID can survive in MainApp even when neither its code nor
+// engine exists. Store can now proceed without editing the app registry.
+for(const clean of [true,false]){
+ const m=migration({clean,entry:true});
+ const record=m.data.get(entry);
+ assert.equal(guard.activateMap(m.io,m.runner,m.activate),0);
+ assert.deepStrictEqual(m.count(),[clean?0:1,1]);
+ assert.strictEqual(m.data.get(entry),record);
+ assert(m.data.has(settings));
+}
+const failed=migration({entry:true,activationFailed:true});
+assert.equal(guard.activateMap(failed.io,failed.runner,failed.activate),1);
+assert.deepStrictEqual(failed.count(),[2,1]);
+assert(failed.data.has(entry)&&failed.data.has(current)&&!failed.data.has(backup));
+const rebooted=migration({clean:true,entry:true,pending:priorBootId});
+assert.equal(guard.activateMap(rebooted.io,rebooted.runner,rebooted.activate),0);
+assert.deepStrictEqual(rebooted.count(),[0,1]);
+
+for(const [options,reason] of [
+ [{home:true},/legacy app has files/],
+ [{installing:true},/legacy app has files/],
+ [{preinstalled:true},/legacy app package/],
+ [{custom:true},/MainApp still lists/],
+ [{appRegistered:true},/Store still records the legacy app/],
+ [{held:true},/Store still records the legacy app/],
+ [{pending:bootId},/pending change/],
+ [{pending:'unknown'},/pending change/],
+ [{registered:true},/legacy engine/],
+ [{service:true},/legacy service/],
+ [{systemdFailure:true},/systemd could not verify/],
+ [{invalidUid:true},/legacy app user/],
+ [{corrupt:true},SyntaxError],
+ [{process:'node\0'+home+'/source/index.js\0'},/legacy Maps on Cluster app is still running/],
+ [{process:'node\0/var/opt/waze-on-cluster/current/patchd.js\0'},/legacy engine is still running/]
+]){
+ const m=migration(Object.assign({clean:true,entry:true},options));
+ assert.throws(()=>guard.activateMap(m.io,m.runner,m.activate),reason);
+ assert.deepStrictEqual(m.count(),[0,0]);
+ assert(m.data.has(entry)&&m.data.has(settings));
 }
 
 const app=JSON.parse(fs.readFileSync(path.join(base,'apps/atlanteg_fullmap/mgu-app.json')));

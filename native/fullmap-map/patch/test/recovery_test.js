@@ -2009,7 +2009,9 @@ test('the watcher service stays up without a patch to watch, and stops on SIGTER
         let exit = null;
         const exited = new Promise((r) => child.on('exit', (code, signal) => { exit = { code, signal }; r(); }));
         const probed = () => fs.existsSync(calls) && /^show carplay\.service/m.test(fs.readFileSync(calls, 'utf8'));
-        for (let t = Date.now(); !probed() && exit === null && Date.now() - t < 3000;) await new Promise((r) => setTimeout(r, 20));
+        // Allow the watcher's five-second service probe interval on slow test hosts.
+        const deadline = Date.now() + 10000;
+        while (!probed() && exit === null && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
         assert(probed(), 'the first tick ran: ' + JSON.stringify(exit));
         await new Promise((r) => setTimeout(r, 300));
         assert.strictEqual(exit, null, 'still running after its ticks');

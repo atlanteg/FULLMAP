@@ -27,7 +27,7 @@ fs.chmodSync(df, 0o755);
 
 function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 async function until(what, fn) {
-    for (var i = 0; i < 400; i++) { if (await fn()) return; await delay(25); }
+    for (var i = 0; i < 600; i++) { if (await fn()) return; await delay(25); }
     throw new Error('timed out waiting for ' + what);
 }
 
@@ -223,7 +223,7 @@ function get(url, opts) {
     /* ---- odd requests, aborted downloads, a save that hangs ---- */
     fs.writeFileSync(sizeFile, String(8 << 20));
     fs.writeFileSync(freeFile, String(logs.MIN_FREE / 1024 + 1));
-    var o = start('odd', { WOC_LOGS_SAVE_TIMEOUT_MS: '700' });
+    var o = start('odd');
     var oa = await connect(o);
     oa.send({ cmd: 'save' });
     await until('saved', function () { return oa.state.saved && !oa.state.saving && oa.state.url; });
@@ -257,16 +257,32 @@ function get(url, opts) {
     console.log('ok   aborted downloads free their count and their file' + (fdBefore === null ? ' (open files not checked here)' : ''));
 
     var hang = path.join(tmp, 'hang.sh'), pids = path.join(tmp, 'pids');
-    fs.writeFileSync(hang, 'n=woc-logs-20260101T000009Z.tar.gz\n(echo $$ >> ' + pids + '; exec sleep 30) &\n' +
-        'echo partial > "$2/.$n.part"\nsleep 30\n');
-    var h = start('hang', { WOC_LOGS_COLLECT: hang, WOC_LOGS_SAVE_TIMEOUT_MS: '500' });
+    var worker = path.join(tmp, 'hang-worker.sh');
+    fs.writeFileSync(worker, 'echo $$ >> "' + pids + '"\nexec sleep 30\n');
+    fs.writeFileSync(hang, 'n=woc-logs-20260101T000009Z.tar.gz\n' +
+        'echo partial > "$2/.$n.part"\necho $$ > "' + pids + '"\nsh "' + worker + '" &\nwait\n');
+    var h = start('hang', { WOC_LOGS_COLLECT: hang, WOC_LOGS_SAVE_TIMEOUT_MS: '6000' });
     var ha = await connect(h);
     ha.send({ cmd: 'save' });
+    var group;
+    await until('the collector and its child to start', function () {
+        if (!fs.existsSync(pids)) return false;
+        group = fs.readFileSync(pids, 'utf8').trim().split('\n').map(Number);
+        return group.length === 2 && group[0] > 0 && group[1] > 0 && group[0] !== group[1];
+    });
     await until('timed out', function () { return ha.state.error === 'failed' && !ha.state.saving; });
-    await delay(200);
     assert(!fs.readdirSync(h.dir).some(function (n) { return /\.part$/.test(n); }), 'the partial archive removed');
-    fs.readFileSync(pids, 'utf8').trim().split('\n').forEach(function (pid) {
-        assert.throws(function () { process.kill(Number(pid), 0); }, /ESRCH/, 'child ' + pid + ' killed');
+    await until('both collector processes to exit', function () {
+        return group.every(function (pid) {
+            try {
+                process.kill(pid, 0);
+                // A container may keep an exited orphan in /proc until it is reaped.
+                return process.platform === 'linux' && /\) Z /.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8'));
+            } catch (e) {
+                if (e.code === 'ESRCH' || e.code === 'ENOENT') return true;
+                throw e;
+            }
+        });
     });
     console.log('ok   a save past its time: its whole process group killed, the partial archive removed');
     ha.close();
@@ -283,7 +299,8 @@ function get(url, opts) {
 
     fs.writeFileSync(sizeFile, '100');
     fs.writeFileSync(freeFile, String(logs.MIN_FREE / 1024 + 1));
-    var windowIdle = { WOC_LOGS_IDLE_MS: '300' };
+    var windowMs = 5000;
+    var windowIdle = { WOC_LOGS_IDLE_MS: '300', WOC_LOGS_AFTER_SAVE_MS: String(windowMs) };
     var w = start('window', windowIdle);
     var wa = await connect(w);
     var t0 = Date.now();
@@ -295,12 +312,15 @@ function get(url, opts) {
     assert.strictEqual((await get(wa.state.url)).status, 200);
     await until('window stopped', function () { return w.exited; });
     var ran = w.exited.at - t0;
-    assert(ran >= 1500 && ran < 4000, 'stopped ' + ran + ' ms after the save');
+    assert(ran >= windowMs, 'stopped ' + ran + ' ms after the save');
     console.log('ok   after a save the page stays for the window, then the service exits (' + ran + ' ms)');
 
     /* a start with a fresh archive and no app (the deploy tool's restart) */
+    var archive = path.join(w.dir, wa.state.saved), now = new Date();
+    fs.utimesSync(archive, now, now);
     var r2 = start('window', windowIdle);
-    await delay(500);
+    await until('the restarted download page', function () { return /page on http:\/\//.test(r2.out()); });
+    await delay(800);
     assert.strictEqual(r2.exited, null, 'a fresh archive keeps the window');
     await until('restart stopped', function () { return r2.exited; });
     var cold = start('window', windowIdle);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.8
+
+- Continue installing through Store when only a stale Maps on Cluster registry entry remains.
+- Report which legacy map components must be removed when the previous installation is still active.
+- Bring the map closer to the speedometer's 40 mark and soften its edge near 60 and 100.
+
 ## 3.1.7
 
 - Make the HUD slider resize the compact map while keeping guidance cards anchored.

@@ -84,9 +84,21 @@ static const char *const kBlockSample = R"(vec3 sample_block(vec2 blk, vec2 q) {
 static const char *const kBlockColor = "    vec3 c = sample_block(blk, q);\n";
 static const char *const kSpeedometerClearance = R"(
 float speedometer_clearance(vec2 p) {
-    // Recede from the 40 graduation along the left contour, blending back above and below it.
-    float at_40 = smoothstep(389.0, 429.0, p.y) * (1.0 - smoothstep(480.0, 525.0, p.y));
-    return mix(1.0, smoothstep(246.0, 300.0, p.x), at_40);
+    // Keep the adjustments local to the digit contours on the left dial.
+    if (p.x >= 316.0) return 1.0;
+    if (p.y > 411.0 && p.y < 510.0) {
+        float at_40 = smoothstep(411.0, 438.0, p.y) * (1.0 - smoothstep(475.0, 510.0, p.y));
+        return mix(1.0, smoothstep(224.0, 272.0, p.x), at_40);
+    }
+    if (p.y > 298.0 && p.y < 366.0) {
+        float at_60 = smoothstep(298.0, 321.0, p.y) * (1.0 - smoothstep(339.0, 366.0, p.y));
+        return 1.0 - 0.20 * at_60 * (1.0 - smoothstep(172.0, 218.0, p.x));
+    }
+    if (p.y > 173.0 && p.y < 237.0) {
+        float at_100 = smoothstep(173.0, 195.0, p.y) * (1.0 - smoothstep(216.0, 237.0, p.y));
+        return 1.0 - 0.18 * at_100 * (1.0 - smoothstep(270.0, 316.0, p.x));
+    }
+    return 1.0;
 }
 )";
 static const char *const kPanelEdge = R"(
@@ -158,8 +170,8 @@ const char *const kBlockFragmentShader = kDirectBlockShader.c_str();
 const char *map_edge_block_shader(PanelEdge edge)
 {
     static const char *const scene = "    vec2 scene = vec2(144.0, 32.0) + v_uv * vec2(1632.0, 608.0);\n";
-    static const char *const clearance = "    float clear40 = speedometer_clearance(scene);\n"
-                                         "    mask *= clear40;\n    alert *= clear40;\n";
+    static const char *const clearance = "    float dial = speedometer_clearance(scene);\n"
+                                         "    mask *= dial;\n    alert *= dial;\n";
     static const std::string common = std::string(kBlockHeader) + kBlockSample + kSpeedometerClearance;
     static const std::string soft = common + kBlockCoords + kBlockColor + scene + clearance + kBlockOutput;
     static const std::string panel = common + kPanelEdge + kBlockCoords + kBlockColor + scene +

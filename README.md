@@ -10,6 +10,13 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.3 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.8
+
+- Установка через Store продолжается, если от старых «Карт на приборах»
+  осталась только запись. При действующей установке Store подсказывает, какие
+  компоненты нужно удалить перед переходом.
+- Карта ближе подходит к отметке 40 на спидометре и чуть отступает у 60 и 100.
+
 ## Что изменено в 3.1.7
 
 - В компактном режиме HUD ползунок меняет размер карты. Навигационные
@@ -166,10 +173,10 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 `cluster-render`. Переход на 3.0.0 — однократная миграция, а не обычное
 обновление этих пакетов. Сохраните настройки и резервные копии, проверьте
 зависимости старых компонентов и корректно удалите прежнее приложение карт.
-Официальный `cluster-render` сохраняется: он также используется TurnView
-и другими приложениями. Если ранее установлен форк рендерера AuraMap/FULLMAP2.2,
-переход на официальный backend требует проверки зависимостей; принудительное
-удаление общего инструмента недопустимо.
+Официальный `cluster-render` нужен самому FULLMAP. TurnView устанавливается
+по желанию и может использовать тот же рендерер. Если ранее установлен форк
+рендерера AuraMap/FULLMAP 2.2, проверьте зависимости перед переходом на
+официальный рендерер.
 
 Аппаратный канал приборки общий: **работает один официальный физический
 рендерер**, клиенты используют `/dev/shm/cluster-render/render.sock`. FULLMAP
@@ -178,12 +185,12 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 движка карт. Обычный Store не выполняет всю межпакетную миграцию автоматически.
 После корректной миграции дальнейшие обновления 3.x идут стандартно из этой репы.
 
-Установщик может сам перенести штатную битую ссылку
-`waze-on-cluster/current` в резервную папку, если прежний пакет отсутствует
-и его службы остановлены и удалены. В этом случае достаточно выбрать
-**Обновить** у FULLMAP. Если старая установка ещё зарегистрирована, удалите
-приложение старых карт и его движок через Store, сохранив `cluster-render`,
-затем установите FULLMAP.
+Установщик может перенести битую ссылку `waze-on-cluster/current` в резервную
+папку. Если от прежнего приложения осталась только запись в MainApp,
+установка продолжается после проверки файлов приложения, учёта пакетов и
+служб. Если старые карты ещё установлены, удалите через Store **Карты на
+приборах** и, если он установлен, движок `waze-on-cluster`. Оставьте
+`cluster-render` и повторите установку FULLMAP.
 
 Когда TurnView запрашивает вывод на приборку, FULLMAP освобождает экран.
 После закрытия TurnView возвращается выбранный режим карты. Вывод на HUD
@@ -203,6 +210,13 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.3, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.8
+
+- Store installation can proceed when only a stale Maps on Cluster registry
+  entry remains. If the previous installation is still active, Store
+  explains which components to remove before migrating.
+- The map sits closer to the 40 mark and fades slightly near 60 and 100.
 
 ### What's new in 3.1.7
 
@@ -350,19 +364,20 @@ bundled AuraMap version when you add the Store source.
 FULLMAP 2.2.0 used `robertn_waze_cluster`, `waze-on-cluster` and
 `cluster-render`. Moving to 3.0.0 requires a one-time migration. Back up the
 settings, check dependencies and remove the previous map app through its
-installer. Keep the official `cluster-render` for TurnView and other
-clients. If an AuraMap or FULLMAP 2.2 renderer fork is installed, check its
-dependencies before switching to the official renderer.
+installer. FULLMAP requires the official `cluster-render`. TurnView is optional
+and can use the same renderer. If an AuraMap or FULLMAP 2.2 renderer fork is
+installed, check its dependencies before switching to the official renderer.
 
 One official renderer serves the cluster. Clients use
 `/dev/shm/cluster-render/render.sock` and share the existing RAMSES scene IDs.
 The installer blocks a conflicting older map engine. Complete the migration
 once, then use Store for later 3.x updates.
 
-The installer can set aside a stale `waze-on-cluster/current` link when it
-confirms the old package and its services are gone. Select **Update** on
-FULLMAP in this case. For a registered installation, remove the old map app
-and engine through Store, keep `cluster-render`, and then install FULLMAP.
+The installer can back up a dangling `waze-on-cluster/current` link. If only
+the old MainApp registry entry remains, installation continues after checking
+the app files, package records and services. If the legacy maps are still
+installed, remove **Maps on Cluster** and, if present, its `waze-on-cluster`
+engine through Store. Keep `cluster-render` and retry installing FULLMAP.
 
 FULLMAP yields the cluster when TurnView requests it and restores the
 selected map view when TurnView closes. HUD output is controlled separately.

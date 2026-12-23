@@ -12,10 +12,10 @@
  * `requires` or `mguHmi` is refused; the build tree takes each submodule at
  * the commit HEAD records, and refuses one its checkout lacks; a unit's
  * `runsInSafeMode` reaches the artifact; and this
- * repository's Waze chain is
+ * repository's FULLMAP chain is
  * declared: the app (for iDrive 7) requires fullmap-map, which requires
- * fullmap-render and a deploy tool that runs install hooks, and has both
- * hooks; the app, the tool and the renderer are removable. Titles and
+ * the official cluster-render and a deploy tool that runs install hooks.
+ * The app and map engine are removable. Titles and
  * descriptions in other languages: release/texts/<code>.json by id into
  * each entry's `texts`, as mgu-store's updater reads them, in any key
  * order; a file naming an id that is not a component, or anything but a
@@ -179,18 +179,13 @@ test('the FULLMAP chain: its independent app -> map engine -> renderer and a hoo
     const byId = (id) => all.find((c) => c.id === id);
     const app = byId('atlanteg_fullmap');
     const tool = byId('fullmap-map');
-    const renderer = byId('fullmap-render');
-    assert.ok(app && tool && renderer, 'all three are releasable');
+    assert.ok(app && tool, 'the app and map engine are releasable');
     assert.deepStrictEqual(app.mguHmi, ['ID7']);
     assert.deepStrictEqual(Object.keys(app.requires), ['fullmap-map']);
     assert.ok(catalog.compareVersions(tool.version, app.requires['fullmap-map']) >= 0,
         'the tool meets the app\'s requirement');
-    assert.deepStrictEqual(Object.keys(tool.requires), ['mgu-deploy', 'fullmap-render'], 'the deploy tool installs first');
-    assert.strictEqual(tool.requires['mgu-deploy'], '0.7.17', 'hooks, recmgr and crashNames names on the lists, and the deactivate before a rollback or downgrade');
-    const needs = tool.requires['fullmap-render'];
-    assert.ok(needs === 'next' || (catalog.SEMVER.test(needs) && catalog.compareVersions(renderer.version, needs) >= 0),
-        'the renderer released beside it meets the tool\'s minimum, or is the one released with it');
-    assert.deepStrictEqual(renderer.requires, { 'mgu-deploy': '0.4.0' });
+    assert.deepStrictEqual(tool.requires, { 'mgu-deploy': '0.7.17', 'cluster-render': '0.11.0' });
+    assert.strictEqual(byId('cluster-render'), undefined, 'the official renderer comes from its own source');
     assert.deepStrictEqual(tool.mguHmi, ['ID7']);
     const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'fullmap-map', 'component.json'), 'utf8'));
     assert.deepStrictEqual(c.activate, ['node', 'namespace_guard.js', 'activate-map']);
@@ -211,11 +206,8 @@ test('the FULLMAP chain: its independent app -> map engine -> renderer and a hoo
     assert.ok(/^SuccessExitStatus=SIGKILL$/m.test(fs.readFileSync(path.join(woc, c.dropins[1].from), 'utf8')));
     assert.ok(fs.readFileSync(path.join(woc, 'patch', 'patchd.js'), 'utf8')
         .includes(`'/etc/systemd/system/${c.dropins[1].unit}.d/${c.dropins[1].name}'`));
-    assert.deepStrictEqual(renderer.mguHmi, ['ID7', 'ID8'], 'the renderer serves iDrive 8 too');
-    // the Store removes the app, then the tool, then the renderer
     assert.strictEqual(app.uninstallable, true);
     assert.strictEqual(tool.uninstallable, true);
-    assert.strictEqual(renderer.uninstallable, true);
 });
 
 function fixtureTexts(files) {
@@ -400,7 +392,7 @@ test('versions: a CHANGELOG without what changed stops the release; "next" names
 test('icons: the app\'s entry names <id>.png with the sha256 of the PNG its entry point shows; a tool\'s none', () => {
     const app = components().find((c) => c.id === 'atlanteg_fullmap');
     const png = path.join(__dirname, '..', '..', 'apps', 'atlanteg_fullmap', 'package', 'rhmiData', 'variantGroups', 'Common',
-        'images', 'atlanteg_fullmap_icon.png');
+        'images', 'fullmap-eyes.png');
     const sha = require('crypto').createHash('sha256').update(fs.readFileSync(png)).digest('hex');
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'mgu-rel-icon-'));
     fs.writeFileSync(path.join(out, 'a.tgz'), 'x');

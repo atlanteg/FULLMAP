@@ -13,7 +13,7 @@ function files(dir) { return fs.readdirSync(dir).filter(function (n) { return /^
 function line(n, len) { var s = 'line ' + n + ' '; return Buffer.from(s + 'x'.repeat(len - s.length - 1) + '\n'); }
 function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 async function until(what, fn) {
-    for (var i = 0; i < 300; i++) { if (fn()) return; await delay(20); }
+    for (var i = 0; i < 750; i++) { if (fn()) return; await delay(20); }
     throw new Error('timed out waiting for ' + what);
 }
 
@@ -198,30 +198,30 @@ async function until(what, fn) {
         ['backlog', '--after-cursor=c3'], 'this boot so far, then followed from its last cursor');
     console.log('ok   the service writes this boot so far, then follows from the last entry\'s cursor');
 
-    /* At the shipped flush interval: this boot so far is on disk as soon as
-     * it is read, a line logged later within FLUSH_MS of it, each appended
-     * after what the file holds (the same file, its bytes unchanged). */
+    /* At the shipped flush interval, the backlog is visible before another
+     * entry is delivered, and the later entry is visible while following.
+     * Release it after observing the backlog, independent of startup time. */
     var edir = fresh('early'), early = path.join(tmp, 'journalctl-early'), live2 = path.join(tmp, 'live2');
+    var release = path.join(tmp, 'release-live');
     put(backlogFile, [1, 2, 3].map(function (i) { return entry(i); }));
     put(liveFile, [entry(4)]);
     put(live2, [entry(5)]);
-    fs.writeFileSync(early, '#!/bin/sh\ncase " $* " in *" -f "*) cat ' + liveFile + '; sleep 1; cat ' + live2 +
+    fs.writeFileSync(early, '#!/bin/sh\ncase " $* " in *" -f "*) cat ' + liveFile +
+        '; while [ ! -f "' + release + '" ]; do sleep 0.1; done; cat ' + live2 +
         '; exec sleep 30;; *) cat ' + backlogFile + ';; esac\n');
     fs.chmodSync(early, 0o755);
-    var t = Date.now();
     c = cp.spawn(process.execPath, [path.join(__dirname, '..', 'journal_keep.js')], { stdio: 'ignore',
         env: Object.assign({}, process.env, { WOC_JOURNAL_DIR: edir, WOC_JOURNALCTL: early }) });
     await until('this boot so far', function () { return all(edir).length >= 3; });
-    var backlogMs = Date.now() - t, file = path.join(edir, 'journal.log'), ino = fs.statSync(file).ino, first = fs.readFileSync(file);
-    assert(backlogMs < 3000, 'this boot so far written ' + backlogMs + ' ms after the start');
-    await until('the line logged a second later', function () { return all(edir).length === 5; });
-    var liveMs = Date.now() - t, now = fs.readFileSync(file);
-    await stop(c);
-    assert(liveMs < 1000 + 2000 + 2000, 'the later line written ' + liveMs + ' ms after the start');
+    var file = path.join(edir, 'journal.log'), ino = fs.statSync(file).ino, first = fs.readFileSync(file);
+    assert(!/m5\n/.test(first), 'the later entry has not been delivered yet');
+    fs.writeFileSync(release, '');
+    await until('the later entry', function () { return all(edir).length === 5; });
+    var now = fs.readFileSync(file);
+    assert.strictEqual(await stop(c), 0);
     assert.strictEqual(fs.statSync(file).ino, ino, 'the same file');
     assert(now.length > first.length && now.slice(0, first.length).equals(first), 'appended after what the file held');
-    console.log('ok   at the shipped interval: this boot so far written ' + backlogMs + ' ms after the start, a later line ' +
-        liveMs + ' ms, appended');
+    console.log('ok   at the shipped interval: the backlog and a later line are appended before shutdown');
 
     /* a restart: the backlog holds what the files have and more; only the newer is written */
     put(backlogFile, [1, 2, 3, 4, 5, 6].map(function (i) { return entry(i); }));

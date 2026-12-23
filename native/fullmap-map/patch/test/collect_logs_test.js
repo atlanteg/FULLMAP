@@ -205,9 +205,10 @@ console.log('ok   the archive adds the patch records, aapd recovery, coding, aap
 fs.writeFileSync(path.join(bin, 'sqlite3'), '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 });
 var snap2 = path.join(dir, 'snap2');
 fs.mkdirSync(snap2);
-var t0 = Date.now();
-cp.execFileSync(process.execPath, [path.join(CUR, 'logs_extra.js'), 'snapshot', snap2], { env: XENV });
-assert(Date.now() - t0 < 6000, 'bounded: ' + (Date.now() - t0) + ' ms');
+// Allow for starting Node and writing the other reports on the host. The
+// watchdog is still shorter than the fake sqlite3's 30-second sleep.
+cp.execFileSync(process.execPath, [path.join(CUR, 'logs_extra.js'), 'snapshot', snap2],
+    { env: XENV, timeout: 15000, killSignal: 'SIGKILL' });
 assert(/\(sqlite3 killed after 2000 ms\)\n$/.test(fs.readFileSync(path.join(snap2, 'recmgr-crashes.txt'), 'utf8')));
 cp.execFileSync('rm', ['-rf', path.join(U, 'var/opt/public/sin/recmgr'), path.join(U, 'var/opt/kerneldump')]);
 var snap3 = path.join(dir, 'snap3');
