@@ -8,7 +8,7 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
-и Telebimmer 0.0.2 со своим значком и информационным экраном «В разработке».
+и Telebimmer 0.0.3 со своим значком и информационным экраном «В разработке».
 
 ## Что изменено в 3.1.7
 
@@ -201,7 +201,7 @@ clusters. FULLMAP adds fullscreen styles, Classic, configurable widgets and Stor
 updates. The main display modes have been tested.
 
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
-**Releases**. The source lists FULLMAP and Telebimmer 0.0.2, which has its own
+**Releases**. The source lists FULLMAP and Telebimmer 0.0.3, which has its own
 icon and an **In development** screen.
 
 ### What's new in 3.1.7

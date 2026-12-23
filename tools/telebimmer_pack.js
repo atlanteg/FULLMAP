@@ -21,8 +21,13 @@ const rhmi = path.join(app, tree, 'rhmiData');
 const { application } = JSON.parse(fs.readFileSync(path.join(rhmi, 'application.json'), 'utf8'));
 const logo = fs.readFileSync(path.join(rhmi, application.variantGroups[0].resourcesPath,
     application.entryPoints[0].icon));
-if (logo.length > 128 * 1024 || logo.slice(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+if (logo.length < 33 || logo.length > 128 * 1024 || logo.slice(0, 8).toString('hex') !== '89504e470d0a1a0a') {
     throw new Error('Telebimmer: the Store icon must be a PNG of at most 128 KiB');
+}
+const tileSize = 140;
+if (logo.toString('ascii', 12, 16) !== 'IHDR' ||
+    logo.readUInt32BE(16) !== tileSize || logo.readUInt32BE(20) !== tileSize || logo[25] !== 6) {
+    throw new Error('Telebimmer: the iDrive tile must be a 140×140 RGBA PNG');
 }
 const iconSha256 = createHash('sha256').update(logo).digest('hex');
 

@@ -5,7 +5,7 @@
     "type": "OnlineApp",
     "name": "atlanteg_telebimmer",
     "vendor": "atlanteg",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "defaultLanguage": "en_GB",
     "uiDescriptions": [
       {
@@ -35,7 +35,7 @@
         "name": "atlanteg_telebimmer",
         "uuid": "8046fd64-90f4-525f-9713-ddd964934111",
         "textId": "SID_TELEBIMMER_TITLE",
-        "icon": "telebimmer.png",
+        "icon": "telebimmer-tile.png",
         "insertionStateId": 20974,
         "insertionFocusId": 2,
         "insertionMode": "INSERT_BELOW",
