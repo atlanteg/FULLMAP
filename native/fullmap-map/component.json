@@ -189,6 +189,16 @@
       "mode": "0644"
     },
     {
+      "path": "vehicles/F40.conf",
+      "from": "vehicles/F40.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/masks/F40-816x336.r8",
+      "from": "vehicles/masks/F40-816x336.r8",
+      "mode": "0644"
+    },
+    {
       "path": "vehicles/i20.conf",
       "from": "vehicles/i20.conf",
       "mode": "0644"
