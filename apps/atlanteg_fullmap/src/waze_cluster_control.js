@@ -97,7 +97,7 @@ const ZOOM_STEP = 10;
 /* Why a restart failed, by patchd's code (English keys of src/i18n.js). */
 const RESTART_FAILED = { refused: 'not accepted', stayed: 'the head unit stayed on', error: 'command failed' };
 
-/* The native central-map slot's size, which the patch advertises to the phone. */
+/* Legacy patch daemon defaults, used when it reports no configured size. */
 const SIZE = '1088x480';
 /* The safe area CarPlay's Patch button writes: where the phone keeps its guidance UI,
  * inside the part of the map the gauges leave visible. */
@@ -1077,7 +1077,7 @@ class WazeClusterControl extends EventEmitter {
      * panel, size or safe area, from an older app. */
     _outdated(ps) {
         return !!((ps.mode && ps.mode !== 'avb') || (ps.panel && ps.panel !== 'high') ||
-            (ps.res && ps.res !== SIZE) || (ps.safe && ps.safe !== SAFE));
+            (ps.res && ps.res !== (ps.desired_res || SIZE)) || (ps.safe && ps.safe !== SAFE));
     }
 
     /* ---- BMW's turn box ---- */

@@ -659,7 +659,7 @@ std::string VideoProducer::decode_status() const
     std::string out(s);
     if (res_compat_ && res_compat_->old_ios()) {
         char note[96];
-        std::snprintf(note, sizeof note, " [old-iOS: phone ignored our %ux%u size, rendering %ux%u]",
+        std::snprintf(note, sizeof note, " [decoder profile %ux%u, input %ux%u]",
                       res_compat_->declared_w(), res_compat_->declared_h(),
                       res_compat_->sps_w(), res_compat_->sps_h());
         out += note;

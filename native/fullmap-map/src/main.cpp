@@ -1182,6 +1182,7 @@ void define_keys(Config *cfg)
     cfg->define("avb_stream", "media_transport.avb_streaming.15");
     cfg->define("drm_device", "/dev/dri/renderD128");
     cfg->define("tex_size", "1632x720");
+    cfg->define("carplay_res", "");  // Consumed by patchd.
     cfg->define("src_crop", "");
     cfg->define("map_rect", "");
     /* The three upload values below are the ones measured with always_packed

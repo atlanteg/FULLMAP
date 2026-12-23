@@ -532,7 +532,7 @@ void MapFeed::make_layer()
     compat_applied_old_ios_ = old_ios_fallback();
     if (compat_applied_old_ios_) {
         vo.fit = 0;   /* stretch: the whole frame, no centre crop */
-        log_warn("render: old-iOS fallback (phone ignored our %ux%u size, rendering %ux%u) on target '%s'; "
+        log_info("render: decoder profile %ux%u, input %ux%u on target '%s'; "
                  "keeping the whole frame, no crop",
                  cfg_.res_compat ? cfg_.res_compat->declared_w() : 0,
                  cfg_.res_compat ? cfg_.res_compat->declared_h() : 0,

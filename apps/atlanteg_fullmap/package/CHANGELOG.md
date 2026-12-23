@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.0.3
+
+- Advertise a 1920×720 CarPlay cluster view. On the tested ID7, Yandex Maps centres the vehicle marker in fullscreen and CLASSIC.
+
 ## 3.0.2
 
 - Added CLASSIC, which shows the phone map in the original instrument-cluster map slot.

@@ -284,22 +284,21 @@ function readConf(file) {
     return conf;
 }
 
-/* The decode target the render is configured for is also the size the
- * patch advertises to the phone (Edit 4). One key for both stops the
- * advertised frame and the decoder drifting apart. A layout without the
- * conf beside us (host tests, the patcher run on its own) falls back to
- * the patcher's own 1088x480 default rather than guessing. Read in the
- * render's order: the shipped conf, then local_conf whose keys replace
- * the shipped ones (a tex_size set locally must not leave the phone and
- * the decoder at two different sizes). */
+/* CarPlay may advertise a larger display than the decoder's texture.
+ * A local tex_size alone preserves the earlier coupled configuration.
+ * With no installed configuration, use the planner's own default. */
 var TEX_CONF = process.env.WOC_TEX_CONF || path.join(HERE, 'fullmap-map.conf');
-function advertisedRes() {
-    var v = (readConf(LOCAL_CONF).tex_size || readConf(TEX_CONF).tex_size || '').trim();
+function advertisedRes(quiet) {
+    var local = readConf(LOCAL_CONF), shipped = readConf(TEX_CONF);
+    var v = (local.carplay_res || local.tex_size || shipped.carplay_res || shipped.tex_size || '').trim();
     var m = /^([0-9]+)x([0-9]+)$/.exec(v);
-    if (!m) { log('advertised size: no tex_size in ' + LOCAL_CONF + ' or ' + TEX_CONF + '; the patcher default applies'); return null; }
+    if (!m) {
+        if (!quiet) log('advertised size: no valid CarPlay resolution configured; the patcher default applies');
+        return null;
+    }
     var w = Number(m[1]), h = Number(m[2]);
     if (w < 16 || w > 1920 || h < 16 || h > 1080 || w % 2 || h % 2) {
-        log('advertised size: tex_size ' + v + ' is not an even H.264 size; the patcher default applies');
+        if (!quiet) log('advertised size: ' + v + ' is not an even H.264 size; the patcher default applies');
         return null;
     }
     return v;
@@ -900,7 +899,8 @@ function readState(cb) {
                 state = 'patched';
                 inmemPanel = 'high';
                 mode = 'avb';
-                res = advertisedRes();
+                var geometry = imRec.writes && /^(\d+x\d+)\/\d+x\d+\/(\d+x\d+\+\d+\+\d+)$/.exec(imRec.writes.res || '');
+                res = geometry ? geometry[1] : null;
                 restorable = true;
             }
         }
@@ -1052,6 +1052,7 @@ function status(extra, aaExtra) {
         readAaState(function (aa) {
             var cpBusy = busy === 'carplay';
             var msg = { ev: 'status', state: cpBusy ? 'busy' : st.state, panel: st.panel, mode: st.mode, res: st.res, safe: st.safe,
+                        desired_res: advertisedRes(true),
                         removable: !!st.restorable, busy: busy || (rebooting ? 'restart' : null), restart: restartMsg() };
             if (!cpBusy && st.reason) msg.reason = st.reason;
             if (!cpBusy && st.carplay) msg.carplay = st.carplay;
@@ -1671,7 +1672,7 @@ function apply(panel, mode, noRestart, unproven, done) {
         var advertised = advertisedRes();
         if (advertised) {
             args.push('--res', advertised);
-            log('apply IC_HIGH advertises ' + advertised + ' (tex_size)');
+            log('apply IC_HIGH advertises ' + advertised);
         }
     }
     inmem.makePlan('carplay', args, tmo(60000), function (pErr) {

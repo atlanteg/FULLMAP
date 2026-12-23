@@ -18,6 +18,8 @@ assert(classic && xml.includes(`<component id="${classic[0]}" type="button"`));
 assert.strictEqual(classic[1].rows[0].Text.value,'CLASSIC');
 const {WazeClusterControl} = require(path.join(app,'src/waze_cluster_control.js'));
 const control = new WazeClusterControl();
+assert.strictEqual(control._outdated({mode:'avb',panel:'high',res:'1920x720',desired_res:'1920x720'}),false);
+assert.strictEqual(control._outdated({mode:'avb',panel:'high',res:'1632x720',desired_res:'1920x720'}),true);
 const sent=[];control.render.send=(message)=>{sent.push(message);return true;};
 assert.strictEqual(control.setFullmapLanguage('en'),false);
 control.setFullmapHmiLanguage('ru');assert.strictEqual(sent.length,0);
