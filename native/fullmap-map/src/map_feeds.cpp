@@ -4,6 +4,8 @@
 
 #include "log.h"
 
+#include <algorithm>
+
 namespace woc {
 
 namespace {
@@ -341,9 +343,13 @@ void MapFeeds::feed_hud(int64_t now_ms)
 
 int64_t MapFeeds::wake_in_ms(int64_t now_ms) const
 {
-    if (hud_test_ && hud_)
-        return hud_->wake_in_ms(now_ms);
-    return hud_ ? hud_->wake_in_ms(now_ms) : -1;
+    const int64_t cluster_wake = cluster_ ? cluster_->wake_in_ms(now_ms) : -1;
+    const int64_t hud_wake = hud_ ? hud_->wake_in_ms(now_ms) : -1;
+    if (cluster_wake < 0)
+        return hud_wake;
+    if (hud_wake < 0)
+        return cluster_wake;
+    return std::min(cluster_wake, hud_wake);
 }
 
 void MapFeeds::set_frame_size(uint32_t w, uint32_t h)

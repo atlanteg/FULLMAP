@@ -328,6 +328,27 @@ async function languageScenario() {
     await until('back to the iDrive language', () => about.text === 'Über FULLMAP');
     assert.strictEqual(picker.cells.SelectedItem, 0);
     console.log('HMI manual selection and return to iDrive language: PASS');
+
+    const usb = byName.wocLogsUsb;
+    const logs = OnlineApp.instance._logs;
+    assert.strictEqual(usb.desc.type, 'checkBox');
+    assert(XML.includes(`<component id="${usb.id}" type="checkBox"`));
+    assert.strictEqual(usb.enabled, false);
+    logs.socket.send = (command) => { sent.push(command); return true; };
+    function setUsb(enabled) {
+        logs.state = { usb: enabled, archives: [] };
+        logs.emit('change');
+    }
+    setUsb(false);
+    await until('USB checkbox available', () => usb.enabled && usb.selected === false);
+    usb.press();
+    assert.deepStrictEqual(sent.pop(), { cmd: 'usb-logs', on: true });
+    setUsb(true);
+    await until('USB checkbox enabled', () => usb.selected === true);
+    await sleep(420);
+    usb.press();
+    assert.deepStrictEqual(sent.pop(), { cmd: 'usb-logs', on: false });
+    console.log('HMI USB checkbox follows the log service and sends the selected action: PASS');
 }
 
 async function main() {

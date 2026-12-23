@@ -287,7 +287,11 @@ async function until(what, fn) {
     put(liveFile, live);
     env.WOC_JOURNAL_DIR = kdir;
     c = run();
-    await until('the flood summarised', function () { return all(kdir).some(function (l) { return /dropped \d+ other lines/.test(l); }); });
+    await until('the flood summarised and the last tool line read', function () {
+        var lines = all(kdir);
+        return lines.some(function (l) { return /dropped \d+ other lines/.test(l); }) &&
+            lines.some(function (l) { return / tool 2000$/.test(l); });
+    });
     await stop(c);
     var k = all(kdir);
     assert.strictEqual(k.filter(function (l) { return / tool \d+$/.test(l); }).length, 20, 'every tool line kept');

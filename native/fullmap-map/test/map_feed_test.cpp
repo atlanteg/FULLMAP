@@ -1379,6 +1379,12 @@ static void panel_hud_cards_only_and_bc()
         std::fill_n(classic_padded.begin() + y * 1088, 924, 76);
         std::fill_n(classic_padded.begin() + y * 1088 + 924, 164, 28);
     }
+    pump(250, nullptr);
+    spare = classic_padded;
+    feeds.offer(&spare, (uint64_t)b.now, b.now);
+    ok("classic: a single scaled cluster frame sets the poll deadline with the HUD off",
+       !feeds.hud_feed() && feeds.cluster() && feeds.cluster()->wake_in_ms(b.now) == MapFeed::kScaleWaitMs &&
+       feeds.wake_in_ms(b.now) == MapFeed::kScaleWaitMs);
     pump(1200, &classic_padded);
     bool classic_trimmed = false;
     for (const auto &slot : b.gpu.graph("map")->shown.buffers) {

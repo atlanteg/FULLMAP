@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Sunetul se poate întrerupe. Pe iPhone, dezactivați și reactivați Wi-Fi.",
     "Own settings for this driver": "Setări proprii pentru acest șofer",
     "Original": "Original",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Clasic",
     "Full panel": "Panou complet",
     "Mode: {0}": "Mod: {0}",
     "Car: {0}": "Mașină: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Ecran complet cu margine estompată",
     "Fullscreen with map extension": "Ecran complet cu hartă extinsă",
     "Standard view": "Vizualizare standard",
-    "Cards": "Carduri",
+    "Widgets": "Widgeturi",
     "Speed card": "Card de viteză",
     "Turn card": "Card de viraj",
     "Trip bar": "Bară de călătorie",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Vizualizare și setări",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Limba FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Ca în iDrive"
+    "As in iDrive": "Ca în iDrive",
+    "Logs to USB": "Jurnale pe USB"
   }
 }

@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Ses kesilebilir. iPhone'unuzda Wi-Fi'yi kapatıp açın.",
     "Own settings for this driver": "Bu sürücüye özel ayarlar",
     "Original": "Orijinal",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klasik",
     "Full panel": "Tam panel",
     "Mode: {0}": "Mod: {0}",
     "Car: {0}": "Araç: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Yumuşak kenarlı tam ekran",
     "Fullscreen with map extension": "Genişletilmiş haritayla tam ekran",
     "Standard view": "Standart görünüm",
-    "Cards": "Kartlar",
+    "Widgets": "Araç takımları",
     "Speed card": "Hız kartı",
     "Turn card": "Dönüş kartı",
     "Trip bar": "Yolculuk çubuğu",
@@ -118,7 +118,7 @@
     "Map mode": "Harita modu",
     "HUD mode": "HUD modu",
     "Projection": "Yansıtma",
-    "Display & diagnostics": "Görünüm ve tanılama",
+    "View & settings": "Görünüm ve ayarlar",
     "System status": "Sistem durumu",
     "BC widget": "Yol bilgisayarı bileşeni (BC)",
     "Cluster map colours": "Gösterge paneli harita renkleri",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "FULLMAP dili",
     "Overspeed glow": "Hız sınırı aşılınca parlama",
-    "As in iDrive": "iDrive ile aynı"
+    "As in iDrive": "iDrive ile aynı",
+    "Logs to USB": "Günlükleri USB’ye kaydet"
   }
 }

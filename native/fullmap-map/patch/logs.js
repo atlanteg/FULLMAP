@@ -40,6 +40,7 @@ var path = require('path');
 var http = require('http');
 var crypto = require('crypto');
 var cp = require('child_process');
+var usbSetting = require('./usb_logs_setting.js');
 
 var env = process.env;
 var DIR = env.WOC_LOGS_DIR || '/var/opt/fullmap-map/saved';
@@ -59,7 +60,7 @@ var TOTAL_MAX = 20 * 1024 * 1024;
 var ARCHIVE_MAX = 16 * 1024 * 1024;
 var MIN_FREE = 64 * 1024 * 1024;
 var NAME = /^woc-logs-\d{8}T\d{6}Z\.tar\.gz$/;
-var PART = /^\.fullmap-logs-.*\.part$/;
+var PART = /^\.(woc|fullmap)-logs-\d{8}T\d{6}Z\.tar\.gz\.part$/;
 var CLIENTS = 8;
 var LINE_MAX = 4096;
 var FAIL_MAX = 10;
@@ -291,7 +292,10 @@ function main() {
     var web = new Web({ dir: DIR, port: PORT, onChange: broadcast });
 
     function state() {
-        return { ev: 'state', url: web.url(), saving: saving, error: error, saved: saved, archives: archives(DIR) };
+        var usb = null;
+        try { usb = usbSetting.enabled(DIR); } catch (_) {}
+        return { ev: 'state', url: web.url(), saving: saving, error: error, saved: saved,
+            archives: archives(DIR), usb: usb };
     }
     function broadcast() {
         var s = JSON.stringify(state()) + '\n';
@@ -347,6 +351,11 @@ function main() {
                 var msg = null;
                 try { msg = JSON.parse(line); } catch (e) { /* not a request */ }
                 if (msg && msg.cmd === 'save') save();
+                if (msg && msg.cmd === 'usb-logs' && typeof msg.on === 'boolean') {
+                    try { usbSetting.setEnabled(DIR, msg.on); }
+                    catch (e) { say('cannot save USB preference: ' + e.message); }
+                    broadcast();
+                }
             }
         });
         sock.on('error', function () { /* close follows */ });

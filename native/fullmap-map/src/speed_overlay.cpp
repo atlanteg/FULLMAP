@@ -98,8 +98,25 @@ bool inside(const Pt *p, size_t n, double x, double y)
 
 void fill_poly(std::vector<uint8_t> *dst, uint32_t w, uint32_t h, const Pt *p, size_t n)
 {
-    for (uint32_t y = 0; y < h; y++) {
-        for (uint32_t x = 0; x < w; x++) {
+    if (n < 3)
+        return;
+    Pt minimum = p[0];
+    Pt maximum = p[0];
+    for (size_t i = 1; i < n; ++i) {
+        minimum.x = std::min(minimum.x, p[i].x);
+        minimum.y = std::min(minimum.y, p[i].y);
+        maximum.x = std::max(maximum.x, p[i].x);
+        maximum.y = std::max(maximum.y, p[i].y);
+    }
+    auto clip = [](double value, uint32_t extent) {
+        return static_cast<uint32_t>(std::max(0.0, std::min(value, static_cast<double>(extent))));
+    };
+    const uint32_t left = clip(std::floor(minimum.x), w);
+    const uint32_t top = clip(std::floor(minimum.y), h);
+    const uint32_t right = clip(std::ceil(maximum.x), w);
+    const uint32_t bottom = clip(std::ceil(maximum.y), h);
+    for (uint32_t y = top; y < bottom; ++y) {
+        for (uint32_t x = left; x < right; ++x) {
             unsigned hits = 0;
             for (uint32_t sy = 0; sy < kSub; sy++) {
                 for (uint32_t sx = 0; sx < kSub; sx++) {

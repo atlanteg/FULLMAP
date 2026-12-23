@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "A hang akadozhat. Az iPhone-on kapcsolja ki, majd be a Wi-Fi-t.",
     "Own settings for this driver": "Saját beállítások ennek a vezetőnek",
     "Original": "Eredeti",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klasszikus",
     "Full panel": "Teljes panel",
     "Mode: {0}": "Mód: {0}",
     "Car: {0}": "Autó: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Teljes képernyő lágy peremmel",
     "Fullscreen with map extension": "Teljes képernyő kibővített térképpel",
     "Standard view": "Szokásos nézet",
-    "Cards": "Kártyák",
+    "Widgets": "Widgetek",
     "Speed card": "Sebességkártya",
     "Turn card": "Kanyarkártya",
     "Trip bar": "Útsáv",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Nézet és beállítások",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "A FULLMAP nyelve",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Az iDrive nyelve"
+    "As in iDrive": "Az iDrive nyelve",
+    "Logs to USB": "Naplók USB-re"
   }
 }

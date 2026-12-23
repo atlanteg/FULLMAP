@@ -335,7 +335,7 @@
           "rows": [
             {
               "Text": {
-                "value": "CLASSIC",
+                "value": "Classic",
                 "type": "Text"
               }
             }
@@ -423,7 +423,7 @@
           "rows": [
             {
               "Text": {
-                "value": "Full view",
+                "value": "View & settings",
                 "type": "Text"
               }
             }
@@ -467,7 +467,7 @@
           "rows": [
             {
               "Text": {
-                "value": "Cards",
+                "value": "Widgets",
                 "type": "Text"
               }
             }
@@ -963,6 +963,32 @@
               }
             }
           ]
+        },
+        "412": {
+          "type": "checkBox",
+          "name": "wocLogsUsb",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Logs to USB",
+                "type": "Text"
+              },
+              "eParam_RowSelected": {
+                "value": false,
+                "type": "Bool"
+              }
+            }
+          ]
         }
       }
     },
@@ -1010,7 +1036,7 @@
           "rows": [
             {
               "Text": {
-                "value": "Cards",
+                "value": "Widgets",
                 "type": "Text"
               }
             }

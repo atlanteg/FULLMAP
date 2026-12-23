@@ -89,7 +89,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "音訊可能中斷。請在 iPhone 上關閉再開啟 Wi-Fi。",
     "Own settings for this driver": "此駕駛的專屬設定",
     "Original": "原廠",
-    "CLASSIC": "CLASSIC",
+    "Classic": "經典",
     "Full panel": "全螢幕面板",
     "Mode: {0}": "模式：{0}",
     "Car: {0}": "車型：{0}",
@@ -105,7 +105,7 @@
     "Fullscreen with soft edge": "全螢幕 · 柔和邊緣",
     "Fullscreen with map extension": "全螢幕 · 延伸地圖",
     "Standard view": "標準檢視",
-    "Cards": "卡片",
+    "Widgets": "小工具",
     "Speed card": "車速卡片",
     "Turn card": "轉向提示卡片",
     "Trip bar": "行程條",
@@ -122,7 +122,7 @@
     "Map mode": "地圖模式",
     "HUD mode": "HUD 模式",
     "Projection": "投影設定",
-    "Display & diagnostics": "顯示與診斷",
+    "View & settings": "檢視與設定",
     "Cluster map colours": "儀表板地圖配色",
     "Auto": "自動",
     "Light": "淺色",
@@ -130,6 +130,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "FULLMAP 語言",
     "Overspeed glow": "超速發光提示",
-    "As in iDrive": "跟隨 iDrive"
+    "As in iDrive": "跟隨 iDrive",
+    "Logs to USB": "記錄寫入 USB 隨身碟"
   }
 }

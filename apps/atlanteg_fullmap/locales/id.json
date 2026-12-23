@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Audio mungkin terputus. Di iPhone Anda, matikan lalu nyalakan Wi-Fi.",
     "Own settings for this driver": "Pengaturan sendiri untuk pengemudi ini",
     "Original": "Asli",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klasik",
     "Full panel": "Panel penuh",
     "Mode: {0}": "Mode: {0}",
     "Car: {0}": "Mobil: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Layar penuh dengan tepi lembut",
     "Fullscreen with map extension": "Layar penuh dengan peta diperluas",
     "Standard view": "Tampilan standar",
-    "Cards": "Kartu",
+    "Widgets": "Widget",
     "Speed card": "Kartu kecepatan",
     "Turn card": "Kartu belok",
     "Trip bar": "Bilah perjalanan",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Tampilan dan pengaturan",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Bahasa FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Ikuti iDrive"
+    "As in iDrive": "Ikuti iDrive",
+    "Logs to USB": "Log ke USB"
   }
 }

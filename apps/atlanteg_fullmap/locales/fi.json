@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Ääni voi katkeilla. Laita iPhonen Wi-Fi pois ja takaisin päälle.",
     "Own settings for this driver": "Omat asetukset tälle kuljettajalle",
     "Original": "Alkuperäinen",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klassinen",
     "Full panel": "Koko paneeli",
     "Mode: {0}": "Tila: {0}",
     "Car: {0}": "Auto: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Koko näyttö pehmeällä reunalla",
     "Fullscreen with map extension": "Koko näyttö laajennetulla kartalla",
     "Standard view": "Vakionäkymä",
-    "Cards": "Kortit",
+    "Widgets": "Widgetit",
     "Speed card": "Nopeuskortti",
     "Turn card": "Kääntymiskortti",
     "Trip bar": "Matkapalkki",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Näkymä ja asetukset",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "FULLMAPin kieli",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Sama kuin iDrivessa"
+    "As in iDrive": "Sama kuin iDrivessa",
+    "Logs to USB": "Lokit USB-muistille"
   }
 }

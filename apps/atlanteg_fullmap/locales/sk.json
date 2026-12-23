@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Zvuk sa môže prerušovať. Na iPhone vypnite a zapnite Wi-Fi.",
     "Own settings for this driver": "Vlastné nastavenia pre tohto vodiča",
     "Original": "Pôvodné",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klasický",
     "Full panel": "Celý panel",
     "Mode: {0}": "Režim: {0}",
     "Car: {0}": "Vozidlo: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Celá obrazovka s jemným okrajom",
     "Fullscreen with map extension": "Celá obrazovka s rozšírenou mapou",
     "Standard view": "Štandardné zobrazenie",
-    "Cards": "Karty",
+    "Widgets": "Widgety",
     "Speed card": "Karta rýchlosti",
     "Turn card": "Karta odbočenia",
     "Trip bar": "Pruh cesty",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Zobrazenie a nastavenia",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Jazyk FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Podľa iDrive"
+    "As in iDrive": "Podľa iDrive",
+    "Logs to USB": "Záznamy na USB"
   }
 }

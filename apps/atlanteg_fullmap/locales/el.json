@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Ο ήχος μπορεί να διακόπτεται. Στο iPhone, απενεργοποιήστε και ενεργοποιήστε ξανά το Wi-Fi.",
     "Own settings for this driver": "Δικές ρυθμίσεις για αυτόν τον οδηγό",
     "Original": "Αρχικό",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Κλασική προβολή",
     "Full panel": "Πλήρης οθόνη",
     "Mode: {0}": "Λειτουργία: {0}",
     "Car: {0}": "Όχημα: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Πλήρης οθόνη με απαλό περίγραμμα",
     "Fullscreen with map extension": "Πλήρης οθόνη με επέκταση χάρτη",
     "Standard view": "Τυπική προβολή",
-    "Cards": "Κάρτες",
+    "Widgets": "Γραφικά στοιχεία",
     "Speed card": "Κάρτα ταχύτητας",
     "Turn card": "Κάρτα στροφής",
     "Trip bar": "Γραμμή διαδρομής",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Προβολή και ρυθμίσεις",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Γλώσσα FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Όπως στο iDrive"
+    "As in iDrive": "Όπως στο iDrive",
+    "Logs to USB": "Αρχεία καταγραφής σε USB"
   }
 }

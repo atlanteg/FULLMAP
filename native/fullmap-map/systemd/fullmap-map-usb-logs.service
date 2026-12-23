@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Unit]
+Description=FULLMAP log export to removable USB storage
+RequiresMountsFor=/var/opt
+StartLimitIntervalSec=120
+StartLimitBurst=4
+
+[Service]
+# Root is required only for the media mount that iDrive mounts read-only.
+ExecStart=/usr/bin/node /var/opt/fullmap-map/current/usb_logs.js
+ExecStopPost=/usr/bin/node /var/opt/fullmap-map/current/usb_logs.js restore
+RuntimeDirectory=fullmap-map-usb-logs
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+NoNewPrivileges=yes
+UMask=0077
+Nice=19
+IOSchedulingClass=idle
+MemoryLimit=96M
+CPUQuota=25%
+TasksMax=12
+LimitCORE=0
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=15

@@ -91,7 +91,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "قد ينقطع الصوت. أوقف Wi-Fi على iPhone ثم فعّله مجددًا.",
    "Own settings for this driver": "إعدادات مستقلة لهذا السائق",
    "Original": "أصلي",
-   "CLASSIC": "CLASSIC",
+   "Classic": "كلاسيكي",
    "Full panel": "لوحة العدادات بالكامل",
    "Mode: {0}": "الوضع: {0}",
    "Car: {0}": "السيارة: {0}",
@@ -107,7 +107,7 @@ module.exports = [
    "Fullscreen with soft edge": "ملء الشاشة بتدرّج عند الحافة",
    "Fullscreen with map extension": "ملء الشاشة مع امتداد الخريطة للأسفل",
    "Standard view": "العرض القياسي",
-   "Cards": "البطاقات",
+   "Widgets": "الأدوات المصغّرة",
    "Speed card": "بطاقة السرعة",
    "Turn card": "بطاقة الانعطاف",
    "Trip bar": "شريط الرحلة",
@@ -122,7 +122,7 @@ module.exports = [
    "Map mode": "الخريطة على لوحة العدادات",
    "HUD mode": "شاشة العرض الأمامية",
    "Projection": "إسقاط الخريطة",
-   "Display & diagnostics": "العرض والتشخيص",
+   "View & settings": "العرض والإعدادات",
    "System status": "حالة النظام",
    "BC widget": "شاشة كمبيوتر الرحلة",
    "Cluster map colours": "ألوان خريطة لوحة العدادات",
@@ -132,7 +132,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "لغة FULLMAP",
    "Overspeed glow": "إضاءة عند تجاوز حد السرعة",
-   "As in iDrive": "حسب لغة iDrive"
+   "As in iDrive": "حسب لغة iDrive",
+   "Logs to USB": "حفظ السجلات على USB"
   }
  },
  {
@@ -225,7 +226,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Zvuk se může přerušovat. Na iPhonu vypněte a zapněte Wi-Fi.",
    "Own settings for this driver": "Vlastní nastavení pro tohoto řidiče",
    "Original": "Původní",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klasický",
    "Full panel": "Celý panel",
    "Mode: {0}": "Režim: {0}",
    "Car: {0}": "Vozidlo: {0}",
@@ -241,7 +242,7 @@ module.exports = [
    "Fullscreen with soft edge": "Celá obrazovka s měkkým okrajem",
    "Fullscreen with map extension": "Celá obrazovka s rozšířenou mapou",
    "Standard view": "Standardní zobrazení",
-   "Cards": "Karty",
+   "Widgets": "Widgety",
    "Speed card": "Karta rychlosti",
    "Turn card": "Karta odbočení",
    "Trip bar": "Pruh cesty",
@@ -256,7 +257,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Zobrazení a nastavení",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -266,7 +267,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Jazyk FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Podle iDrive"
+   "As in iDrive": "Podle iDrive",
+   "Logs to USB": "Protokoly na USB"
   }
  },
  {
@@ -359,7 +361,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Lyden kan falde ud. Slå Wi-Fi fra og til på din iPhone.",
    "Own settings for this driver": "Egne indstillinger for denne fører",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klassisk",
    "Full panel": "Fuld panel",
    "Mode: {0}": "Tilstand: {0}",
    "Car: {0}": "Bil: {0}",
@@ -375,7 +377,7 @@ module.exports = [
    "Fullscreen with soft edge": "Fuld skærm med blød kant",
    "Fullscreen with map extension": "Fuld skærm med udvidet kort",
    "Standard view": "Standardvisning",
-   "Cards": "Kort",
+   "Widgets": "Widgets",
    "Speed card": "Hastighedskort",
    "Turn card": "Svingkort",
    "Trip bar": "Turlinje",
@@ -390,7 +392,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Visning og indstillinger",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -400,7 +402,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "FULLMAP-sprog",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Som i iDrive"
+   "As in iDrive": "Som i iDrive",
+   "Logs to USB": "Log til USB"
   }
  },
  {
@@ -493,7 +496,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Der Ton kann aussetzen. Am iPhone WLAN aus- und wieder einschalten.",
    "Own settings for this driver": "Eigene Einstellungen für diesen Fahrer",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klassisch",
    "Full panel": "Ganzes Kombiinstrument",
    "Mode: {0}": "Modus: {0}",
    "Car: {0}": "Fahrzeug: {0}",
@@ -509,7 +512,7 @@ module.exports = [
    "Fullscreen with soft edge": "Vollbild mit sanftem Übergang",
    "Fullscreen with map extension": "Vollbild mit erweiterter Karte",
    "Standard view": "Standardansicht",
-   "Cards": "Infofelder",
+   "Widgets": "Widgets",
    "Speed card": "Geschwindigkeitsanzeige",
    "Turn card": "Abbiegehinweis",
    "Trip bar": "Fahrtleiste",
@@ -524,7 +527,7 @@ module.exports = [
    "Map mode": "Kartenmodus",
    "HUD mode": "HUD-Modus",
    "Projection": "Projektion",
-   "Display & diagnostics": "Anzeige und Diagnose",
+   "View & settings": "Ansicht und Einstellungen",
    "System status": "Systemstatus",
    "BC widget": "Bordcomputer-Anzeige",
    "Cluster map colours": "Kartenfarben im Kombiinstrument",
@@ -534,7 +537,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "FULLMAP-Sprache",
    "Overspeed glow": "Leuchtrand bei Tempoüberschreitung",
-   "As in iDrive": "Wie in iDrive"
+   "As in iDrive": "Wie in iDrive",
+   "Logs to USB": "Protokolle auf USB"
   }
  },
  {
@@ -627,7 +631,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Ο ήχος μπορεί να διακόπτεται. Στο iPhone, απενεργοποιήστε και ενεργοποιήστε ξανά το Wi-Fi.",
    "Own settings for this driver": "Δικές ρυθμίσεις για αυτόν τον οδηγό",
    "Original": "Αρχικό",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Κλασική προβολή",
    "Full panel": "Πλήρης οθόνη",
    "Mode: {0}": "Λειτουργία: {0}",
    "Car: {0}": "Όχημα: {0}",
@@ -643,7 +647,7 @@ module.exports = [
    "Fullscreen with soft edge": "Πλήρης οθόνη με απαλό περίγραμμα",
    "Fullscreen with map extension": "Πλήρης οθόνη με επέκταση χάρτη",
    "Standard view": "Τυπική προβολή",
-   "Cards": "Κάρτες",
+   "Widgets": "Γραφικά στοιχεία",
    "Speed card": "Κάρτα ταχύτητας",
    "Turn card": "Κάρτα στροφής",
    "Trip bar": "Γραμμή διαδρομής",
@@ -658,7 +662,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Προβολή και ρυθμίσεις",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -668,7 +672,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Γλώσσα FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Όπως στο iDrive"
+   "As in iDrive": "Όπως στο iDrive",
+   "Logs to USB": "Αρχεία καταγραφής σε USB"
   }
  },
  {
@@ -761,7 +766,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "El audio puede cortarse. En tu iPhone, desactiva y vuelve a activar el Wi-Fi.",
    "Own settings for this driver": "Configuración propia para este conductor",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Clásico",
    "Full panel": "Panel completo",
    "Mode: {0}": "Modo: {0}",
    "Car: {0}": "Coche: {0}",
@@ -777,7 +782,7 @@ module.exports = [
    "Fullscreen with soft edge": "Pantalla completa con borde suave",
    "Fullscreen with map extension": "Pantalla completa con mapa extendido",
    "Standard view": "Vista estándar",
-   "Cards": "Tarjetas",
+   "Widgets": "Widgets",
    "Speed card": "Tarjeta de velocidad",
    "Turn card": "Tarjeta de maniobra",
    "Trip bar": "Barra de trayecto",
@@ -792,7 +797,7 @@ module.exports = [
    "Map mode": "Modo de mapa",
    "HUD mode": "Modo del HUD",
    "Projection": "Proyección",
-   "Display & diagnostics": "Vista y diagnóstico",
+   "View & settings": "Vista y configuración",
    "System status": "Estado del sistema",
    "BC widget": "Vista de la computadora de viaje (BC)",
    "Cluster map colours": "Colores del mapa del tablero",
@@ -802,7 +807,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Idioma de FULLMAP",
    "Overspeed glow": "Resplandor al superar el límite",
-   "As in iDrive": "Como en iDrive"
+   "As in iDrive": "Como en iDrive",
+   "Logs to USB": "Registros en USB"
   }
  },
  {
@@ -895,7 +901,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "El audio puede entrecortarse. En el iPhone, desactiva y vuelve a activar la conexión Wi-Fi.",
    "Own settings for this driver": "Ajustes propios para este conductor",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Clásico",
    "Full panel": "Todo el cuadro",
    "Mode: {0}": "Modo: {0}",
    "Car: {0}": "Coche: {0}",
@@ -911,7 +917,7 @@ module.exports = [
    "Fullscreen with soft edge": "Pantalla completa con borde suave",
    "Fullscreen with map extension": "Pantalla completa con mapa extendido",
    "Standard view": "Vista estándar",
-   "Cards": "Tarjetas",
+   "Widgets": "Widgets",
    "Speed card": "Tarjeta de velocidad",
    "Turn card": "Tarjeta de maniobra",
    "Trip bar": "Barra de trayecto",
@@ -926,7 +932,7 @@ module.exports = [
    "Map mode": "Modo de mapa",
    "HUD mode": "Modo del HUD",
    "Projection": "Proyección",
-   "Display & diagnostics": "Vista y diagnóstico",
+   "View & settings": "Vista y ajustes",
    "System status": "Estado del sistema",
    "BC widget": "Vista del ordenador de a bordo (BC)",
    "Cluster map colours": "Colores del mapa del cuadro",
@@ -936,7 +942,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Idioma de FULLMAP",
    "Overspeed glow": "Resplandor al exceder el límite",
-   "As in iDrive": "Como en iDrive"
+   "As in iDrive": "Como en iDrive",
+   "Logs to USB": "Registros en USB"
   }
  },
  {
@@ -1029,7 +1036,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Ääni voi katkeilla. Laita iPhonen Wi-Fi pois ja takaisin päälle.",
    "Own settings for this driver": "Omat asetukset tälle kuljettajalle",
    "Original": "Alkuperäinen",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klassinen",
    "Full panel": "Koko paneeli",
    "Mode: {0}": "Tila: {0}",
    "Car: {0}": "Auto: {0}",
@@ -1045,7 +1052,7 @@ module.exports = [
    "Fullscreen with soft edge": "Koko näyttö pehmeällä reunalla",
    "Fullscreen with map extension": "Koko näyttö laajennetulla kartalla",
    "Standard view": "Vakionäkymä",
-   "Cards": "Kortit",
+   "Widgets": "Widgetit",
    "Speed card": "Nopeuskortti",
    "Turn card": "Kääntymiskortti",
    "Trip bar": "Matkapalkki",
@@ -1060,7 +1067,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Näkymä ja asetukset",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -1070,7 +1077,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "FULLMAPin kieli",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Sama kuin iDrivessa"
+   "As in iDrive": "Sama kuin iDrivessa",
+   "Logs to USB": "Lokit USB-muistille"
   }
  },
  {
@@ -1163,7 +1171,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Le son peut se couper. Sur votre iPhone, désactivez puis réactivez le Wi-Fi.",
    "Own settings for this driver": "Réglages propres à ce conducteur",
    "Original": "D'origine",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Classique",
    "Full panel": "Tout le combiné",
    "Mode: {0}": "Mode : {0}",
    "Car: {0}": "Véhicule : {0}",
@@ -1179,7 +1187,7 @@ module.exports = [
    "Fullscreen with soft edge": "Plein écran à bord estompé",
    "Fullscreen with map extension": "Plein écran avec carte étendue",
    "Standard view": "Vue standard",
-   "Cards": "Encarts",
+   "Widgets": "Widgets",
    "Speed card": "Encart de vitesse",
    "Turn card": "Encart de guidage",
    "Trip bar": "Bandeau de trajet",
@@ -1194,7 +1202,7 @@ module.exports = [
    "Map mode": "Mode carte",
    "HUD mode": "Mode HUD",
    "Projection": "Projection",
-   "Display & diagnostics": "Affichage et diagnostic",
+   "View & settings": "Affichage et paramètres",
    "System status": "État du système",
    "BC widget": "Affichage de l’ordinateur de bord",
    "Cluster map colours": "Couleurs de la carte au combiné",
@@ -1204,7 +1212,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Langue de FULLMAP",
    "Overspeed glow": "Halo en cas de dépassement de vitesse",
-   "As in iDrive": "Comme dans iDrive"
+   "As in iDrive": "Comme dans iDrive",
+   "Logs to USB": "Journaux sur clé USB"
   }
  },
  {
@@ -1297,7 +1306,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Le son peut se couper. Sur votre iPhone, désactivez puis réactivez le Wi-Fi.",
    "Own settings for this driver": "Réglages propres à ce conducteur",
    "Original": "D'origine",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Classique",
    "Full panel": "Tout le combiné",
    "Mode: {0}": "Mode : {0}",
    "Car: {0}": "Véhicule : {0}",
@@ -1313,7 +1322,7 @@ module.exports = [
    "Fullscreen with soft edge": "Plein écran à bord estompé",
    "Fullscreen with map extension": "Plein écran avec carte étendue",
    "Standard view": "Vue standard",
-   "Cards": "Encarts",
+   "Widgets": "Widgets",
    "Speed card": "Encart de vitesse",
    "Turn card": "Encart de guidage",
    "Trip bar": "Bandeau de trajet",
@@ -1328,7 +1337,7 @@ module.exports = [
    "Map mode": "Mode carte",
    "HUD mode": "Mode HUD",
    "Projection": "Projection",
-   "Display & diagnostics": "Affichage et diagnostic",
+   "View & settings": "Affichage et réglages",
    "System status": "État du système",
    "BC widget": "Affichage de l’ordinateur de bord",
    "Cluster map colours": "Couleurs de la carte au combiné",
@@ -1338,7 +1347,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Langue de FULLMAP",
    "Overspeed glow": "Halo en cas de dépassement de vitesse",
-   "As in iDrive": "Comme dans iDrive"
+   "As in iDrive": "Comme dans iDrive",
+   "Logs to USB": "Journaux sur clé USB"
   }
  },
  {
@@ -1431,7 +1441,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "השמע עלול להיקטע. יש לכבות ולהפעיל מחדש את ה-Wi-Fi ב-iPhone.",
    "Own settings for this driver": "הגדרות נפרדות לנהג זה",
    "Original": "מקורי",
-   "CLASSIC": "CLASSIC",
+   "Classic": "קלאסי",
    "Full panel": "לוח מחוונים מלא",
    "Mode: {0}": "מצב: {0}",
    "Car: {0}": "רכב: {0}",
@@ -1447,7 +1457,7 @@ module.exports = [
    "Fullscreen with soft edge": "מסך מלא עם מעבר הדרגתי בקצה",
    "Fullscreen with map extension": "מסך מלא עם הרחבה בתחתית המפה",
    "Standard view": "תצוגה רגילה",
-   "Cards": "כרטיסים",
+   "Widgets": "וידג׳טים",
    "Speed card": "כרטיס מהירות",
    "Turn card": "כרטיס הנחיית פנייה",
    "Trip bar": "פס נסיעה",
@@ -1462,7 +1472,7 @@ module.exports = [
    "Map mode": "מפה בלוח המחוונים",
    "HUD mode": "תצוגה עילית",
    "Projection": "הקרנה",
-   "Display & diagnostics": "תצוגה ואבחון",
+   "View & settings": "תצוגה והגדרות",
    "System status": "מצב המערכת",
    "BC widget": "תצוגת מחשב הדרך",
    "Cluster map colours": "צבעי המפה בלוח המחוונים",
@@ -1472,7 +1482,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "שפת FULLMAP",
    "Overspeed glow": "הארה בחריגה מהמהירות המותרת",
-   "As in iDrive": "לפי שפת iDrive"
+   "As in iDrive": "לפי שפת iDrive",
+   "Logs to USB": "יומנים לכונן USB"
   }
  },
  {
@@ -1561,7 +1572,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "आवाज़ बीच में रुक सकती है। iPhone पर Wi-Fi बंद करके फिर चालू करें।",
    "Own settings for this driver": "इस ड्राइवर की अलग सेटिंग",
    "Original": "मूल",
-   "CLASSIC": "CLASSIC",
+   "Classic": "क्लासिक",
    "Full panel": "पूरा इंस्ट्रूमेंट क्लस्टर",
    "Mode: {0}": "मोड: {0}",
    "Car: {0}": "गाड़ी: {0}",
@@ -1577,7 +1588,7 @@ module.exports = [
    "Fullscreen with soft edge": "मुलायम किनारों के साथ फ़ुल स्क्रीन",
    "Fullscreen with map extension": "बड़े नक्शे के साथ फ़ुल स्क्रीन",
    "Standard view": "मानक दृश्य",
-   "Cards": "कार्ड",
+   "Widgets": "विजेट",
    "Speed card": "रफ़्तार का कार्ड",
    "Turn card": "मोड़ का कार्ड",
    "Trip bar": "यात्रा की जानकारी",
@@ -1592,7 +1603,7 @@ module.exports = [
    "Map mode": "नक्शे का मोड",
    "HUD mode": "HUD का मोड",
    "Projection": "प्रोजेक्शन",
-   "Display & diagnostics": "डिस्प्ले और जाँच",
+   "View & settings": "दृश्य और सेटिंग्स",
    "System status": "सिस्टम की स्थिति",
    "BC widget": "ट्रिप कंप्यूटर विजेट (BC)",
    "Cluster map colours": "क्लस्टर के नक्शे के रंग",
@@ -1602,7 +1613,8 @@ module.exports = [
    "FULLMAP language": "FULLMAP की भाषा",
    "Overspeed glow": "गति सीमा पार करने पर चमक",
    "As in iDrive": "iDrive के अनुसार",
-   "FULLMAP": "FULLMAP"
+   "FULLMAP": "FULLMAP",
+   "Logs to USB": "USB पर लॉग"
   }
  },
  {
@@ -1695,7 +1707,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "A hang akadozhat. Az iPhone-on kapcsolja ki, majd be a Wi-Fi-t.",
    "Own settings for this driver": "Saját beállítások ennek a vezetőnek",
    "Original": "Eredeti",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klasszikus",
    "Full panel": "Teljes panel",
    "Mode: {0}": "Mód: {0}",
    "Car: {0}": "Autó: {0}",
@@ -1711,7 +1723,7 @@ module.exports = [
    "Fullscreen with soft edge": "Teljes képernyő lágy peremmel",
    "Fullscreen with map extension": "Teljes képernyő kibővített térképpel",
    "Standard view": "Szokásos nézet",
-   "Cards": "Kártyák",
+   "Widgets": "Widgetek",
    "Speed card": "Sebességkártya",
    "Turn card": "Kanyarkártya",
    "Trip bar": "Útsáv",
@@ -1726,7 +1738,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Nézet és beállítások",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -1736,7 +1748,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "A FULLMAP nyelve",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Az iDrive nyelve"
+   "As in iDrive": "Az iDrive nyelve",
+   "Logs to USB": "Naplók USB-re"
   }
  },
  {
@@ -1829,7 +1842,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Audio mungkin terputus. Di iPhone Anda, matikan lalu nyalakan Wi-Fi.",
    "Own settings for this driver": "Pengaturan sendiri untuk pengemudi ini",
    "Original": "Asli",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klasik",
    "Full panel": "Panel penuh",
    "Mode: {0}": "Mode: {0}",
    "Car: {0}": "Mobil: {0}",
@@ -1845,7 +1858,7 @@ module.exports = [
    "Fullscreen with soft edge": "Layar penuh dengan tepi lembut",
    "Fullscreen with map extension": "Layar penuh dengan peta diperluas",
    "Standard view": "Tampilan standar",
-   "Cards": "Kartu",
+   "Widgets": "Widget",
    "Speed card": "Kartu kecepatan",
    "Turn card": "Kartu belok",
    "Trip bar": "Bilah perjalanan",
@@ -1860,7 +1873,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Tampilan dan pengaturan",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -1870,7 +1883,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Bahasa FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Ikuti iDrive"
+   "As in iDrive": "Ikuti iDrive",
+   "Logs to USB": "Log ke USB"
   }
  },
  {
@@ -1963,7 +1977,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "L'audio potrebbe interrompersi. Sull'iPhone, disattiva e riattiva il Wi-Fi.",
    "Own settings for this driver": "Impostazioni proprie per questo conducente",
    "Original": "Originale",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Classico",
    "Full panel": "Pannello completo",
    "Mode: {0}": "Modalità: {0}",
    "Car: {0}": "Auto: {0}",
@@ -1979,7 +1993,7 @@ module.exports = [
    "Fullscreen with soft edge": "Schermo intero con bordo sfumato",
    "Fullscreen with map extension": "Schermo intero con mappa estesa",
    "Standard view": "Vista standard",
-   "Cards": "Schede",
+   "Widgets": "Widget",
    "Speed card": "Scheda velocità",
    "Turn card": "Scheda svolta",
    "Trip bar": "Barra viaggio",
@@ -1994,7 +2008,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Vista e impostazioni",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -2004,7 +2018,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Lingua di FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Come in iDrive"
+   "As in iDrive": "Come in iDrive",
+   "Logs to USB": "Registri su USB"
   }
  },
  {
@@ -2097,7 +2112,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "音声が途切れることがあります。iPhoneでWi-Fiをオフにしてからオンにしてください。",
    "Own settings for this driver": "このドライバー専用の設定",
    "Original": "純正表示",
-   "CLASSIC": "CLASSIC",
+   "Classic": "クラシック",
    "Full panel": "メーター全体",
    "Mode: {0}": "モード：{0}",
    "Car: {0}": "車種：{0}",
@@ -2113,7 +2128,7 @@ module.exports = [
    "Fullscreen with soft edge": "全画面・なめらかな境界",
    "Fullscreen with map extension": "全画面・地図を拡張",
    "Standard view": "標準表示",
-   "Cards": "カード",
+   "Widgets": "ウィジェット",
    "Speed card": "車速カード",
    "Turn card": "進路案内カード",
    "Trip bar": "到着情報バー",
@@ -2128,7 +2143,7 @@ module.exports = [
    "Map mode": "地図モード",
    "HUD mode": "HUDモード",
    "Projection": "画面出力",
-   "Display & diagnostics": "表示と診断",
+   "View & settings": "表示と設定",
    "System status": "システム状態",
    "BC widget": "BCウィジェット",
    "Cluster map colours": "メーター地図の配色",
@@ -2138,7 +2153,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "FULLMAPの言語",
    "Overspeed glow": "速度超過時の発光",
-   "As in iDrive": "iDriveと同じ"
+   "As in iDrive": "iDriveと同じ",
+   "Logs to USB": "USBにログを保存"
   }
  },
  {
@@ -2231,7 +2247,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "오디오가 끊길 수 있습니다. iPhone에서 Wi-Fi를 껐다가 다시 켜십시오.",
    "Own settings for this driver": "이 운전자 전용 설정",
    "Original": "기본",
-   "CLASSIC": "CLASSIC",
+   "Classic": "클래식",
    "Full panel": "전체 패널",
    "Mode: {0}": "모드: {0}",
    "Car: {0}": "차종: {0}",
@@ -2247,7 +2263,7 @@ module.exports = [
    "Fullscreen with soft edge": "전체 화면 · 부드러운 가장자리",
    "Fullscreen with map extension": "전체 화면 · 지도 확장",
    "Standard view": "표준 보기",
-   "Cards": "카드",
+   "Widgets": "위젯",
    "Speed card": "속도 카드",
    "Turn card": "회전 카드",
    "Trip bar": "주행 막대",
@@ -2262,7 +2278,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "보기 및 설정",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -2272,7 +2288,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "FULLMAP 언어",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "iDrive와 동일"
+   "As in iDrive": "iDrive와 동일",
+   "Logs to USB": "USB에 로그 저장"
   }
  },
  {
@@ -2361,7 +2378,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Звукот може да прекине. Исклучете го и повторно вклучете го Wi-Fi на iPhone.",
    "Own settings for this driver": "Посебни поставки за овој возач",
    "Original": "Оригинално",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Класичен",
    "Full panel": "Цела инструмент-табла",
    "Mode: {0}": "Режим: {0}",
    "Car: {0}": "Возило: {0}",
@@ -2377,7 +2394,7 @@ module.exports = [
    "Fullscreen with soft edge": "Цел екран со мек раб",
    "Fullscreen with map extension": "Цел екран со проширена карта",
    "Standard view": "Стандарден приказ",
-   "Cards": "Картички",
+   "Widgets": "Виџети",
    "Speed card": "Картичка за брзина",
    "Turn card": "Картичка за свртување",
    "Trip bar": "Лента за патувањето",
@@ -2392,7 +2409,7 @@ module.exports = [
    "Map mode": "Режим на картата",
    "HUD mode": "Режим на HUD",
    "Projection": "Проекција",
-   "Display & diagnostics": "Приказ и дијагностика",
+   "View & settings": "Приказ и поставки",
    "System status": "Состојба на системот",
    "BC widget": "Виџет на патниот компјутер",
    "Cluster map colours": "Бои на картата на инструмент-таблата",
@@ -2402,7 +2419,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Јазик на FULLMAP",
    "Overspeed glow": "Осветлување при пречекорување на брзината",
-   "As in iDrive": "Како во iDrive"
+   "As in iDrive": "Како во iDrive",
+   "Logs to USB": "Дневници на USB"
   }
  },
  {
@@ -2495,7 +2513,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Lyden kan falle ut. Slå Wi-Fi av og på igjen på iPhone.",
    "Own settings for this driver": "Egne innstillinger for denne føreren",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klassisk",
    "Full panel": "Fullt panel",
    "Mode: {0}": "Modus: {0}",
    "Car: {0}": "Bil: {0}",
@@ -2511,7 +2529,7 @@ module.exports = [
    "Fullscreen with soft edge": "Fullskjerm med myk kant",
    "Fullscreen with map extension": "Fullskjerm med utvidet kart",
    "Standard view": "Standardvisning",
-   "Cards": "Kort",
+   "Widgets": "Widgeter",
    "Speed card": "Hastighetskort",
    "Turn card": "Svingkort",
    "Trip bar": "Turlinje",
@@ -2526,7 +2544,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Visning og innstillinger",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -2536,7 +2554,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Språk i FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Som i iDrive"
+   "As in iDrive": "Som i iDrive",
+   "Logs to USB": "Logger til USB"
   }
  },
  {
@@ -2631,7 +2650,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Het geluid kan wegvallen. Zet Wi-Fi op je iPhone uit en weer aan.",
    "Own settings for this driver": "Eigen instellingen voor deze bestuurder",
    "Original": "Origineel",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klassiek",
    "Full panel": "Volledig paneel",
    "Mode: {0}": "Modus: {0}",
    "Car: {0}": "Auto: {0}",
@@ -2647,7 +2666,7 @@ module.exports = [
    "Fullscreen with soft edge": "Volledig scherm met zachte rand",
    "Fullscreen with map extension": "Volledig scherm met uitgebreide kaart",
    "Standard view": "Standaardweergave",
-   "Cards": "Kaarten",
+   "Widgets": "Widgets",
    "Speed card": "Snelheidskaart",
    "Turn card": "Afslagkaart",
    "Trip bar": "Ritbalk",
@@ -2662,7 +2681,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Weergave en instellingen",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -2672,7 +2691,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Taal van FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Zoals in iDrive"
+   "As in iDrive": "Zoals in iDrive",
+   "Logs to USB": "Logboeken op USB"
   }
  },
  {
@@ -2765,7 +2785,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Dźwięk może się przerywać. Na iPhonie wyłącz i włącz Wi-Fi.",
    "Own settings for this driver": "Własne ustawienia dla tego kierowcy",
    "Original": "Oryginalny",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klasyczny",
    "Full panel": "Pełny panel",
    "Mode: {0}": "Tryb: {0}",
    "Car: {0}": "Samochód: {0}",
@@ -2781,7 +2801,7 @@ module.exports = [
    "Fullscreen with soft edge": "Pełny ekran z miękką krawędzią",
    "Fullscreen with map extension": "Pełny ekran z rozszerzoną mapą",
    "Standard view": "Widok standardowy",
-   "Cards": "Karty",
+   "Widgets": "Widżety",
    "Speed card": "Karta prędkości",
    "Turn card": "Karta skrętu",
    "Trip bar": "Pasek trasy",
@@ -2796,7 +2816,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Widok i ustawienia",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -2806,7 +2826,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Język FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Jak w iDrive"
+   "As in iDrive": "Jak w iDrive",
+   "Logs to USB": "Logi na USB"
   }
  },
  {
@@ -2899,7 +2920,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "O áudio pode falhar. No iPhone, desative e ative o Wi-Fi.",
    "Own settings for this driver": "Configurações próprias para este motorista",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Clássico",
    "Full panel": "Painel completo",
    "Mode: {0}": "Modo: {0}",
    "Car: {0}": "Automóvel: {0}",
@@ -2915,7 +2936,7 @@ module.exports = [
    "Fullscreen with soft edge": "Tela inteira com borda suave",
    "Fullscreen with map extension": "Tela inteira com mapa estendido",
    "Standard view": "Visualização padrão",
-   "Cards": "Cartões",
+   "Widgets": "Widgets",
    "Speed card": "Cartão de velocidade",
    "Turn card": "Cartão de manobra",
    "Trip bar": "Barra de viagem",
@@ -2930,7 +2951,7 @@ module.exports = [
    "Map mode": "Modo do mapa",
    "HUD mode": "Modo do HUD",
    "Projection": "Projeção",
-   "Display & diagnostics": "Visualização e diagnóstico",
+   "View & settings": "Visualização e configurações",
    "System status": "Status do sistema",
    "BC widget": "Visualização do computador de bordo (BC)",
    "Cluster map colours": "Cores do mapa no painel",
@@ -2940,7 +2961,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Idioma do FULLMAP",
    "Overspeed glow": "Brilho ao exceder o limite",
-   "As in iDrive": "Como no iDrive"
+   "As in iDrive": "Como no iDrive",
+   "Logs to USB": "Registros no USB"
   }
  },
  {
@@ -3033,7 +3055,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "O áudio pode falhar. No iPhone, desative e volte a ativar o Wi-Fi.",
    "Own settings for this driver": "Definições próprias para este condutor",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Clássico",
    "Full panel": "Todo o quadrante",
    "Mode: {0}": "Modo: {0}",
    "Car: {0}": "Automóvel: {0}",
@@ -3049,7 +3071,7 @@ module.exports = [
    "Fullscreen with soft edge": "Ecrã inteiro com margem suave",
    "Fullscreen with map extension": "Ecrã inteiro com mapa estendido",
    "Standard view": "Vista padrão",
-   "Cards": "Cartões",
+   "Widgets": "Widgets",
    "Speed card": "Cartão de velocidade",
    "Turn card": "Cartão de manobra",
    "Trip bar": "Barra de viagem",
@@ -3064,7 +3086,7 @@ module.exports = [
    "Map mode": "Modo do mapa",
    "HUD mode": "Modo do HUD",
    "Projection": "Projeção",
-   "Display & diagnostics": "Vista e diagnóstico",
+   "View & settings": "Vista e definições",
    "System status": "Estado do sistema",
    "BC widget": "Vista do computador de bordo (BC)",
    "Cluster map colours": "Cores do mapa no quadrante",
@@ -3074,7 +3096,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Idioma do FULLMAP",
    "Overspeed glow": "Brilho ao exceder o limite",
-   "As in iDrive": "Como no iDrive"
+   "As in iDrive": "Como no iDrive",
+   "Logs to USB": "Registos em USB"
   }
  },
  {
@@ -3167,7 +3190,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Sunetul se poate întrerupe. Pe iPhone, dezactivați și reactivați Wi-Fi.",
    "Own settings for this driver": "Setări proprii pentru acest șofer",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Clasic",
    "Full panel": "Panou complet",
    "Mode: {0}": "Mod: {0}",
    "Car: {0}": "Mașină: {0}",
@@ -3183,7 +3206,7 @@ module.exports = [
    "Fullscreen with soft edge": "Ecran complet cu margine estompată",
    "Fullscreen with map extension": "Ecran complet cu hartă extinsă",
    "Standard view": "Vizualizare standard",
-   "Cards": "Carduri",
+   "Widgets": "Widgeturi",
    "Speed card": "Card de viteză",
    "Turn card": "Card de viraj",
    "Trip bar": "Bară de călătorie",
@@ -3198,7 +3221,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Vizualizare și setări",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -3208,7 +3231,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Limba FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Ca în iDrive"
+   "As in iDrive": "Ca în iDrive",
+   "Logs to USB": "Jurnale pe USB"
   }
  },
  {
@@ -3301,7 +3325,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Звук может прерываться. На iPhone выключите и снова включите Wi-Fi.",
    "Own settings for this driver": "Свои настройки для этого водителя",
    "Original": "Исходный",
-   "CLASSIC": "CLASSIC",
+   "Classic": "КЛАССИЧЕСКИЙ",
    "Full panel": "Полная панель",
    "Mode: {0}": "Режим: {0}",
    "Car: {0}": "Автомобиль: {0}",
@@ -3317,7 +3341,7 @@ module.exports = [
    "Fullscreen with soft edge": "Полный экран · мягкий край",
    "Fullscreen with map extension": "Полный экран · больше карты",
    "Standard view": "Стандартный вид",
-   "Cards": "Карточки",
+   "Widgets": "Виджеты",
    "Speed card": "Карточка скорости",
    "Turn card": "Карточка поворота",
    "Trip bar": "Полоса поездки",
@@ -3332,7 +3356,7 @@ module.exports = [
    "Map mode": "Приборная панель",
    "HUD mode": "Проекционный дисплей",
    "Projection": "Отображение карты",
-   "Display & diagnostics": "Вид и диагностика",
+   "View & settings": "Вид и настройки",
    "System status": "Состояние системы",
    "BC widget": "Бортовой компьютер",
    "Cluster map colours": "Цветовая схема карты на приборке",
@@ -3342,7 +3366,8 @@ module.exports = [
    "FULLMAP language": "Язык FULLMAP",
    "Overspeed glow": "Подсветка при превышении",
    "As in iDrive": "Как в iDrive",
-   "FULLMAP": "FULLMAP"
+   "FULLMAP": "FULLMAP",
+   "Logs to USB": "Логи на флешку"
   }
  },
  {
@@ -3435,7 +3460,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Zvuk sa môže prerušovať. Na iPhone vypnite a zapnite Wi-Fi.",
    "Own settings for this driver": "Vlastné nastavenia pre tohto vodiča",
    "Original": "Pôvodné",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klasický",
    "Full panel": "Celý panel",
    "Mode: {0}": "Režim: {0}",
    "Car: {0}": "Vozidlo: {0}",
@@ -3451,7 +3476,7 @@ module.exports = [
    "Fullscreen with soft edge": "Celá obrazovka s jemným okrajom",
    "Fullscreen with map extension": "Celá obrazovka s rozšírenou mapou",
    "Standard view": "Štandardné zobrazenie",
-   "Cards": "Karty",
+   "Widgets": "Widgety",
    "Speed card": "Karta rýchlosti",
    "Turn card": "Karta odbočenia",
    "Trip bar": "Pruh cesty",
@@ -3466,7 +3491,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Zobrazenie a nastavenia",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -3476,7 +3501,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Jazyk FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Podľa iDrive"
+   "As in iDrive": "Podľa iDrive",
+   "Logs to USB": "Záznamy na USB"
   }
  },
  {
@@ -3569,7 +3595,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Zvok se lahko prekinja. Na iPhonu izklopite in vklopite Wi-Fi.",
    "Own settings for this driver": "Lastne nastavitve za tega voznika",
    "Original": "Izvirno",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klasično",
    "Full panel": "Celotna plošča",
    "Mode: {0}": "Način: {0}",
    "Car: {0}": "Vozilo: {0}",
@@ -3585,7 +3611,7 @@ module.exports = [
    "Fullscreen with soft edge": "Celozaslonsko z mehkim robom",
    "Fullscreen with map extension": "Celozaslonsko z razširjenim zemljevidom",
    "Standard view": "Standardni prikaz",
-   "Cards": "Kartice",
+   "Widgets": "Pripomočki",
    "Speed card": "Kartica hitrosti",
    "Turn card": "Kartica zavoja",
    "Trip bar": "Vrstica poti",
@@ -3600,7 +3626,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Prikaz in nastavitve",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -3610,7 +3636,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Jezik FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Kot v iDrive"
+   "As in iDrive": "Kot v iDrive",
+   "Logs to USB": "Dnevniki na USB"
   }
  },
  {
@@ -3699,7 +3726,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Звук може да се прекине. Искључите па поново укључите Wi-Fi на iPhone-у.",
    "Own settings for this driver": "Посебна подешавања за овог возача",
    "Original": "Оригинално",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Класични",
    "Full panel": "Цела инструмент табла",
    "Mode: {0}": "Режим: {0}",
    "Car: {0}": "Возило: {0}",
@@ -3715,7 +3742,7 @@ module.exports = [
    "Fullscreen with soft edge": "Цео екран с благим прелазом",
    "Fullscreen with map extension": "Цео екран с проширеном мапом",
    "Standard view": "Стандардни приказ",
-   "Cards": "Картице",
+   "Widgets": "Виџети",
    "Speed card": "Картица брзине",
    "Turn card": "Картица за скретање",
    "Trip bar": "Трака пута",
@@ -3730,7 +3757,7 @@ module.exports = [
    "Map mode": "Режим мапе",
    "HUD mode": "Режим HUD-а",
    "Projection": "Пројекција",
-   "Display & diagnostics": "Приказ и дијагностика",
+   "View & settings": "Приказ и подешавања",
    "System status": "Статус система",
    "BC widget": "Виџет путног рачунара",
    "Cluster map colours": "Боје мапе на инструмент табли",
@@ -3740,7 +3767,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Језик апликације FULLMAP",
    "Overspeed glow": "Осветљење при прекорачењу брзине",
-   "As in iDrive": "Као у iDrive-у"
+   "As in iDrive": "Као у iDrive-у",
+   "Logs to USB": "Дневници на USB"
   }
  },
  {
@@ -3833,7 +3861,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Ljudet kan försvinna. Stäng av och slå på Wi-Fi på din iPhone.",
    "Own settings for this driver": "Egna inställningar för den här föraren",
    "Original": "Original",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klassisk",
    "Full panel": "Hel panel",
    "Mode: {0}": "Läge: {0}",
    "Car: {0}": "Bil: {0}",
@@ -3849,7 +3877,7 @@ module.exports = [
    "Fullscreen with soft edge": "Helskärm med mjuk kant",
    "Fullscreen with map extension": "Helskärm med utökad karta",
    "Standard view": "Standardvy",
-   "Cards": "Kort",
+   "Widgets": "Widgetar",
    "Speed card": "Hastighetskort",
    "Turn card": "Svängkort",
    "Trip bar": "Resbar",
@@ -3864,7 +3892,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Visning och inställningar",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -3874,7 +3902,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Språk i FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Som i iDrive"
+   "As in iDrive": "Som i iDrive",
+   "Logs to USB": "Loggar till USB"
   }
  },
  {
@@ -3967,7 +3996,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "เสียงอาจขาดหาย ให้ปิดแล้วเปิด Wi-Fi บน iPhone",
    "Own settings for this driver": "การตั้งค่าเฉพาะสำหรับผู้ขับขี่คนนี้",
    "Original": "แบบเดิม",
-   "CLASSIC": "CLASSIC",
+   "Classic": "คลาสสิก",
    "Full panel": "แผงเต็ม",
    "Mode: {0}": "โหมด: {0}",
    "Car: {0}": "รถ: {0}",
@@ -3983,7 +4012,7 @@ module.exports = [
    "Fullscreen with soft edge": "เต็มหน้าจอพร้อมขอบนุ่ม",
    "Fullscreen with map extension": "เต็มหน้าจอพร้อมส่วนขยายแผนที่",
    "Standard view": "ภาพมาตรฐาน",
-   "Cards": "การ์ด",
+   "Widgets": "วิดเจ็ต",
    "Speed card": "การ์ดความเร็ว",
    "Turn card": "การ์ดเลี้ยว",
    "Trip bar": "แถบการเดินทาง",
@@ -3998,7 +4027,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "มุมมองและการตั้งค่า",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -4008,7 +4037,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "ภาษา FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "ตาม iDrive"
+   "As in iDrive": "ตาม iDrive",
+   "Logs to USB": "บันทึกล็อกลง USB"
   }
  },
  {
@@ -4101,7 +4131,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Ses kesilebilir. iPhone'unuzda Wi-Fi'yi kapatıp açın.",
    "Own settings for this driver": "Bu sürücüye özel ayarlar",
    "Original": "Orijinal",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Klasik",
    "Full panel": "Tam panel",
    "Mode: {0}": "Mod: {0}",
    "Car: {0}": "Araç: {0}",
@@ -4117,7 +4147,7 @@ module.exports = [
    "Fullscreen with soft edge": "Yumuşak kenarlı tam ekran",
    "Fullscreen with map extension": "Genişletilmiş haritayla tam ekran",
    "Standard view": "Standart görünüm",
-   "Cards": "Kartlar",
+   "Widgets": "Araç takımları",
    "Speed card": "Hız kartı",
    "Turn card": "Dönüş kartı",
    "Trip bar": "Yolculuk çubuğu",
@@ -4132,7 +4162,7 @@ module.exports = [
    "Map mode": "Harita modu",
    "HUD mode": "HUD modu",
    "Projection": "Yansıtma",
-   "Display & diagnostics": "Görünüm ve tanılama",
+   "View & settings": "Görünüm ve ayarlar",
    "System status": "Sistem durumu",
    "BC widget": "Yol bilgisayarı bileşeni (BC)",
    "Cluster map colours": "Gösterge paneli harita renkleri",
@@ -4142,7 +4172,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "FULLMAP dili",
    "Overspeed glow": "Hız sınırı aşılınca parlama",
-   "As in iDrive": "iDrive ile aynı"
+   "As in iDrive": "iDrive ile aynı",
+   "Logs to USB": "Günlükleri USB’ye kaydet"
   }
  },
  {
@@ -4235,7 +4266,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Звук може перериватися. На iPhone вимкніть і знову ввімкніть Wi-Fi.",
    "Own settings for this driver": "Власні налаштування для цього водія",
    "Original": "Оригінальний",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Класичний",
    "Full panel": "Повна панель",
    "Mode: {0}": "Режим: {0}",
    "Car: {0}": "Автомобіль: {0}",
@@ -4251,7 +4282,7 @@ module.exports = [
    "Fullscreen with soft edge": "Повний екран із м’яким краєм",
    "Fullscreen with map extension": "Повний екран із розширеною картою",
    "Standard view": "Стандартний вигляд",
-   "Cards": "Картки",
+   "Widgets": "Віджети",
    "Speed card": "Картка швидкості",
    "Turn card": "Картка повороту",
    "Trip bar": "Смуга поїздки",
@@ -4266,7 +4297,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Вигляд і налаштування",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -4276,7 +4307,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Мова FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Як в iDrive"
+   "As in iDrive": "Як в iDrive",
+   "Logs to USB": "Журнали на флешку"
   }
  },
  {
@@ -4369,7 +4401,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Âm thanh có thể bị ngắt. Trên iPhone, hãy tắt rồi bật lại Wi-Fi.",
    "Own settings for this driver": "Cài đặt riêng cho người lái này",
    "Original": "Nguyên bản",
-   "CLASSIC": "CLASSIC",
+   "Classic": "Cổ điển",
    "Full panel": "Toàn bảng",
    "Mode: {0}": "Chế độ: {0}",
    "Car: {0}": "Xe: {0}",
@@ -4385,7 +4417,7 @@ module.exports = [
    "Fullscreen with soft edge": "Toàn màn hình với viền mờ",
    "Fullscreen with map extension": "Toàn màn hình với bản đồ mở rộng",
    "Standard view": "Xem chuẩn",
-   "Cards": "Thẻ",
+   "Widgets": "Tiện ích",
    "Speed card": "Thẻ tốc độ",
    "Turn card": "Thẻ rẽ",
    "Trip bar": "Thanh hành trình",
@@ -4400,7 +4432,7 @@ module.exports = [
    "Map mode": "Map mode",
    "HUD mode": "HUD mode",
    "Projection": "Projection",
-   "Display & diagnostics": "Display & diagnostics",
+   "View & settings": "Chế độ xem và cài đặt",
    "System status": "System status",
    "BC widget": "BC widget",
    "Cluster map colours": "Cluster map colours",
@@ -4410,7 +4442,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "Ngôn ngữ FULLMAP",
    "Overspeed glow": "Overspeed glow",
-   "As in iDrive": "Theo iDrive"
+   "As in iDrive": "Theo iDrive",
+   "Logs to USB": "Lưu nhật ký vào USB"
   }
  },
  {
@@ -4507,9 +4540,9 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "音频可能中断。请在 iPhone 上关闭再打开无线局域网。",
    "Own settings for this driver": "当前驾驶员独立配置",
    "Projection": "投屏设置",
-   "Display & diagnostics": "显示与诊断",
+   "View & settings": "视图与设置",
    "Original": "原厂",
-   "CLASSIC": "CLASSIC",
+   "Classic": "经典",
    "Full panel": "全屏面板",
    "Mode: {0}": "模式：{0}",
    "Car: {0}": "车型：{0}",
@@ -4525,7 +4558,7 @@ module.exports = [
    "Fullscreen with soft edge": "全屏 · 柔和边缘",
    "Fullscreen with map extension": "全屏 · 延伸地图",
    "Standard view": "标准地图",
-   "Cards": "仪表卡片设置",
+   "Widgets": "小组件",
    "Speed card": "车速卡片",
    "Turn card": "转向提示卡片",
    "Trip bar": "行程进度条",
@@ -4546,7 +4579,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "FULLMAP 语言",
    "Overspeed glow": "超速发光提示",
-   "As in iDrive": "跟随 iDrive"
+   "As in iDrive": "跟随 iDrive",
+   "Logs to USB": "日志写入 U 盘"
   }
  },
  {
@@ -4641,7 +4675,7 @@ module.exports = [
    "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "音訊可能中斷。請在 iPhone 上關閉再開啟 Wi-Fi。",
    "Own settings for this driver": "此駕駛的專屬設定",
    "Original": "原廠",
-   "CLASSIC": "CLASSIC",
+   "Classic": "經典",
    "Full panel": "全螢幕面板",
    "Mode: {0}": "模式：{0}",
    "Car: {0}": "車型：{0}",
@@ -4657,7 +4691,7 @@ module.exports = [
    "Fullscreen with soft edge": "全螢幕 · 柔和邊緣",
    "Fullscreen with map extension": "全螢幕 · 延伸地圖",
    "Standard view": "標準檢視",
-   "Cards": "卡片",
+   "Widgets": "小工具",
    "Speed card": "車速卡片",
    "Turn card": "轉向提示卡片",
    "Trip bar": "行程條",
@@ -4674,7 +4708,7 @@ module.exports = [
    "Map mode": "地圖模式",
    "HUD mode": "HUD 模式",
    "Projection": "投影設定",
-   "Display & diagnostics": "顯示與診斷",
+   "View & settings": "檢視與設定",
    "Cluster map colours": "儀表板地圖配色",
    "Auto": "自動",
    "Light": "淺色",
@@ -4682,7 +4716,8 @@ module.exports = [
    "FULLMAP": "FULLMAP",
    "FULLMAP language": "FULLMAP 語言",
    "Overspeed glow": "超速發光提示",
-   "As in iDrive": "跟隨 iDrive"
+   "As in iDrive": "跟隨 iDrive",
+   "Logs to USB": "記錄寫入 USB 隨身碟"
   }
  }
 ];

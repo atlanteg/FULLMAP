@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Dźwięk może się przerywać. Na iPhonie wyłącz i włącz Wi-Fi.",
     "Own settings for this driver": "Własne ustawienia dla tego kierowcy",
     "Original": "Oryginalny",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klasyczny",
     "Full panel": "Pełny panel",
     "Mode: {0}": "Tryb: {0}",
     "Car: {0}": "Samochód: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Pełny ekran z miękką krawędzią",
     "Fullscreen with map extension": "Pełny ekran z rozszerzoną mapą",
     "Standard view": "Widok standardowy",
-    "Cards": "Karty",
+    "Widgets": "Widżety",
     "Speed card": "Karta prędkości",
     "Turn card": "Karta skrętu",
     "Trip bar": "Pasek trasy",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Widok i ustawienia",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Język FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Jak w iDrive"
+    "As in iDrive": "Jak w iDrive",
+    "Logs to USB": "Logi na USB"
   }
 }

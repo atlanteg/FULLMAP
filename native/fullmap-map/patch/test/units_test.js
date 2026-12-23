@@ -78,7 +78,16 @@ assert.deepStrictEqual(fw.ExecStartPre, ['-/usr/bin/node /var/opt/fullmap-map/cu
 assert(c.files.some(function (f) { return f.path === 'logs_extra.js' && f.from === 'patch/logs_extra.js'; }), 'logs_extra.js installed');
 assert(c.enable.some(function (e) { return e.unit === 'fullmap-map-journal.timer' && e.target === 'timers.target'; }));
 assert(c.enable.some(function (e) { return e.unit === 'fullmap-map-logs.socket' && e.target === 'sockets.target'; }));
-assert(!c.enable.some(function (e) { return /journal\.service|logs(-fw)?\.service/.test(e.unit); }), 'no service enabled on its own');
+assert(!c.enable.some(function (e) { return /^fullmap-map-(journal|logs|logs-fw)\.service$/.test(e.unit); }),
+    'journal collection and network logs services must stay on demand');
+var usb = unit('fullmap-map-usb-logs.service');
+assert(c.units.some(function (x) { return x.name === 'fullmap-map-usb-logs.service'; }));
+assert(c.enable.some(function (e) { return e.unit === 'fullmap-map-usb-logs.service' && e.target === 'multi-user.target'; }));
+assert(c.recmgr.indexOf('fullmap-map-usb-logs') >= 0 && c.restart.indexOf('fullmap-map-usb-logs.service') >= 0);
+assert.deepStrictEqual(usb.NoNewPrivileges, ['yes']);
+assert.deepStrictEqual(usb.LimitCORE, ['0']);
+assert.deepStrictEqual(usb.ExecStopPost, ['/usr/bin/node /var/opt/fullmap-map/current/usb_logs.js restore']);
+assert(usb.StartLimitBurst && usb.MemoryLimit && usb.CPUQuota && usb.TasksMax);
 /* The deploy tool restarts the journal service on an update and checks it is
  * up 10 s later; the logs services, which their socket starts and which exit
  * by themselves, are left to run out their window. */

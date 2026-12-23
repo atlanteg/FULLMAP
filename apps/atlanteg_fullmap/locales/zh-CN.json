@@ -91,9 +91,9 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "音频可能中断。请在 iPhone 上关闭再打开无线局域网。",
     "Own settings for this driver": "当前驾驶员独立配置",
     "Projection": "投屏设置",
-    "Display & diagnostics": "显示与诊断",
+    "View & settings": "视图与设置",
     "Original": "原厂",
-    "CLASSIC": "CLASSIC",
+    "Classic": "经典",
     "Full panel": "全屏面板",
     "Mode: {0}": "模式：{0}",
     "Car: {0}": "车型：{0}",
@@ -109,7 +109,7 @@
     "Fullscreen with soft edge": "全屏 · 柔和边缘",
     "Fullscreen with map extension": "全屏 · 延伸地图",
     "Standard view": "标准地图",
-    "Cards": "仪表卡片设置",
+    "Widgets": "小组件",
     "Speed card": "车速卡片",
     "Turn card": "转向提示卡片",
     "Trip bar": "行程进度条",
@@ -130,6 +130,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "FULLMAP 语言",
     "Overspeed glow": "超速发光提示",
-    "As in iDrive": "跟随 iDrive"
+    "As in iDrive": "跟随 iDrive",
+    "Logs to USB": "日志写入 U 盘"
   }
 }

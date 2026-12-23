@@ -110,6 +110,12 @@ function get(url, opts) {
     var m = /^http:\/\/127\.0\.0\.1:(\d+)\/([0-9a-f]{32})\/$/.exec(a.state.url);
     assert(m, 'url ' + a.state.url);
     assert.deepStrictEqual(a.state.archives, []);
+    assert.strictEqual(a.state.usb, false);
+    a.send({ cmd: 'usb-logs', on: true });
+    await until('USB export enabled', function () { return a.state.usb === true; });
+    assert.strictEqual(fs.statSync(path.join(s.dir, '.usb-logs-enabled')).size, 0);
+    a.send({ cmd: 'usb-logs', on: false });
+    await until('USB export disabled', function () { return a.state.usb === false; });
     assert(s.out().indexOf(m[2]) < 0, 'the token is not logged');
     a.send({ cmd: 'save' });
     await until('saved', function () { return a.state.saved && !a.state.saving; });

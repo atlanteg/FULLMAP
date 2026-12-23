@@ -120,7 +120,7 @@ const FULLVIEW_LIVE_MODE = 'panel-safe';
 /* The words the page shows for them (English keys of src/i18n.js). */
 const FULLVIEW_MODE_WORDS = {
     'off': 'Off',
-    'classic': 'CLASSIC',
+    'classic': 'Classic',
     'stock': 'Original',
     'panel-safe': 'Full panel',
     'panel-soft': 'Fullscreen with soft edge',

@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "השמע עלול להיקטע. יש לכבות ולהפעיל מחדש את ה-Wi-Fi ב-iPhone.",
     "Own settings for this driver": "הגדרות נפרדות לנהג זה",
     "Original": "מקורי",
-    "CLASSIC": "CLASSIC",
+    "Classic": "קלאסי",
     "Full panel": "לוח מחוונים מלא",
     "Mode: {0}": "מצב: {0}",
     "Car: {0}": "רכב: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "מסך מלא עם מעבר הדרגתי בקצה",
     "Fullscreen with map extension": "מסך מלא עם הרחבה בתחתית המפה",
     "Standard view": "תצוגה רגילה",
-    "Cards": "כרטיסים",
+    "Widgets": "וידג׳טים",
     "Speed card": "כרטיס מהירות",
     "Turn card": "כרטיס הנחיית פנייה",
     "Trip bar": "פס נסיעה",
@@ -118,7 +118,7 @@
     "Map mode": "מפה בלוח המחוונים",
     "HUD mode": "תצוגה עילית",
     "Projection": "הקרנה",
-    "Display & diagnostics": "תצוגה ואבחון",
+    "View & settings": "תצוגה והגדרות",
     "System status": "מצב המערכת",
     "BC widget": "תצוגת מחשב הדרך",
     "Cluster map colours": "צבעי המפה בלוח המחוונים",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "שפת FULLMAP",
     "Overspeed glow": "הארה בחריגה מהמהירות המותרת",
-    "As in iDrive": "לפי שפת iDrive"
+    "As in iDrive": "לפי שפת iDrive",
+    "Logs to USB": "יומנים לכונן USB"
   }
 }

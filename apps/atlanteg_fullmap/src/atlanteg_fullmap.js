@@ -111,7 +111,7 @@ const MODE_WORDS = {
     'panel-soft': 'Fullscreen with soft edge',
     'panel-extended': 'Fullscreen with map extension',
     'stock': 'Standard view',
-    'classic': 'CLASSIC'
+    'classic': 'Classic'
 };
 const CAPTURE_NAME = 'wocCapture';
 const CAPTURE_STATUS = 'wocCaptureStatus';
@@ -128,6 +128,7 @@ const ABOUT_VERSION_NAME = 'wocAboutVersion';
 const LOGS_NAME = 'wocLogs';
 const LOGS_STATE = 'ST_OnlineApps_FullmapLogs';
 const LOGS_SAVE = 'wocLogsSave';
+const LOGS_USB = 'wocLogsUsb';
 const LOGS_STATUS = 'wocLogsStatus';
 const LOGS_QR = 'wocLogsQr';
 const LOGS_URL = 'wocLogsUrl';
@@ -268,7 +269,7 @@ class WazeClusterApp extends OnlineApp {
                 [HUD_CENTRE_NAME, CAPTURE_NAME, CAPTURE_STATUS,
                 NAV_CARDS_NAME, NAV_HUD_NAME, CARDS_TITLE_NAME, HUD_TITLE_NAME,
                 NAV_ABOUT_NAME, ABOUT_TITLE_NAME, ABOUT_VERSION_NAME,
-                LOGS_NAME, LOGS_SAVE, LOGS_STATUS, LOGS_QR, LOGS_URL], LOGS_ROW_NAMES);
+                LOGS_NAME, LOGS_SAVE, LOGS_USB, LOGS_STATUS, LOGS_QR, LOGS_URL], LOGS_ROW_NAMES);
         names.forEach((name) => { this._components[name] = rhmi.getByName(name); });
         const missing = names.filter((name) => !this._components[name]);
         if (missing.length) {
@@ -373,6 +374,11 @@ class WazeClusterApp extends OnlineApp {
             });
         });
         this._bind(CAPTURE_NAME, () => this._control.capture());
+        this._bind(LOGS_USB, () => {
+            delete this._written[`selected:${LOGS_USB}`];
+            this._logs.toggleUsb();
+            this._renderLogs();
+        });
         this._bind(NAV_CARDS_NAME, () => Promise.resolve(rhmi.openState(CARDS_STATE))
             .catch((err) => logger.warn(`openState ${CARDS_STATE} failed: ${err && err.message}`)));
         this._bind(NAV_HUD_NAME, () => Promise.resolve(rhmi.openState(HUD_STATE))
@@ -666,8 +672,8 @@ class WazeClusterApp extends OnlineApp {
         this._write(ABOUT_TITLE_NAME, about);
         const version = this._packageJson && this._packageJson.version;
         this._write(ABOUT_VERSION_NAME, version ? `FULLMAP v${version}` : 'FULLMAP');
-        [[HEAD_GENERAL_NAME, t('Projection')], [NAV_CARDS_NAME, t('Cards')], [NAV_HUD_NAME, t('HUD')],
-            [CARDS_TITLE_NAME, t('Cards')], [HUD_TITLE_NAME, t('HUD')],
+        [[HEAD_GENERAL_NAME, t('Projection')], [NAV_CARDS_NAME, t('Widgets')], [NAV_HUD_NAME, t('HUD')],
+            [CARDS_TITLE_NAME, t('Widgets')], [HUD_TITLE_NAME, t('HUD')],
             [HEAD_CARPLAY_NAME, t('System status')],
             [LOGS_NAME, t('Logs')], [HEAD_HUD_NAME, t('HUD')],
             [HUD_MOVE_NAMES.left, t('Move left')], [HUD_MOVE_NAMES.right, t('Move right')], [HUD_MOVE_NAMES.up, t('Move up')],
@@ -736,7 +742,7 @@ class WazeClusterApp extends OnlineApp {
         this._setEnabled(HUD_CENTRE_NAME, c.canCentreHud());
         /* the full view: explicit mode buttons and the engine's word
          * on the car; the buttons greyed until the render reports a mode */
-        this._write(HEAD_FULLVIEW_NAME, t('Display & diagnostics'));
+        this._write(HEAD_FULLVIEW_NAME, t('View & settings'));
         const mapMode = c.clusterOn() === true;
         Object.keys(MODE_BUTTONS).forEach((mode) => {
             const name = MODE_BUTTONS[mode];
@@ -749,7 +755,7 @@ class WazeClusterApp extends OnlineApp {
          * where the one the Move buttons act on sits. A card the profile
          * never built has no place to move and no switch to throw, so its
          * box and the buttons are greyed rather than lying. */
-        this._write(HEAD_CARDS_NAME, t('Cards'));
+        this._write(HEAD_CARDS_NAME, t('Widgets'));
         const cards = c.canChangeCards();
         this._setEnabled(NAV_CARDS_NAME, cards);
         const isStock = c.fullviewMode() === 'stock';
@@ -779,6 +785,10 @@ class WazeClusterApp extends OnlineApp {
             return;
         }
         this._write(LOGS_SAVE, t('Save logs'));
+        const usb = this._logs.usbEnabled();
+        this._write(LOGS_USB, t('Logs to USB'));
+        this._setEnabled(LOGS_USB, usb !== null);
+        this._setSelected(LOGS_USB, usb === true);
         this._write(LOGS_STATUS, this._logs.statusText());
         const url = this._logs.url();
         this._write(LOGS_URL, this._logs.urlText());

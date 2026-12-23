@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Ljudet kan försvinna. Stäng av och slå på Wi-Fi på din iPhone.",
     "Own settings for this driver": "Egna inställningar för den här föraren",
     "Original": "Original",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klassisk",
     "Full panel": "Hel panel",
     "Mode: {0}": "Läge: {0}",
     "Car: {0}": "Bil: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Helskärm med mjuk kant",
     "Fullscreen with map extension": "Helskärm med utökad karta",
     "Standard view": "Standardvy",
-    "Cards": "Kort",
+    "Widgets": "Widgetar",
     "Speed card": "Hastighetskort",
     "Turn card": "Svängkort",
     "Trip bar": "Resbar",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Visning och inställningar",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Språk i FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Som i iDrive"
+    "As in iDrive": "Som i iDrive",
+    "Logs to USB": "Loggar till USB"
   }
 }

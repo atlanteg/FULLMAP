@@ -17,7 +17,7 @@ assert(alert && xml.includes(`<component id="${alert[0]}" type="checkBox"`));
 assert.strictEqual(alert[1].rows[0].eParam_RowSelected.value,false);
 const classic = Object.entries(ui.containers['1'].components).find(([,v])=>v.name==='wocModeClassic');
 assert(classic && xml.includes(`<component id="${classic[0]}" type="button"`));
-assert.strictEqual(classic[1].rows[0].Text.value,'CLASSIC');
+assert.strictEqual(classic[1].rows[0].Text.value,'Classic');
 const soft = Object.entries(ui.containers['1'].components).find(([,v])=>v.name==='wocModeSoftEdge');
 assert(soft && xml.includes(`<component id="${soft[0]}" type="button"`));
 assert.strictEqual(soft[1].rows[0].Text.value,'Fullscreen with soft edge');
@@ -76,6 +76,9 @@ assert.strictEqual(i18n.t('Fullscreen with soft edge'),'Полный экран 
 assert.strictEqual(i18n.t('Fullscreen with map extension'),'Полный экран · больше карты');
 assert.strictEqual(i18n.t('FULLMAP language'),'Язык FULLMAP');
 assert.strictEqual(i18n.t('As in iDrive'),'Как в iDrive');
+assert.strictEqual(i18n.t('Widgets'),'Виджеты');
+assert.strictEqual(i18n.t('Classic'),'КЛАССИЧЕСКИЙ');
+assert.strictEqual(i18n.t('View & settings'),'Вид и настройки');
 assert.strictEqual(i18n.t('Overspeed glow'),'Подсветка при превышении');
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(app,'package/rhmiData/variantGroups/Common/texts/ru_RU.json'))).SID_WOC_TITLE,'FULLMAP');
 const bc=fs.readFileSync(path.join(__dirname,'../native/fullmap-map/src/bc_overlay.cpp'),'utf8');

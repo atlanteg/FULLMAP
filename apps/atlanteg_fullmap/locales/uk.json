@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Звук може перериватися. На iPhone вимкніть і знову ввімкніть Wi-Fi.",
     "Own settings for this driver": "Власні налаштування для цього водія",
     "Original": "Оригінальний",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Класичний",
     "Full panel": "Повна панель",
     "Mode: {0}": "Режим: {0}",
     "Car: {0}": "Автомобіль: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Повний екран із м’яким краєм",
     "Fullscreen with map extension": "Повний екран із розширеною картою",
     "Standard view": "Стандартний вигляд",
-    "Cards": "Картки",
+    "Widgets": "Віджети",
     "Speed card": "Картка швидкості",
     "Turn card": "Картка повороту",
     "Trip bar": "Смуга поїздки",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Вигляд і налаштування",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Мова FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Як в iDrive"
+    "As in iDrive": "Як в iDrive",
+    "Logs to USB": "Журнали на флешку"
   }
 }

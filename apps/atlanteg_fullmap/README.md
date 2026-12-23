@@ -2,7 +2,7 @@
 
 **Enhanced by Atlant.** Полноэкранные карты CarPlay и Android Auto для приборной
 панели BMW iDrive 7. В FULLMAP доработаны отображение карты, цифровая скорость и
-карточки приборки. Основные режимы протестированы.
+виджеты приборки. Основные режимы протестированы.
 
 ## Установка и обновления
 
@@ -28,12 +28,16 @@ TurnView или другим приложениям. Порядок перехо
 - **Полный экран · мягкий край** оставляет читаемой подсказку о предстоящем ограничении.
 - **Полный экран · больше карты** плавно продолжает карту у нижнего края на совместимой
   приборке ID7.
-- **CLASSIC** использует центральную область. Режим входит в FULLMAP.
-- **Карточки** управляют цифровой скоростью, параметрами поездки и другими виджетами.
+- В разделе **Вид и настройки** режим **КЛАССИЧЕСКИЙ** использует центральную область.
+- В разделе **Виджеты** настраиваются цифровая скорость и виджет поездки.
   Красная пульсация при превышении скорости по умолчанию выключена.
-- **Язык FULLMAP** задаёт язык меню и карточек. Выберите **Как в iDrive** или
+- **Язык FULLMAP** задаёт язык меню и виджетов. Выберите **Как в iDrive** или
   один из 14 языков вручную.
 - **О программе** показывает версию и подпись **Enhanced by Atlant**.
+- **Журналы → Логи на флешку** копирует сохранённые в `/var/opt/fullmap-map/saved`
+  архивы FULLMAP в папку `FULLMAP-logs` на флешке и дописывает текущий журнал
+  в отдельный файл. Опция выключена по умолчанию. FULLMAP проверяет наличие
+  накопителя раз в 10 секунд и дописывает журнал примерно раз в 30 секунд.
 
 При показе TurnView на приборке FULLMAP уступает ему вывод и возвращает выбранный
 вид после закрытия TurnView. Названия улиц и голосовые подсказки задаёт приложение
@@ -55,10 +59,13 @@ Before switching from Waze on Cluster or AuraMap, remove the old map installatio
 through its installer. Keep the shared renderer if TurnView or another app uses it.
 See the [migration instructions](../../README.md#переход-с-обычных-карт-auramap-и-fullmap-220).
 
-FULLMAP includes three fullscreen styles, **CLASSIC** for the centre map area,
-adjustable cards and an **About** screen with the installed version and credit.
+**View & settings** includes three fullscreen styles and **Classic** for the
+centre map area. **Widgets** controls digital speed and trip information.
+**About** shows the installed version and credit.
 Use **FULLMAP language** to follow iDrive or select one of 14 languages for
-settings and cluster cards.
+settings and cluster widgets. Enable **Logs → Logs to USB** to copy saved
+FULLMAP archives and append a separate live journal in `FULLMAP-logs` on
+the USB drive. This setting is off by default.
 The speed warning glow is off by default. FULLMAP yields the display to TurnView
 and restores the chosen map layout after it closes. Navigation text and spoken
 directions are controlled by the phone app.

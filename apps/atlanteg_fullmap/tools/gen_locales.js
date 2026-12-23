@@ -33,7 +33,7 @@ const TEXTS = path.join(TREE, 'rhmiData', 'variantGroups', 'Common', 'texts');
 const RHMI_TEXTS = {
     SID_WOC_TITLE: 'FULLMAP',
     SID_WOC_LOGS: 'Logs',
-    SID_WOC_CARDS: 'Cards',
+    SID_WOC_CARDS: 'Widgets',
     SID_WOC_HUD: 'HUD'
 };
 

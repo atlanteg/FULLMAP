@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.1
+
+- Add opt-in USB export for saved FULLMAP log archives and a rolling live journal.
+- Localize the Classic display mode and use Widgets and View & settings in the menu.
+- Honor the Classic map frame deadline with HUD disabled.
+- Bound driver-assistance icon rasterization to the polygon extents.
+- Clean up the temporary archive when a log save is interrupted.
+
 ## 3.1.0
 
 - Choose the language of FULLMAP settings and cards manually or inherit the iDrive language.

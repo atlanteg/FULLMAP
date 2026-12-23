@@ -89,7 +89,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Het geluid kan wegvallen. Zet Wi-Fi op je iPhone uit en weer aan.",
     "Own settings for this driver": "Eigen instellingen voor deze bestuurder",
     "Original": "Origineel",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klassiek",
     "Full panel": "Volledig paneel",
     "Mode: {0}": "Modus: {0}",
     "Car: {0}": "Auto: {0}",
@@ -105,7 +105,7 @@
     "Fullscreen with soft edge": "Volledig scherm met zachte rand",
     "Fullscreen with map extension": "Volledig scherm met uitgebreide kaart",
     "Standard view": "Standaardweergave",
-    "Cards": "Kaarten",
+    "Widgets": "Widgets",
     "Speed card": "Snelheidskaart",
     "Turn card": "Afslagkaart",
     "Trip bar": "Ritbalk",
@@ -120,7 +120,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Weergave en instellingen",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -130,6 +130,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Taal van FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Zoals in iDrive"
+    "As in iDrive": "Zoals in iDrive",
+    "Logs to USB": "Logboeken op USB"
   }
 }

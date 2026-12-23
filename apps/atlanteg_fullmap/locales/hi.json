@@ -83,7 +83,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "आवाज़ बीच में रुक सकती है। iPhone पर Wi-Fi बंद करके फिर चालू करें।",
     "Own settings for this driver": "इस ड्राइवर की अलग सेटिंग",
     "Original": "मूल",
-    "CLASSIC": "CLASSIC",
+    "Classic": "क्लासिक",
     "Full panel": "पूरा इंस्ट्रूमेंट क्लस्टर",
     "Mode: {0}": "मोड: {0}",
     "Car: {0}": "गाड़ी: {0}",
@@ -99,7 +99,7 @@
     "Fullscreen with soft edge": "मुलायम किनारों के साथ फ़ुल स्क्रीन",
     "Fullscreen with map extension": "बड़े नक्शे के साथ फ़ुल स्क्रीन",
     "Standard view": "मानक दृश्य",
-    "Cards": "कार्ड",
+    "Widgets": "विजेट",
     "Speed card": "रफ़्तार का कार्ड",
     "Turn card": "मोड़ का कार्ड",
     "Trip bar": "यात्रा की जानकारी",
@@ -114,7 +114,7 @@
     "Map mode": "नक्शे का मोड",
     "HUD mode": "HUD का मोड",
     "Projection": "प्रोजेक्शन",
-    "Display & diagnostics": "डिस्प्ले और जाँच",
+    "View & settings": "दृश्य और सेटिंग्स",
     "System status": "सिस्टम की स्थिति",
     "BC widget": "ट्रिप कंप्यूटर विजेट (BC)",
     "Cluster map colours": "क्लस्टर के नक्शे के रंग",
@@ -124,6 +124,7 @@
     "FULLMAP language": "FULLMAP की भाषा",
     "Overspeed glow": "गति सीमा पार करने पर चमक",
     "As in iDrive": "iDrive के अनुसार",
-    "FULLMAP": "FULLMAP"
+    "FULLMAP": "FULLMAP",
+    "Logs to USB": "USB पर लॉग"
   }
 }

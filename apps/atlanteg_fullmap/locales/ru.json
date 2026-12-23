@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Звук может прерываться. На iPhone выключите и снова включите Wi-Fi.",
     "Own settings for this driver": "Свои настройки для этого водителя",
     "Original": "Исходный",
-    "CLASSIC": "CLASSIC",
+    "Classic": "КЛАССИЧЕСКИЙ",
     "Full panel": "Полная панель",
     "Mode: {0}": "Режим: {0}",
     "Car: {0}": "Автомобиль: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Полный экран · мягкий край",
     "Fullscreen with map extension": "Полный экран · больше карты",
     "Standard view": "Стандартный вид",
-    "Cards": "Карточки",
+    "Widgets": "Виджеты",
     "Speed card": "Карточка скорости",
     "Turn card": "Карточка поворота",
     "Trip bar": "Полоса поездки",
@@ -118,7 +118,7 @@
     "Map mode": "Приборная панель",
     "HUD mode": "Проекционный дисплей",
     "Projection": "Отображение карты",
-    "Display & diagnostics": "Вид и диагностика",
+    "View & settings": "Вид и настройки",
     "System status": "Состояние системы",
     "BC widget": "Бортовой компьютер",
     "Cluster map colours": "Цветовая схема карты на приборке",
@@ -128,6 +128,7 @@
     "FULLMAP language": "Язык FULLMAP",
     "Overspeed glow": "Подсветка при превышении",
     "As in iDrive": "Как в iDrive",
-    "FULLMAP": "FULLMAP"
+    "FULLMAP": "FULLMAP",
+    "Logs to USB": "Логи на флешку"
   }
 }

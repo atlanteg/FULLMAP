@@ -1,7 +1,7 @@
 # FULLMAP
 
 **Enhanced by Atlant.** Карты CarPlay и Android Auto на приборной панели BMW
-iDrive 7. В FULLMAP доработаны полноэкранные виды и карточки, добавлены CLASSIC
+iDrive 7. В FULLMAP доработаны полноэкранные виды и виджеты, добавлены классический режим
 и обновления через Store. Основные режимы протестированы.
 
 Проект основан на [AuraMap / FullView 2.1.1](https://github.com/daiyixiao/auramap-idrive),
@@ -10,6 +10,19 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.1 с информационным экраном «В разработке».
+
+## Что изменено в 3.1.1
+
+- **Журналы → Логи на флешку** копирует сохранённые архивы FULLMAP в папку
+  `FULLMAP-logs` на подключённом USB-накопителе и дописывает текущий журнал
+  отдельным файлом, пока накопитель подключён. Опция выключена по умолчанию.
+- Разделы меню называются **Виджеты** и **Вид и настройки**. Название
+  **КЛАССИЧЕСКИЙ** переведено на языки меню.
+- Классический режим быстрее подхватывает готовые кадры при выключенном HUD.
+  Значки помощи водителю обрабатывают только занятые ими области.
+
+Идеи по дальнейшей оптимизации и изменения отображения собраны в
+[дорожной карте](ROADMAP.md).
 
 ## Что изменено в 3.1.0
 
@@ -134,7 +147,14 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 clusters. FULLMAP adds fullscreen styles, CLASSIC, configurable cards and Store
 updates. The main display modes have been tested.
 
-In 3.1.0, use **FULLMAP language** to follow iDrive or select the language
+In 3.1.1, enable **Logs → Logs to USB** to export saved FULLMAP archives and
+append the current journal to a separate file in `FULLMAP-logs` on a mounted
+USB drive. The setting is off by default. The menu uses **Widgets** and
+**View & settings**, and **Classic** is localized. The update also reduces
+frame wait time in Classic when HUD is off and limits driver-assistance
+icon rendering to the areas the icons occupy.
+
+Use **FULLMAP language** to follow iDrive or select the language
 for settings and cluster cards. Twelve languages join Russian and English.
 
 Add `atlanteg/FULLMAP` using Store's **Releases** channel. The same source also

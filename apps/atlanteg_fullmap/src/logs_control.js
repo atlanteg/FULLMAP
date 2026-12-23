@@ -8,8 +8,10 @@
  * connection while the Logs page is visible.
  *
  *   app  -> logs  {"cmd":"save"}
+ *   app  -> logs  {"cmd":"usb-logs","on":true|false}
  *   logs -> app   {"ev":"state","url":"http://<address>:8475/<token>/"|null,"saving",
- *                  "error":null|"no-space"|"too-large"|"failed","saved","archives":[{"name","size","mtime"}]}
+ *                  "error":null|"no-space"|"too-large"|"failed","saved","archives":[{"name","size","mtime"}],
+ *                  "usb":true|false|null}
  */
 'use strict';
 
@@ -69,6 +71,16 @@ class LogsControl extends EventEmitter {
 
     canSave() {
         return !!(this.state && !this.state.saving);
+    }
+
+    usbEnabled() {
+        return this.state && typeof this.state.usb === 'boolean' ? this.state.usb : null;
+    }
+
+    toggleUsb() {
+        const enabled = this.usbEnabled();
+        if (enabled === null) return false;
+        return this.socket.send({ cmd: 'usb-logs', on: !enabled });
     }
 
     url() {

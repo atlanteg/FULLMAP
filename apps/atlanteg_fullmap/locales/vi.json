@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Âm thanh có thể bị ngắt. Trên iPhone, hãy tắt rồi bật lại Wi-Fi.",
     "Own settings for this driver": "Cài đặt riêng cho người lái này",
     "Original": "Nguyên bản",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Cổ điển",
     "Full panel": "Toàn bảng",
     "Mode: {0}": "Chế độ: {0}",
     "Car: {0}": "Xe: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Toàn màn hình với viền mờ",
     "Fullscreen with map extension": "Toàn màn hình với bản đồ mở rộng",
     "Standard view": "Xem chuẩn",
-    "Cards": "Thẻ",
+    "Widgets": "Tiện ích",
     "Speed card": "Thẻ tốc độ",
     "Turn card": "Thẻ rẽ",
     "Trip bar": "Thanh hành trình",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Chế độ xem và cài đặt",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Ngôn ngữ FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Theo iDrive"
+    "As in iDrive": "Theo iDrive",
+    "Logs to USB": "Lưu nhật ký vào USB"
   }
 }

@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "Zvok se lahko prekinja. Na iPhonu izklopite in vklopite Wi-Fi.",
     "Own settings for this driver": "Lastne nastavitve za tega voznika",
     "Original": "Izvirno",
-    "CLASSIC": "CLASSIC",
+    "Classic": "Klasično",
     "Full panel": "Celotna plošča",
     "Mode: {0}": "Način: {0}",
     "Car: {0}": "Vozilo: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "Celozaslonsko z mehkim robom",
     "Fullscreen with map extension": "Celozaslonsko z razširjenim zemljevidom",
     "Standard view": "Standardni prikaz",
-    "Cards": "Kartice",
+    "Widgets": "Pripomočki",
     "Speed card": "Kartica hitrosti",
     "Turn card": "Kartica zavoja",
     "Trip bar": "Vrstica poti",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "Prikaz in nastavitve",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "Jezik FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "Kot v iDrive"
+    "As in iDrive": "Kot v iDrive",
+    "Logs to USB": "Dnevniki na USB"
   }
 }

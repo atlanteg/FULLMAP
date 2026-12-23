@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "เสียงอาจขาดหาย ให้ปิดแล้วเปิด Wi-Fi บน iPhone",
     "Own settings for this driver": "การตั้งค่าเฉพาะสำหรับผู้ขับขี่คนนี้",
     "Original": "แบบเดิม",
-    "CLASSIC": "CLASSIC",
+    "Classic": "คลาสสิก",
     "Full panel": "แผงเต็ม",
     "Mode: {0}": "โหมด: {0}",
     "Car: {0}": "รถ: {0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "เต็มหน้าจอพร้อมขอบนุ่ม",
     "Fullscreen with map extension": "เต็มหน้าจอพร้อมส่วนขยายแผนที่",
     "Standard view": "ภาพมาตรฐาน",
-    "Cards": "การ์ด",
+    "Widgets": "วิดเจ็ต",
     "Speed card": "การ์ดความเร็ว",
     "Turn card": "การ์ดเลี้ยว",
     "Trip bar": "แถบการเดินทาง",
@@ -118,7 +118,7 @@
     "Map mode": "Map mode",
     "HUD mode": "HUD mode",
     "Projection": "Projection",
-    "Display & diagnostics": "Display & diagnostics",
+    "View & settings": "มุมมองและการตั้งค่า",
     "System status": "System status",
     "BC widget": "BC widget",
     "Cluster map colours": "Cluster map colours",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "ภาษา FULLMAP",
     "Overspeed glow": "Overspeed glow",
-    "As in iDrive": "ตาม iDrive"
+    "As in iDrive": "ตาม iDrive",
+    "Logs to USB": "บันทึกล็อกลง USB"
   }
 }

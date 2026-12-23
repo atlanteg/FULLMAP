@@ -87,7 +87,7 @@
     "Audio may cut out. On your iPhone, turn Wi-Fi off and on.": "音声が途切れることがあります。iPhoneでWi-Fiをオフにしてからオンにしてください。",
     "Own settings for this driver": "このドライバー専用の設定",
     "Original": "純正表示",
-    "CLASSIC": "CLASSIC",
+    "Classic": "クラシック",
     "Full panel": "メーター全体",
     "Mode: {0}": "モード：{0}",
     "Car: {0}": "車種：{0}",
@@ -103,7 +103,7 @@
     "Fullscreen with soft edge": "全画面・なめらかな境界",
     "Fullscreen with map extension": "全画面・地図を拡張",
     "Standard view": "標準表示",
-    "Cards": "カード",
+    "Widgets": "ウィジェット",
     "Speed card": "車速カード",
     "Turn card": "進路案内カード",
     "Trip bar": "到着情報バー",
@@ -118,7 +118,7 @@
     "Map mode": "地図モード",
     "HUD mode": "HUDモード",
     "Projection": "画面出力",
-    "Display & diagnostics": "表示と診断",
+    "View & settings": "表示と設定",
     "System status": "システム状態",
     "BC widget": "BCウィジェット",
     "Cluster map colours": "メーター地図の配色",
@@ -128,6 +128,7 @@
     "FULLMAP": "FULLMAP",
     "FULLMAP language": "FULLMAPの言語",
     "Overspeed glow": "速度超過時の発光",
-    "As in iDrive": "iDriveと同じ"
+    "As in iDrive": "iDriveと同じ",
+    "Logs to USB": "USBにログを保存"
   }
 }
