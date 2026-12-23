@@ -199,7 +199,21 @@ bool StockVideoClient::frame_effect(uint32_t ref, Video &v, const uint8_t *atlas
 {
     if (!connected() || v.failed || !atlas || n != frame_bytes(ref)) return false;
     v.seen_ms = now_ms_;
-    if (v.raw.size() == n && !std::memcmp(atlas, v.raw.data(), n)) { visibility(ref, v); return true; }
+    const bool same = v.raw.size() == n && !std::memcmp(atlas, v.raw.data(), n);
+    // Observe before upload throttling so alternating edges cannot be
+    // mistaken for a stable crop by sampling only one phase.
+    if (auto_right_crop(v)) {
+        if (!same || !v.right_padding.initialized())
+            v.right_padding.observe(unpadded_map_width(atlas, v.vo.w, v.vo.h));
+        else
+            v.right_padding.repeat();
+    }
+    if (same) {
+        if (!v.pending && v.right_padding.initialized())
+            apply_right_crop(ref, v, v.right_padding.width());
+        visibility(ref, v);
+        return true;
+    }
     if (owned) {
         v.raw.swap(*owned);
         owned->resize(n);
@@ -208,6 +222,26 @@ bool StockVideoClient::frame_effect(uint32_t ref, Video &v, const uint8_t *atlas
     }
     v.pending = true;
     upload(ref, v); visibility(ref, v); return true;
+}
+bool StockVideoClient::auto_right_crop(const Video &v)
+{
+    return v.lo.target == "panel" && v.lo.klass == "content" && v.vo.shape_arch == 400;
+}
+void StockVideoClient::apply_right_crop(uint32_t ref, Video &v, unsigned width)
+{
+    if (width == v.content_width) return;
+    v.content_width = width;
+    cr::Client::uniform(ref, "u_crop", crop(v.lo, v.vo, width));
+    if (width)
+        log_info("render: fullscreen map uses %u of %u columns (right-hand source padding)", width, v.vo.w);
+    else
+        log_info("render: fullscreen map is using its original source width");
+}
+void StockVideoClient::reset_right_padding(uint32_t ref)
+{
+    auto i = videos_.find(ref);
+    if (i != videos_.end())
+        i->second.right_padding = RightPadding();
 }
 bool StockVideoClient::upload(uint32_t ref, Video &v)
 {
@@ -219,8 +253,6 @@ bool StockVideoClient::upload(uint32_t ref, Video &v)
     if (v.failed || (v.pack_ms >= 0 && now_ms_ - v.pack_ms < interval)) return false;
     const unsigned ph = (v.vo.h + 3u) & ~3u;
     const uint8_t *source = v.raw.data();
-    const bool cropped_panel = v.lo.target == "panel" && v.lo.klass == "content" && v.vo.shape_arch == 400;
-    const unsigned content_width = cropped_panel ? unpadded_map_width(source, v.vo.w, v.vo.h) : 0;
     if (ph != v.vo.h) {
         const size_t w = v.vo.w, h = v.vo.h;
         v.padded.resize(w * ph * 3 / 2);
@@ -254,15 +286,8 @@ bool StockVideoClient::upload(uint32_t ref, Video &v)
             if (!cr::Client::pixels(v.asset, {r}, rect.data(), rect.size())) return false;
         }
     } else if (!cr::Client::pixels(v.asset, {}, packed.data(), packed.size())) return false;
-    if (content_width != v.content_width) {
-        v.content_width = content_width;
-        cr::Client::uniform(ref, "u_crop", crop(v.lo, v.vo, content_width));
-        if (content_width)
-            log_info("render: fullscreen map uses %u of %u columns (right-hand source padding)",
-                     content_width, v.vo.w);
-        else
-            log_info("render: fullscreen map is using its original source width");
-    }
+    if (v.right_padding.initialized())
+        apply_right_crop(ref, v, v.right_padding.width());
     v.packed.swap(packed); v.have = true; v.pending = false; v.pack_ms = now_ms_;
     visibility(ref, v); return true;
 }
@@ -272,12 +297,19 @@ bool StockVideoClient::frame(uint32_t ref, std::vector<uint8_t> *atlas, uint64_t
     if (i == videos_.end()) return cr::Client::frame(ref, atlas, id);
     return atlas && frame_effect(ref, i->second, atlas->data(), atlas->size(), atlas);
 }
-bool StockVideoClient::repeat(uint32_t ref, uint64_t id)
+bool StockVideoClient::repeat(uint32_t ref, uint64_t id, bool decoded_repeat)
 {
     auto i = videos_.find(ref);
     if (i == videos_.end()) return cr::Client::repeat(ref, id);
-    if (!connected() || i->second.failed || !i->second.have) return false;
-    i->second.seen_ms = now_ms_; visibility(ref, i->second); return true;
+    Video &v = i->second;
+    if (!connected() || v.failed || !v.have) return false;
+    if (decoded_repeat && v.right_padding.initialized()) {
+        const unsigned width = v.right_padding.repeat();
+        // If the newest picture is pending, its geometry goes with its upload.
+        if (!v.pending)
+            apply_right_crop(ref, v, width);
+    }
+    v.seen_ms = now_ms_; visibility(ref, v); return true;
 }
 bool StockVideoClient::latest(uint32_t ref, std::vector<uint8_t> *out) const
 {

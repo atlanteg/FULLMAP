@@ -1395,6 +1395,74 @@ static void panel_hud_cards_only_and_bc()
     ok("classic: an already slot-sized phone frame loses its padding before native video",
        classic_map && classic_trimmed && find_layer(0, crs::Klass::Content, 1088) == classic_map &&
        std::string(classic_map->kind()) == "video");
+
+    const auto classic_marker_frame = [](unsigned margin, unsigned marker_x) {
+        std::vector<uint8_t> frame(1920 * 1080, 128);
+        for (unsigned y = 0; y < 720; y++) {
+            auto row = frame.begin() + y * 1920;
+            std::fill_n(row, 1920 - margin, 76);
+            std::fill_n(row + 1920 - margin, margin, 24);
+            std::fill_n(row + marker_x - 6, 12, 220);
+        }
+        return frame;
+    };
+    const auto classic_sample = [&]() -> std::pair<double, unsigned> {
+        for (const auto &slot : b.gpu.graph("map")->shown.buffers) {
+            const auto &buf = slot.second;
+            if (buf.f != crs::TexFormat::R8 || buf.w != 1088 || buf.h != 720 || buf.px.empty())
+                continue;
+            const uint8_t *row = &buf.px[380u * 1088];
+            unsigned n = 0, sum = 0;
+            for (unsigned x = 0; x < 1088; x++)
+                if (row[x] > 150) {
+                    ++n;
+                    sum += x;
+                }
+            if (n)
+                return {(double)sum / n + 0.5, row[1060]};
+        }
+        return {-1, 0};
+    };
+    const auto settle_classic = [&]() {
+        for (unsigned i = 0; i < 20; i++) {
+            pump(15, nullptr);
+            usleep(1000);
+        }
+    };
+    const auto single_classic_frame = [&](unsigned margin, unsigned marker_x) {
+        spare = classic_marker_frame(margin, marker_x);
+        feeds.offer(&spare, (uint64_t)b.now, b.now);
+        settle_classic();
+    };
+    feeds.set_frame_size(1920, 720);
+    settle_classic();
+    single_classic_frame(152, 960);
+    const auto near_threshold = classic_sample();
+    bool stable = std::abs(near_threshold.first - 544) <= 1 && near_threshold.second == 24;
+    for (unsigned i = 0; i < 6; i++) {
+        single_classic_frame(i % 2 ? 152 : 154, 960);
+        stable = stable && classic_sample() == near_threshold;
+    }
+    ok("classic: alternating 152/154 px right strip keeps the marker centered", stable);
+
+    single_classic_frame(260, 828);
+    const auto single = classic_sample();
+    feeds.repeat((uint64_t)b.now, b.now);
+    settle_classic();
+    const auto second = classic_sample();
+    feeds.repeat((uint64_t)b.now, b.now);
+    settle_classic();
+    const auto confirmed = classic_sample();
+    ok("classic: two decoded repeats confirm a real crop and rescale the retained picture",
+       single == second && single.first > 0 && single.first < 500 && single.second == 24 &&
+       std::abs(confirmed.first - 544) <= 1 && confirmed.second == 76);
+
+    feeds.set_stream(false, false, Picture::None);
+    settle_classic();
+    feeds.set_stream(true, false, Picture::Shown);
+    single_classic_frame(152, 960);
+    ok("classic: a new stream uses its first padding observation immediately", classic_sample() == near_threshold);
+    feeds.set_frame_size(1088, 480);
     ok("classic: return to fullscreen", feeds.set_fullview(fv_panel, &err));
     pump(1200, &f1);
     panel_map = find_layer(1, crs::Klass::Content, 1632);

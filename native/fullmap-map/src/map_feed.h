@@ -369,7 +369,7 @@ private:
     /* The layer is visible or about to be, on a connection. */
     bool sending() const;
     /* The newest picture to the layer: the held frame, else a repeat. */
-    void send_newest();
+    void send_newest(bool decoded_repeat = false);
     /* Makes the layer visible once the newest frame has gone. */
     void show_when_sent();
 
@@ -597,6 +597,7 @@ private:
     int frames_ = 0, rate_ = 0;
     ScaleWorker worker_;
     ScaleShape shape_;
+    RightPadding classic_padding_;
     bool scaling_ = false;
     std::vector<uint8_t> scaled_;
     int64_t next_send_ms_ = 0;

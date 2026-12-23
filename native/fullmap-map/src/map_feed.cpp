@@ -1990,6 +1990,7 @@ void MapFeed::set_frame_size(uint32_t w, uint32_t h)
              w == tex_w_ && h == tex_h_ ? "the map's own" : "a layout's");
     cfg_.video.w = w;
     cfg_.video.h = h;
+    classic_padding_ = RightPadding();
     held_.clear();
     held_new_ = elsewhere_ = in_worker_ = false;
     if (layer_) {
@@ -2606,6 +2607,8 @@ void MapFeed::offer(std::vector<uint8_t> *atlas, uint64_t id, int64_t now_ms)
      * They go only while the map is on its way to visible: hidden, their
      * pictures would spend the upload budget the map needs and draw nothing. */
     const size_t whole = (size_t)cfg_.video.w * (cfg_.video.h + cfg_.video.h / 2);
+    if (live_ && shape_.allow_upscale && atlas->size() == whole)
+        classic_padding_.observe(StockVideoClient::unpadded_map_width(atlas->data(), cfg_.video.w, cfg_.video.h));
     /* One debug frame: touch /dev/shm/fullmap-map-dump and the next
      * decoded atlas lands in /tmp/fullmap-map-frame.nv12 (the yuv_atlas
      * layout: Y rows 0..h-1, U rows h..h+h/4-1 in columns 0..w/2-1, V the
@@ -2721,6 +2724,13 @@ void MapFeed::offer(std::vector<uint8_t> *atlas, uint64_t id, int64_t now_ms)
 void MapFeed::repeat(uint64_t id, int64_t now_ms)
 {
     id_ = id;
+    // If the new framing was confirmed by an unchanged picture, rescale
+    // its retained input as soon as the worker gives it back.
+    if (shape_.allow_upscale && !elsewhere_) {
+        const unsigned previous_width = classic_padding_.width();
+        if (classic_padding_.repeat() != previous_width)
+            held_new_ = true;
+    }
     if (layer_ && client_.connected())
         frames_++;
     /* After a reconnect the layer is new and empty while the client still
@@ -2762,16 +2772,16 @@ void MapFeed::repeat(uint64_t id, int64_t now_ms)
         }
     }
     if (sending())
-        send_newest();
+        send_newest(true);
     count_second(now_ms);
 }
 
-void MapFeed::send_newest()
+void MapFeed::send_newest(bool decoded_repeat)
 {
     if (cfg_.target == "hud" && cfg_.hud_cards_only)
         return;
     if (!held_new_)
-        client_.repeat(layer_, id_);
+        client_.repeat(layer_, id_, decoded_repeat);
     else if (!scaling_ && !elsewhere_)
         held_new_ = !client_.frame(layer_, &held_, id_);
 }
@@ -2788,7 +2798,9 @@ void MapFeed::send_pending(int64_t now_ms)
         !worker_.idle())
         return;
     if (shape_.allow_upscale && held_.size() == (size_t)shape_.w * (shape_.h + shape_.h / 2)) {
-        const unsigned content = StockVideoClient::unpadded_map_width(held_.data(), shape_.w, shape_.h);
+        if (!classic_padding_.initialized())
+            classic_padding_.observe(StockVideoClient::unpadded_map_width(held_.data(), shape_.w, shape_.h));
+        const unsigned content = classic_padding_.width();
         const unsigned previous_width = shape_.crop_w;
         shape_.crop_x = shape_.crop_y = shape_.crop_h = 0;
         shape_.crop_w = content;
@@ -2897,6 +2909,10 @@ void MapFeed::set_stream(bool live, bool frozen, Picture picture)
     if (line != stream_line_)   /* frames after the stream ends change only the verdicts */
         log_info("render: CarPlay's cluster stream %s", line);
     stream_line_ = line;
+    if ((!live && live_) || (picture == Picture::None && picture_ != Picture::None)) {
+        classic_padding_ = RightPadding();
+        client_.reset_right_padding(layer_);
+    }
     live_ = live;
     frozen_ = frozen;
     picture_ = picture;

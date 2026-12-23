@@ -2,6 +2,7 @@
 #ifndef FULLMAP_STOCK_VIDEO_CLIENT_H
 #define FULLMAP_STOCK_VIDEO_CLIENT_H
 #include "cluster_render/client.h"
+#include "right_padding.h"
 namespace woc {
 // Producer-only adaptation: exact FULLMAP shaders on an unchanged stock
 // protocol-1 renderer. Plain videos keep the ordinary renderer video route.
@@ -18,7 +19,8 @@ public:
     void alert(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t bottom = 0);
     bool frame(uint32_t, const uint8_t *, size_t, uint64_t);
     bool frame(uint32_t, std::vector<uint8_t> *, uint64_t);
-    bool repeat(uint32_t, uint64_t);
+    bool repeat(uint32_t, uint64_t, bool decoded_repeat = true);
+    void reset_right_padding(uint32_t);
     bool latest(uint32_t, std::vector<uint8_t> *) const;
     // Retained input of an effect video. Valid until the layer takes another
     // frame or is dropped. Ordinary video frames still use latest().
@@ -34,6 +36,7 @@ private:
         cr::LayerOptions lo;
         cr::VideoOptions vo;
         unsigned content_width = 0;
+        RightPadding right_padding;
         std::vector<uint8_t> raw, packed, scratch, rect, padded;
         int64_t seen_ms = 0, alert_ms = -1, pack_ms = -1;
         bool have = false, shown = false, failed = false, pending = false;
@@ -43,6 +46,8 @@ private:
     void uniforms(uint32_t, Video &);
     void visibility(uint32_t, Video &);
     void alert_uniform(uint32_t, Video &);
+    static bool auto_right_crop(const Video &);
+    void apply_right_crop(uint32_t, Video &, unsigned);
     bool frame_effect(uint32_t, Video &, const uint8_t *, size_t, std::vector<uint8_t> *);
     bool upload(uint32_t, Video &);
 };

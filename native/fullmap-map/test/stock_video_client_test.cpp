@@ -3,6 +3,7 @@
 #include "stock_video_client.h"
 #include "block_pack.h"
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -57,6 +58,81 @@ struct Peer {
         return {};
     }
 };
+
+static void stable_right_padding()
+{
+    Peer p;
+    woc::StockVideoClient c("fullmap-map",p.path);
+    int64_t now = 100;
+    p.pump(c,now);
+    cr::LayerOptions lo;
+    lo.target = "panel";
+    lo.klass = "content";
+    lo.w = 1632;
+    lo.h = 720;
+    cr::VideoOptions vo;
+    vo.w = 1920;
+    vo.h = 720;
+    vo.fit = 1;
+    vo.shape_arch = 400;
+    uint32_t ref = c.video(lo,vo);
+    assert(ref);
+    const auto offer = [&](unsigned margin, int64_t interval = 100) {
+        std::vector<uint8_t> raw(1920 * 1080, 128);
+        for (unsigned y = 0; y < 720; y++) {
+            std::memset(&raw[y * 1920], 76, 1920 - margin);
+            std::memset(&raw[y * 1920 + 1920 - margin], 24, margin);
+        }
+        p.pump(c,now += interval);
+        assert(c.frame(ref,raw.data(),raw.size(),(uint64_t)now));
+        p.pump(c,now);
+    };
+    const auto crop = [&]() { return p.last("uniform",ref,"u_crop").at("v"); };
+    const auto project_x = [&] (unsigned x) {
+        float sx, sy, ox, oy;
+        const auto transform = crop();
+        assert(std::sscanf(transform.c_str(), "%f %f %f %f", &sx, &sy, &ox, &oy) == 4);
+        return ((double)x / vo.w - ox) * lo.w / sx;
+    };
+    offer(152);
+    const auto whole = crop();
+    assert(std::abs(project_x(960) - lo.w / 2.0) < 0.01);
+    for (unsigned i = 0; i < 6; i++) {
+        offer(i % 2 ? 152 : 154);
+        assert(crop() == whole);
+    }
+    // At 40Hz, packing at 10Hz can sample the same side of the threshold
+    // every time. The intervening pictures still cancel the confirmation.
+    for (unsigned i = 0; i < 16; i++) {
+        offer(i % 2 ? 152 : 154, 25);
+        assert(crop() == whole);
+    }
+    offer(260, 25);
+    assert(c.frame_waiting(ref));
+    // Replaying a layer during a state change is no source evidence.
+    assert(c.repeat(ref, (uint64_t)++now, false));
+    assert(c.repeat(ref, (uint64_t)++now, false));
+    p.pump(c,now);
+    assert(crop() == whole);
+    assert(c.repeat(ref, (uint64_t)++now));
+    p.pump(c,now);
+    assert(crop() == whole);
+    assert(c.repeat(ref, (uint64_t)++now));
+    p.pump(c,now);
+    assert(crop() == whole && c.frame_waiting(ref));
+    p.pump(c,now += 100);
+    const auto trimmed = crop();
+    assert(trimmed != whole && std::abs(project_x(828) - lo.w / 2.0) < 0.01);
+    for (unsigned i = 0; i < 3; i++) {
+        offer(264);
+        assert(crop() == trimmed);
+    }
+    c.reset_right_padding(ref);
+    offer(152);
+    assert(crop() == whole);
+    std::puts("stock_video_client: stable 152/154 px threshold, repeat confirmation and stream reset PASS");
+}
+
 int main() {
     Peer p; woc::StockVideoClient c("fullmap-map",p.path); p.pump(c,100); assert(c.connected());
     cr::LayerOptions lo; lo.target="panel";lo.x=144;lo.y=32;lo.w=1632;lo.h=608;
@@ -133,5 +209,6 @@ int main() {
     assert(extension_layer.at("fs") == crk::map_edge_block_shader());
     assert(extension_layer.at("target") == "panel" && extension_layer.at("y") == "32");
     c.drop(extension);
+    stable_right_padding();
     std::puts("stock_video_client: protocol, orientation/crop, shape, bounds, stall/repeat, reconnect and cleanup PASS");
 }
