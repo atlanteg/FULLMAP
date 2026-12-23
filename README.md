@@ -1,5 +1,7 @@
 # FULLMAP
 
+[Русский](#fullmap) · [English](#english)
+
 **Enhanced by Atlant.** Карты CarPlay и Android Auto на приборной панели BMW
 iDrive 7. В FULLMAP доработаны полноэкранные виды и виджеты, добавлены классический режим
 и обновления через Store. Основные режимы протестированы.
@@ -162,44 +164,170 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 
 ## English
 
-**Enhanced by Atlant.** CarPlay and Android Auto maps on BMW iDrive 7 instrument
-clusters. FULLMAP adds fullscreen styles, CLASSIC, configurable cards and Store
+**Enhanced by Atlant.** CarPlay and Android Auto maps for iDrive 7 instrument
+clusters. FULLMAP adds fullscreen styles, Classic, configurable widgets and Store
 updates. The main display modes have been tested.
 
-Version 3.1.4 saves language, map layout and colours, widgets, the last BC
-selection and HUD settings per iDrive profile, including Guest. The update
-preserves existing driver settings. A new profile starts with a copy of the
-shared settings. Use **Own settings for this driver** to switch between them.
+In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
+**Releases**. The source lists FULLMAP and Telebimmer 0.0.2, which has its own
+icon and an **In development** screen.
 
-Version 3.1.3 softens the lower map edge on both sides of the vehicle marker
-in **Fullscreen with map extension**. Widgets redraw when their visible data
-changes and reuse blurred album artwork. The update restores HUD controls when
-both displays are active and fixes the map colour picker and older driver settings.
-FULLMAP has its own icon in the iDrive menu and Store.
+### What's new in 3.1.4
 
-In 3.1.2, widgets reuse the retained fullscreen frame. Small changes in
-right-edge source padding keep the map steady in fullscreen and Classic.
+- Each iDrive profile, including Guest, saves its own FULLMAP language, map
+  layout and colours, widgets, last BC selection and HUD settings.
+- The update carries over existing driver settings automatically. A new
+  profile starts with a copy of the shared settings.
+- Use **Own settings for this driver** to switch between shared and personal
+  settings.
 
-Use **Logs → Logs to USB** to export saved FULLMAP archives and
-append the current journal to a separate file in `FULLMAP-logs` on a mounted
-USB drive. The setting is off by default. The menu uses **Widgets** and
-**View & settings**, and **Classic** is localized. The update also reduces
-frame wait time in Classic when HUD is off and limits driver-assistance
-icon rendering to the areas the icons occupy.
+### What's new in 3.1.3
 
-Use **FULLMAP language** to follow iDrive or select the language
-for settings and cluster cards. Twelve languages join Russian and English.
+- **Fullscreen with map extension** softens the lower map edge on both sides
+  of the vehicle marker.
+- Widgets redraw when their visible data changes and reuse blurred album artwork.
+- HUD controls work with the map on both displays. The map colour picker and
+  loading settings from older driver profiles were fixed.
+- FULLMAP has its own icon in the iDrive menu and Store.
 
-Add `atlanteg/FULLMAP` using Store's **Releases** channel. The same source also
-lists Telebimmer 0.0.2 with its own icon and an information screen while in development.
-The public `catalog` release supplies standard checks and **Update all**;
-packages use HTTPS and size/SHA-256 verification. No unattended installer is
-included. The two independent package IDs are `atlanteg_fullmap` and `fullmap-map`.
-The external dependency is the official `cluster-render` ≥0.11.0 from
-`robertnisipeanu/idrive-apps` (Releases); add that source too. Migrating from stock maps, AuraMap or FULLMAP 2.2.0 requires
-removal of the old map installation with dependency checks. Never blindly remove
-shared `cluster-render` if another app needs it. Map package IDs are independent; a single official physical renderer is shared.
-Do not run fullscreen maps and TurnView in the same cluster region simultaneously.
+### What's new in 3.1.2
+
+- Fullscreen widgets reuse the retained map frame.
+- Small changes in the width of empty padding at the right edge no longer
+  shift the map in fullscreen or Classic.
+
+### What's new in 3.1.1
+
+- **Logs → Logs to USB** copies saved FULLMAP archives into the
+  `FULLMAP-logs` folder on a connected USB drive and appends the live journal
+  to a separate file. The option is off by default.
+- The menu uses **Widgets** and **View & settings**. **Classic** is localized.
+- Classic picks up ready frames faster when HUD is off. Driver-assistance
+  icons are rendered only in the areas they occupy.
+
+See the [roadmap](ROADMAP.md) for further performance and display work.
+
+### What's new in 3.1.0
+
+Use **FULLMAP language** to follow iDrive or select the language of the menu
+and cluster widgets. Macedonian, Serbian, German, Hebrew, Arabic, French,
+Mandarin Chinese, Hindi, Spanish, Portuguese, Japanese and Turkish join
+Russian and English.
+
+### What's new in 3.0.5
+
+**View & diagnostics** adds **Fullscreen with map extension**. On compatible
+ID7 layouts, it extends the map colours along the bottom edge, blends them
+smoothly on the right, and leaves room for the red sign and vehicle marker.
+The **About** page shows the installed version and **Enhanced by Atlant** credit.
+
+### What's new in 3.0.4
+
+**View & diagnostics** adds **Fullscreen with soft edge**. It extends the
+map slightly farther down while a transparent blend on the left keeps the
+factory upcoming speed-limit warning visible. The chosen view is saved.
+
+### What's new in 3.0.3
+
+FULLMAP reports a 1920×720 cluster area to CarPlay. On the tested iDrive 7
+vehicle, Yandex Maps centres the vehicle marker horizontally in fullscreen
+and Classic. After updating, restart the MGU so CarPlay can send the new
+dimensions to the iPhone. The decoding format and protection against empty
+padding remain in place.
+
+### What's new in 3.0.2
+
+**Classic** displays the map in the factory 1088×480 area. FULLMAP remembers
+the choice between Classic and fullscreen. Both modes automatically crop
+solid right-edge padding when it comes from the phone's frame.
+
+### What's new in 3.0.1
+
+The red overspeed glow is off by default. **General → Overspeed glow**
+changes the setting immediately and remembers the choice across restarts.
+Fullscreen maps remain available.
+
+### What's new in 3.0.0
+
+- FULLMAP uses its own app and engine IDs, `atlanteg_fullmap` and
+  `fullmap-map`, along with separate services, state paths and OAP UUIDs.
+  Updates to older map packages can no longer replace FULLMAP. It uses the
+  official shared `cluster-render`.
+- The digital speed widget uses wide, upright white digits, a white unit
+  label and a thin underline. Digits stay the same size from 0 to 999.
+  A stale or missing reading displays as `--`.
+- One bilingual package offers **General → FULLMAP card language → Auto
+  (iDrive) / Russian / English**, just below **Show on**.
+- Auto follows iDrive when the app opens and while it remains connected.
+  Other iDrive languages fall back to English. Until the language is read,
+  FULLMAP uses the saved choice. A fresh installation starts in Russian.
+- The language choice is stored in
+  `/var/opt/fullmap-map/state/fullmap-language`, outside the versioned package.
+  Switching languages takes effect without restarting the MGU.
+- TPMS displays `бар` / `bar` and temperatures in `°C`. The four
+  wheel-position abbreviations were removed. Warnings and wheel highlights
+  remain visible.
+
+The phone app supplies the map, street names and spoken directions.
+
+### Store source and updates
+
+Add `atlanteg/FULLMAP` through **Store → Sources → Add source** and select
+**Releases**. The public source reads `catalog.json` from the `catalog`
+release without a GitHub login. Store verifies each archive's size and SHA-256.
+**FULLMAP (`atlanteg_fullmap`)** uses **`fullmap-map`** at the same version.
+Add the [official `robertnisipeanu/idrive-apps` source](https://github.com/robertnisipeanu/idrive-apps)
+on the **Releases** channel so Store can resolve **`cluster-render` 0.11.0 or
+later**. The official source supplies the shared renderer.
+
+New 3.x versions appear during Store's regular source checks. Select
+**Update** or **Installed → Update all** alongside apps from other sources.
+Store installs updates after you select them.
+
+Installing through Store on the MGU requires access to GitHub. Installation
+from a PC is a separate option. An older Windows Recovery build keeps its
+bundled AuraMap version when you add the Store source.
+
+### Migrating from older cluster maps, AuraMap or FULLMAP 2.2.0
+
+FULLMAP 2.2.0 used `robertn_waze_cluster`, `waze-on-cluster` and
+`cluster-render`. Moving to 3.0.0 requires a one-time migration. Back up the
+settings, check dependencies and remove the previous map app through its
+installer. Keep the official `cluster-render` for TurnView and other
+clients. If an AuraMap or FULLMAP 2.2 renderer fork is installed, check its
+dependencies before switching to the official renderer.
+
+One official renderer serves the cluster. Clients use
+`/dev/shm/cluster-render/render.sock` and share the existing RAMSES scene IDs.
+The installer blocks a conflicting older map engine. Complete the migration
+once, then use Store for later 3.x updates.
+
+FULLMAP yields the cluster when TurnView requests it and restores the
+selected map view when TurnView closes. HUD output is controlled separately.
+FULLMAP supplies a custom mask shader through the shared renderer's layer
+and texture API.
+
+Compatibility depends on the CarPlay or Android Auto firmware version. If
+CarPlay reports an unsupported version, check the specific firmware.
+FULLMAP supports iDrive 7.
+
+### Source, build and testing
+
+[Build instructions](BUILD_FULLMAP.md) · [Testing](TESTING_FULLMAP.md)
+· [Upstream history](UPSTREAM.md) · [Original guide](README_UPSTREAM.md).
+
+The testing guide describes local checks and their coverage. Display,
+audio and behaviour can also be checked after installation.
+
+### Credits and licence
+
+Robert Nisipeanu and other upstream contributors wrote the original apps
+and renderer. FullView/AuraMap is by daiyixiao and the FullView contributors.
+atlanteg and contributors enhanced FULLMAP. Original notices are retained.
+The code is [GPL-3.0-or-later](LICENSE). Noto Sans and Russo One use
+[SIL OFL 1.1](native/fullmap-map/NotoSans-OFL.txt) and
+[SIL OFL 1.1](native/fullmap-map/RussoOne-OFL.txt), respectively.
+FULLMAP is an independent community fork.
 
 ## Исходники, сборка и проверка
 

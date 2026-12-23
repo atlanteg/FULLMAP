@@ -1,5 +1,7 @@
 # FULLMAP
 
+[Русский](#fullmap) · [English](#english)
+
 **Enhanced by Atlant.** Полноэкранные карты CarPlay и Android Auto для приборной
 панели BMW iDrive 7. В FULLMAP доработаны отображение карты, цифровая скорость и
 виджеты приборки. Основные режимы протестированы.
@@ -33,6 +35,9 @@ TurnView или другим приложениям. Порядок перехо
   Красная пульсация при превышении скорости по умолчанию выключена.
 - **Язык FULLMAP** задаёт язык меню и виджетов. Выберите **Как в iDrive** или
   один из 14 языков вручную.
+- **Свои настройки для этого водителя** сохраняет язык, вид и цвета карты,
+  виджеты, выбор кнопкой BC и параметры HUD по профилям iDrive, включая
+  гостевой. Новый профиль получает копию общих настроек.
 - **О программе** показывает версию и подпись **Enhanced by Atlant**.
 - **Журналы → Логи на флешку** копирует сохранённые в `/var/opt/fullmap-map/saved`
   архивы FULLMAP в папку `FULLMAP-logs` на флешке и дописывает текущий журнал
@@ -45,30 +50,49 @@ TurnView или другим приложениям. Порядок перехо
 
 ## English
 
-**Enhanced by Atlant.** Fullscreen CarPlay and Android Auto maps for BMW iDrive 7
+**Enhanced by Atlant.** Fullscreen CarPlay and Android Auto maps for iDrive 7
 instrument clusters. FULLMAP improves map layouts, digital speed and cluster cards.
 The main display modes have been tested.
 
-In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and choose
-**Releases**. Select **FULLMAP**. Store resolves the map engine and dependencies.
-The shared `cluster-render` comes from
-[`robertnisipeanu/idrive-apps`](https://github.com/robertnisipeanu/idrive-apps).
-Update FULLMAP with **Update** or **Update all**.
+### Installation and updates
+
+1. In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and
+   choose **Releases**.
+2. Select **FULLMAP**. Store resolves the `fullmap-map` engine and its
+   dependencies. The shared `cluster-render` comes from
+   [`robertnisipeanu/idrive-apps`](https://github.com/robertnisipeanu/idrive-apps).
+3. Connect your phone through CarPlay or Android Auto and open navigation.
+   FULLMAP displays the map when the phone app sends it to the cluster.
+
+Store checks `atlanteg/FULLMAP` for updates. Install a new version with
+**Update** or **Update all**.
 
 Before switching from Waze on Cluster or AuraMap, remove the old map installation
 through its installer. Keep the shared renderer if TurnView or another app uses it.
 See the [migration instructions](../../README.md#переход-с-обычных-карт-auramap-и-fullmap-220).
 
-**View & settings** includes three fullscreen styles and **Classic** for the
-centre map area. **Widgets** controls digital speed and trip information.
-**About** shows the installed version and credit.
-Use **FULLMAP language** to follow iDrive or select one of 14 languages for
-settings and cluster widgets. Enable **Logs → Logs to USB** to copy saved
-FULLMAP archives and append a separate live journal in `FULLMAP-logs` on
-the USB drive. This setting is off by default.
-The speed warning glow is off by default. FULLMAP yields the display to TurnView
-and restores the chosen map layout after it closes. Navigation text and spoken
-directions are controlled by the phone app.
+### FULLMAP settings
+
+- **Immersive fullscreen** fills most of the area between the gauges.
+- **Fullscreen with soft edge** keeps the upcoming speed-limit warning legible.
+- **Fullscreen with map extension** smoothly extends the map along the bottom
+  edge on compatible ID7 clusters.
+- **Classic** in **View & settings** uses the centre map area.
+- **Widgets** controls digital speed and trip information. The red overspeed
+  glow is off by default.
+- **FULLMAP language** follows iDrive or uses one of 14 languages for the menu
+  and widgets.
+- **Own settings for this driver** saves the language, map layout and colours,
+  widgets, last BC selection and HUD settings per iDrive profile, including
+  Guest. A new profile starts with a copy of the shared settings.
+- **About** shows the installed version and **Enhanced by Atlant** credit.
+- **Logs → Logs to USB** copies saved archives from `/var/opt/fullmap-map/saved`
+  into `FULLMAP-logs` on the USB drive and appends the live journal to a separate
+  file. The option is off by default. FULLMAP checks for a drive every 10 seconds
+  and appends the journal about every 30 seconds.
+
+FULLMAP yields the cluster to TurnView and restores the chosen map view when
+TurnView closes. The phone app supplies street names and spoken directions.
 
 ## Исходники и сборка / Source and build
 
