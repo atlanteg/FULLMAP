@@ -252,6 +252,34 @@ public:
           phone_card_path_(phone_card_path), turnview_(turnview), overspeed_path_(overspeed_path) {}
     void set_control(Control *c) { control_ = c; }
 
+    void apply_map_settings(const Config &saved, bool fullview_profile_loaded)
+    {
+        const bool cluster = saved.num("cluster") == 1, hud = saved.num("hud") == 1;
+        const auto apply_cluster = [&]() {
+            if (cluster != turnview_->cluster_requested()) {
+                turnview_->set_cluster(cluster);
+                feeds_->set_cluster(turnview_->cluster_enabled());
+            }
+        };
+        const auto &fv = feeds_->fullview();
+        const auto &current = fv.settings();
+        const std::string &mode = saved.str("fullview_mode");
+        const std::string chosen = (fullview_profile_loaded || mode == "classic") ? mode : "off";
+        if (chosen != fv.mode_name() || saved.num("fullview_scale_pct") != current.scale_pct ||
+            saved.num("fullview_offset_x") != current.offset_x || saved.num("fullview_offset_y") != current.offset_y) {
+            on_command({{"cmd", "fullview"}, {"mode", chosen}, {"scale_pct", saved.str("fullview_scale_pct")},
+                        {"offset_x", saved.str("fullview_offset_x")}, {"offset_y", saved.str("fullview_offset_y")}});
+        }
+        on_command({{"cmd", "hud"}, {"hud_width_pct", saved.str("hud_width_pct")},
+                    {"hud_x", saved.str("hud_offset_x")}, {"hud_y", saved.str("hud_offset_y")},
+                    {"hud_keep_shown", saved.str("hud_keep_shown")}});
+        if (cluster)
+            apply_cluster();
+        feeds_->set_hud(hud);
+        if (!cluster)
+            apply_cluster();
+    }
+
     /* start picks the cluster target the map goes to (`run`); cluster and
      * hud turn the map on each off or on ("on"), hud also sizes and places
      * the HUD's; the map itself
@@ -584,13 +612,55 @@ static bool read_whole_file(const std::string &path, std::string *out)
     return ok;
 }
 
+/* Settings are replaced atomically and can change twice in the same second. */
+class SettingsFile {
+public:
+    bool changed(const std::string &path)
+    {
+        struct stat next;
+        if (path.empty() || stat(path.c_str(), &next) != 0)
+            return false;
+        if (next.st_ino == stamp_.st_ino && next.st_mtime == stamp_.st_mtime &&
+            next.st_mtim.tv_nsec == stamp_.st_mtim.tv_nsec)
+            return false;
+        stamp_ = next;
+        return true;
+    }
+private:
+    struct stat stamp_{};
+};
+
+static void apply_driver_display(const std::string &path, GuideSetting *guide, bool *overspeed)
+{
+    Config saved;
+    saved.define("language_mode", "");
+    saved.define("overspeed_glow", "");
+    saved.define("hide_guidance", "");
+    std::string err;
+    if (!saved.load(path, &err)) {
+        log_warn("driver display settings: %s", err.c_str());
+        return;
+    }
+    fullmap_apply_language_mode(saved.str("language_mode"));
+    const auto &glow = saved.str("overspeed_glow");
+    if (glow == "0" || glow == "1")
+        *overspeed = glow == "1";
+    const auto &hide = saved.str("hide_guidance");
+    if (hide == "0" || hide == "1")
+        guide->apply(hide == "1");
+}
+
 int serve(Config cfg)
 {
     if (cfg.has("log_file"))
         log_to_file(cfg.str("log_file"), log_file_cap(cfg.num("log_file_kb")), "fullmap-map", WOC_VERSION);
+    const Config defaults = cfg;
+    SettingsFile map_file, display_file, layout_file;
+    map_file.changed(cfg.str("map_state_file"));
     load_map_state(&cfg, cfg.str("map_state_file"));
 
     FullViewEngine fullview;
+    bool fullview_profile_loaded = false;
     {
         std::string err;
         /* No profile means the stock map, and that has to beat the mode
@@ -604,14 +674,15 @@ int serve(Config cfg)
         const bool stock_only = profile_name.empty() || profile_name == "none";
         const std::string profile_path =
             stock_only ? std::string() : resolve_profile_path(cfg.str("fullview_dir"), profile_name);
-        bool loaded = fullview.load_profile(profile_path, &err);
+        const bool loaded = fullview.load_profile(profile_path, &err);
+        fullview_profile_loaded = loaded && !stock_only;
         if (!loaded) {
             /* A bad profile must not take the map down with it: the engine
              * stays off and the stock map shows. */
             log_error("fullview: %s", err.c_str());
         }
         const std::string mode = cfg.str("fullview_mode");
-        if (!fullview.set_mode((loaded && !stock_only) || mode == "classic" ? mode : "off", &err)) {
+        if (!fullview.set_mode(fullview_profile_loaded || mode == "classic" ? mode : "off", &err)) {
             log_warn("fullview disabled: %s", err.c_str());
         } else {
             long v = 0;
@@ -788,10 +859,12 @@ int serve(Config cfg)
 
     fullmap_load_language();
     GuideSetting guide(cfg.str("hide_bmw_guidance"), cfg.str("state_file"));
-    fc.guide_hold = guide.hide();
     const std::string overspeed_path = "/var/opt/fullmap-map/state/overspeed-alert";
     std::string overspeed_saved;
     fc.overspeed_alert = read_whole_file(overspeed_path, &overspeed_saved) && overspeed_saved == "1\n";
+    if (display_file.changed(cfg.str("driver_display_file")))
+        apply_driver_display(cfg.str("driver_display_file"), &guide, &fc.overspeed_alert);
+    fc.guide_hold = guide.hide();
 
     /* Lives at function scope: its address is stored in vc.res_compat /
      * fc.res_compat and dereferenced by the producer and feed for the whole
@@ -856,9 +929,7 @@ int serve(Config cfg)
     int64_t alt_read_ms = 0;
     int64_t speed_read_ms = 0;
     int64_t slow_read_ms = 0;   /* limit / guidance / rim: once a second */
-    /* The layout file: looked at once a second, read when its mtime moved. */
-    int64_t layout_read_ms = 0;
-    time_t layout_mtime = 0;
+    int64_t settings_read_ms = 0;
     time_t bc_mtime = 0;
     long bc_mtime_ns = -1;
     ino_t bc_ino = 0;
@@ -953,12 +1024,26 @@ int serve(Config cfg)
          * when it changed; a bad line keeps the last good places rather than
          * leaving the cards nowhere. A card moved costs one frame, not a
          * restart, which is the whole point of the file. */
-        if (now - layout_read_ms >= 1000) {
-            layout_read_ms = now;
+        if (now - settings_read_ms >= 1000) {
+            settings_read_ms = now;
+            const auto &map_path = cfg.str("map_state_file");
+            if (map_file.changed(map_path)) {
+                Config saved = defaults;
+                load_map_state(&saved, map_path);
+                server.apply_map_settings(saved, fullview_profile_loaded);
+            }
+            const auto &display_path = cfg.str("driver_display_file");
+            if (display_file.changed(display_path)) {
+                bool overspeed = feed.overspeed_alert();
+                const bool hide = guide.hide();
+                apply_driver_display(display_path, &guide, &overspeed);
+                if (overspeed != feed.overspeed_alert())
+                    feed.set_overspeed_alert(overspeed);
+                if (hide != guide.hide())
+                    feed.set_guide_hold(guide.hide());
+            }
             const std::string &lpath = cfg.str("layout_file");
-            struct stat st;
-            if (!lpath.empty() && stat(lpath.c_str(), &st) == 0 && st.st_mtime != layout_mtime) {
-                layout_mtime = st.st_mtime;
+            if (layout_file.changed(lpath)) {
                 std::string text, lerr;
                 if (!read_whole_file(lpath, &text)) {
                     log_warn("layout: %s cannot be read; kept the last good places", lpath.c_str());
@@ -1221,6 +1306,7 @@ void define_keys(Config *cfg)
     cfg->define("hide_bmw_guidance", "1");
     cfg->define("state_file", "/var/opt/fullmap-map/state/fullmap-map.state.conf");
     cfg->define("map_state_file", "/var/opt/fullmap-map/map.state.conf");
+    cfg->define("driver_display_file", "/var/opt/fullmap-map/driver-display.conf");
     /* Where the cards sit on this bezel: `preset = camera` and the six
      * dx,dy keys, read again within a second of a change, so a place is
      * settled on the car without a restart. Empty: the profile alone. */

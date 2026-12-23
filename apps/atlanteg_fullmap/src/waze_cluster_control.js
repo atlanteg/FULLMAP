@@ -170,6 +170,7 @@ const MAP_CARD_OFFSET_KEYS = {
     trip: ['map_trip_pod_dx', 'map_trip_pod_dy']
 };
 const CARD_MOVE_PX = 10, CARD_MOVE_MAX = 4096, CARD_ASKED_MS = 1200;
+const PROFILE_ASKED_MS = 1800;
 
 /* The cards as they are with no file and no profile of their own: nothing
  * moved, every card drawn. */
@@ -226,7 +227,9 @@ class LineSocket extends EventEmitter {
     send(obj) {
         if (this._socket && this.link === 'up') {
             this._socket.write(JSON.stringify(obj) + '\n');
+            return true;
         }
+        return false;
     }
 
     _connect() {
@@ -392,9 +395,40 @@ class WazeClusterControl extends EventEmitter {
         this.patch.on('close', () => { this._forget(); this._restartRequested = false; this.emit('change'); });
     }
 
+    setDriverProfile(ready, savedDisplay, id, own) {
+        const previous = this._driver;
+        this._driver = { ready, savedDisplay, id, own };
+        if (!previous || previous.ready !== ready || previous.id !== id || previous.own !== own ||
+            previous.savedDisplay !== savedDisplay) {
+            this._askedShownOn = null;
+            this._clearAskedHud();
+            this._askedPos = null;
+            this._clearAskedFullview();
+            this._askedLayout = null;
+            this.emit('change');
+        }
+    }
+
+    canEditDriverSettings() {
+        return !this._driver || (this._driver.ready && (!this._driver.savedDisplay || this.connectedPatch()));
+    }
+
+    _setDriverSetting(saved, live) {
+        if (!this.canEditDriverSettings()) return false;
+        if (this._driver && this._driver.savedDisplay)
+            return this.patch.send(Object.assign({ driver_id: this._driver.id, driver_own: this._driver.own }, saved));
+        if (saved.cmd === 'driver-display') return this.render.send(live);
+        if (live) this.render.send(live);
+        return this.patch.send(saved);
+    }
+
+    _settingWait(legacy) {
+        return this._driver && this._driver.savedDisplay ? PROFILE_ASKED_MS : legacy;
+    }
+
     setFullmapLanguage(mode) {
         if (!isLanguageMode(mode) || this.render.link !== 'up') return false;
-        return this.render.send({cmd: 'fullmap-language', mode});
+        return this._setDriverSetting({cmd: 'driver-display', language_mode: mode}, {cmd: 'fullmap-language', mode});
     }
     overspeedAlert() {
         const value = this.renderStatus && this.renderStatus.overspeed_alert;
@@ -403,7 +437,8 @@ class WazeClusterControl extends EventEmitter {
     toggleOverspeedAlert() {
         const current = this.overspeedAlert();
         if (this.render.link !== 'up' || current === null) return false;
-        return this.render.send({cmd: 'overspeed-alert', on: current ? '0' : '1'});
+        return this._setDriverSetting({cmd: 'driver-display', overspeed_glow: current ? 0 : 1},
+            {cmd: 'overspeed-alert', on: current ? '0' : '1'});
     }
     setFullmapHmiLanguage(language) {
         if (!NATIVE_LANGUAGES.has(language)) return;
@@ -491,7 +526,8 @@ class WazeClusterControl extends EventEmitter {
 
     /* A choice goes to the render and is saved by patchd: both connected. */
     canChooseShownOn() {
-        return this.render.connected() && this.connectedPatch() && this.clusterOn() !== null && this.hudOn() !== null;
+        return this.canEditDriverSettings() && this.render.connected() && this.connectedPatch() &&
+            this.clusterOn() !== null && this.hudOn() !== null;
     }
 
     /* Shows the map on the cluster, the HUD, both or neither ('off': BMW's
@@ -506,8 +542,7 @@ class WazeClusterControl extends EventEmitter {
         const changes = ['cluster', 'hud'].filter((d) => this._shows(d) !== want[d]).sort((a, b) => want[b] - want[a]);
         this._askedShownOn = choice;
         changes.forEach((d) => {
-            this.render.send({ cmd: d, on: want[d] ? '1' : '0' });
-            this.patch.send({ cmd: d, on: want[d] ? 1 : 0 });
+            this._setDriverSetting({ cmd: d, on: want[d] ? 1 : 0 }, { cmd: d, on: want[d] ? '1' : '0' });
         });
         this.emit('change');
     }
@@ -591,9 +626,8 @@ class WazeClusterControl extends EventEmitter {
         this._askedHudTimer = setTimeout(() => {
             this._askedHud = null;
             this.emit('change');
-        }, HUD_ASKED_MS);
-        this.render.send({ cmd: 'hud', hud_width_pct: String(pct) });
-        this.patch.send({ cmd: 'hud-size', hud_width_pct: pct });
+        }, this._settingWait(HUD_ASKED_MS));
+        this._setDriverSetting({ cmd: 'hud-size', hud_width_pct: pct }, { cmd: 'hud', hud_width_pct: String(pct) });
         this.emit('change');
     }
 
@@ -635,9 +669,8 @@ class WazeClusterControl extends EventEmitter {
         this._askedPosTimer = setTimeout(() => {
             this._askedPos = null;
             this.emit('change');
-        }, HUD_ASKED_MS);
-        this.render.send({ cmd: 'hud', hud_x: String(x), hud_y: String(y) });
-        this.patch.send({ cmd: 'hud-pos', hud_x: x, hud_y: y });
+        }, this._settingWait(HUD_ASKED_MS));
+        this._setDriverSetting({ cmd: 'hud-pos', hud_x: x, hud_y: y }, { cmd: 'hud', hud_x: String(x), hud_y: String(y) });
         this.emit('change');
     }
     /* ---- the three cards on the cluster ---- */
@@ -679,7 +712,7 @@ class WazeClusterControl extends EventEmitter {
     /* The cards are the cluster's: a map on the HUD only has none, and the
      * choice is saved by patchd. */
     canChangeCards() {
-        return this.connectedPatch() && this.clusterOn() === true && this.fullviewMode() !== 'classic';
+        return this.canEditDriverSettings() && this.connectedPatch() && this.clusterOn() === true && this.fullviewMode() !== 'classic';
     }
     mapColours() {
         const cv = this.patchStatus && this.patchStatus.carplay_view;
@@ -687,13 +720,13 @@ class WazeClusterControl extends EventEmitter {
     }
     canSetMapColours() {
         const cv = this.patchStatus && this.patchStatus.carplay_view;
-        return this.connectedPatch() && !!(cv && cv.supported !== false);
+        return this.canEditDriverSettings() && this.connectedPatch() && !!(cv && cv.supported !== false);
     }
     setMapColours(v) {
         if (!MAP_COLOURS.includes(v) || !this.connectedPatch() || this.mapColours() === v) {
             return;
         }
-        this.patch.send({ cmd: 'carplay-view', colours: v });
+        this._setDriverSetting({ cmd: 'carplay-view', colours: v });
     }
     canResetCard(name) {
         const at = this.cardOffset(name);
@@ -741,9 +774,8 @@ class WazeClusterControl extends EventEmitter {
         this._askedLayoutTimer = setTimeout(() => {
             this._askedLayout = null;
             this.emit('change');
-        }, CARD_ASKED_MS);
-        this.render.send(toRender);
-        this.patch.send(toPatch);
+        }, this._settingWait(CARD_ASKED_MS));
+        this._setDriverSetting(toPatch, toRender);
         this.emit('change');
     }
 
@@ -762,8 +794,8 @@ class WazeClusterControl extends EventEmitter {
     toggleHudKeep() {
         if (this.canKeepHud()) {
             const keep = !this.hudKeepShown();
-            this.render.send({ cmd: 'hud', hud_keep_shown: keep ? '1' : '0' });
-            this.patch.send({ cmd: 'hud-keep-shown', on: keep ? 1 : 0 });
+            this._setDriverSetting({ cmd: 'hud-keep-shown', on: keep ? 1 : 0 },
+                { cmd: 'hud', hud_keep_shown: keep ? '1' : '0' });
         }
     }
 
@@ -855,7 +887,7 @@ class WazeClusterControl extends EventEmitter {
      * the whole section out: the renderer still takes the command. */
     canChangeFullview() {
         const s = this.renderStatus;
-        return this.render.connected() && !!s && typeof s.fullview_mode === 'string';
+        return this.canEditDriverSettings() && this.render.connected() && !!s && typeof s.fullview_mode === 'string';
     }
 
     canChooseFullviewMode(mode) {
@@ -871,8 +903,7 @@ class WazeClusterControl extends EventEmitter {
             return;
         }
         this._askFullview({ mode: mode });
-        this.render.send({ cmd: 'fullview', mode: mode });
-        this.patch.send({ cmd: 'fullview', mode: mode });
+        this._setDriverSetting({ cmd: 'fullview', mode }, { cmd: 'fullview', mode });
         this.emit('change');
     }
 
@@ -899,8 +930,7 @@ class WazeClusterControl extends EventEmitter {
             live.mode = FULLVIEW_LIVE_MODE;
             saved.mode = FULLVIEW_LIVE_MODE;
         }
-        this.render.send(live);
-        this.patch.send(saved);
+        this._setDriverSetting(saved, live);
         this.emit('change');
     }
 
@@ -938,8 +968,7 @@ class WazeClusterControl extends EventEmitter {
         }
         this._askFullview({ mode: 'off', scale: 100, at: [0, 0] });
         const msg = { cmd: 'fullview', mode: 'off', scale_pct: '100', offset_x: '0', offset_y: '0' };
-        this.render.send(msg);
-        this.patch.send({ cmd: 'fullview', mode: 'off', scale_pct: 100, offset_x: 0, offset_y: 0 });
+        this._setDriverSetting({ cmd: 'fullview', mode: 'off', scale_pct: 100, offset_x: 0, offset_y: 0 }, msg);
         this.emit('change');
     }
 
@@ -953,8 +982,7 @@ class WazeClusterControl extends EventEmitter {
             live.mode = FULLVIEW_LIVE_MODE;
             saved.mode = FULLVIEW_LIVE_MODE;
         }
-        this.render.send(live);
-        this.patch.send(saved);
+        this._setDriverSetting(saved, live);
         this.emit('change');
     }
 
@@ -964,7 +992,7 @@ class WazeClusterControl extends EventEmitter {
         this._askedFullviewTimer = setTimeout(() => {
             this._clearAskedFullview();
             this.emit('change');
-        }, FULLVIEW_ASKED_MS);
+        }, this._settingWait(FULLVIEW_ASKED_MS));
     }
 
     _clearAskedFullview() {
@@ -1106,7 +1134,7 @@ class WazeClusterControl extends EventEmitter {
     toggleGuidance() {
         const hide = this.hideGuidance();
         if (hide !== null && !this.guidanceUnavailable()) {
-            this.render.send({ cmd: 'guide', hide: hide ? 0 : 1 });
+            this._setDriverSetting({ cmd: 'driver-display', hide_guidance: hide ? 0 : 1 }, { cmd: 'guide', hide: hide ? 0 : 1 });
         }
     }
 
@@ -1462,7 +1490,9 @@ class WazeClusterControl extends EventEmitter {
             this._noteCardAsked(msg);
             this._wake();
             this.emit('change');
-        } else if (/^(cluster|hud|hud-size|hud-pos|hud-keep-shown|fullview)-reply$/.test(msg.ev)) {
+        } else if (msg.ev === 'refused' && msg.reason === 'driver profile changed') {
+            this.emit('driver-profile-stale');
+        } else if (/^(cluster|hud|hud-size|hud-pos|hud-keep-shown|fullview|driver-display)-reply$/.test(msg.ev)) {
             if (!msg.ok) {
                 this._log.info(`patchd did not save the setting: ${msg.reason || 'refused'}`);
             }

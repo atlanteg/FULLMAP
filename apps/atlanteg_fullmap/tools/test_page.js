@@ -622,10 +622,11 @@ async function main() {
 
         /* ---- own settings per driver profile ---- */
         const own = byName.wocProfile;
-        /* no profile read yet (an empty value): greyed, nothing told, a press asks nothing */
+        /* After empty reads at startup, settings are shared and the checkbox is greyed. */
         await sleep(100);
         assert(own.enabled === false && own.selected === false && own.text === 'Own settings for this driver', 'greyed, unticked');
-        assert.strictEqual(patch.count('profile'), 0, 'an empty value tells patchd nothing');
+        assert(patch.received.filter((m) => m.cmd === 'profile').every((m) => m.id === null && m.personal === true),
+            'empty reads at startup select the shared settings');
         own.press();
         await until('a greyed checkbox pressed: unticked again', () => own.selected === false);
         await sleep(100);

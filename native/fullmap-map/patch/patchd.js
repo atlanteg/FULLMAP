@@ -364,7 +364,7 @@ var SAVE_RETRY_MAX_MS = 60000;
 var saveRetryMs = 0;
 var mapSave = null;   /* { settings, asked: [{ sock, ev, keys, what }], profiles, timer } */
 function pendingSave() {
-    if (!mapSave) mapSave = { settings: {}, asked: [], profiles: false, timer: null };
+    if (!mapSave) mapSave = { settings: {}, asked: [], profiles: false, driver: false, timer: null };
     return mapSave;
 }
 function saveMapSettings(sock, ev, settings, what) {
@@ -373,7 +373,7 @@ function saveMapSettings(sock, ev, settings, what) {
     m.asked.push({ sock: sock, ev: ev, keys: Object.keys(settings), what: what });
     /* the set in effect, while PROFILES_FILE keeps it, keeps them */
     if (profiles && profilesKept(profiles) && Object.keys(settings).length) {
-        var e = Object.assign({}, profileEntry(profiles) || mapSettingsNow());
+        var e = Object.assign({}, profileEntry(profiles) || settingsNow());
         Object.keys(settings).forEach(function (k) { e[k] = settings[k]; });
         if (profiles.active) profiles.own[profiles.active] = e; else profiles.shared = e;
         m.profiles = true;
@@ -389,9 +389,9 @@ function flushMapSettings() {
     var keys = Object.keys(m.settings);
     var whats = m.asked.map(function (a) { return a.what; }).filter(function (w, i, all) { return w && all.indexOf(w) === i; }).join(', ');
     if (m.profiles) try { saveFile(PROFILES_FILE, profilesText(profiles)); } catch (e) { err = e; log('saving the driver profiles failed: ' + e.message); }
-    if (!err && keys.length) try { rewriteConf(MAP_STATE, m.settings, []); } catch (e) { err = e; log('saving ' + (whats || 'the map settings') + ' failed: ' + e.message); }
+    if (!err) try { writeDriverSettings(m.settings, m.driver); } catch (e) { err = e; log('saving ' + (whats || 'the map settings') + ' failed: ' + e.message); }
     if (!err && keys.length) log(whats + ': ' + keys.map(function (k) { return k + ' ' + m.settings[k]; }).join(', ') + ' (saved for the next start)');
-    if (err) saveLater(m.settings, m.profiles);
+    if (err) saveLater(m.settings, m.profiles, m.driver);
     else {
         saveRetryMs = 0;
         dropShared();
@@ -400,15 +400,20 @@ function flushMapSettings() {
         if (!a.sock) return;
         var r = { ev: a.ev, ok: !err, reason: err ? err.message : undefined };
         a.keys.forEach(function (k) { r[k] = m.settings[k]; });
+        if (a.ev === 'layout-reply') r.layout = layoutNow();
+        if (a.ev === 'carplay-view-reply') r.carplay_view = viewMsg(readViewState());
         reply(a.sock, r);
     });
+    if (!err && m.driver) send({ ev: 'layout-reply', ok: true, layout: layoutNow() });
+    return err;
 }
 /* The same write again, SAVE_RETRY_MS later and then less often; what is
  * asked meanwhile joins it. Its replies are sent already. */
-function saveLater(settings, withProfiles) {
+function saveLater(settings, withProfiles, driver) {
     var again = pendingSave();
     Object.keys(settings).forEach(function (k) { again.settings[k] = settings[k]; });
     again.profiles = withProfiles;
+    again.driver = driver;
     saveRetryMs = Math.min(saveRetryMs ? saveRetryMs * 2 : SAVE_RETRY_MS, SAVE_RETRY_MAX_MS);
     if (!quitting) again.timer = setTimeout(flushMapSettings, saveRetryMs);
 }
@@ -418,24 +423,22 @@ function saveLater(settings, withProfiles) {
  * MAP_STATE: the render parses that one strictly -- one key a known map
  * setting -- and would call every layout key here unknown. The render
  * re-reads this file within a second of a change (its layout_file), so a
- * card moves or goes without a restart. One set for the whole car, not per
- * driver: the bezel is the same whoever is driving. */
+ * card moves or goes without a restart. */
 var LAYOUT_CONF = process.env.WOC_LAYOUT_CONF || path.join(STATE_DIR, 'layout.conf');
 var LAYOUT_PRESETS = ['none', 'm', 'camera', 'both'];
 var LAYOUT_CARDS = ['speed', 'turn', 'trip', 'bc'];
 var LAYOUT_SHIFT_KEYS = ['speed_pod_dx', 'speed_pod_dy', 'turn_pod_dx', 'turn_pod_dy', 'trip_pod_dx', 'trip_pod_dy',
                          'map_turn_pod_dx', 'map_turn_pod_dy', 'map_trip_pod_dx', 'map_trip_pod_dy'];
 var LAYOUT_MAX = 4096;
-/* The write that waits (saveLayout): read by layoutNow, so a reply never
- * reports a press back to its old place. */
-var layoutSave = null;
+var LAYOUT_DEFAULTS = { layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1, card_bc: 1 };
+LAYOUT_SHIFT_KEYS.forEach(function (k) { LAYOUT_DEFAULTS[k] = 0; });
+var LAYOUT_KEYS = Object.keys(LAYOUT_DEFAULTS);
 
 /* The cards' settings in effect, what waits to be saved over what the file
  * holds: the preset's name, one switch a card, six offsets. */
 function layoutNow() {
     var conf = readConf(LAYOUT_CONF);
-    var out = { layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1, card_bc: 1 };
-    LAYOUT_SHIFT_KEYS.forEach(function (k) { out[k] = 0; });
+    var out = Object.assign({}, LAYOUT_DEFAULTS);
     if (LAYOUT_PRESETS.indexOf(conf.layout_preset) >= 0) out.layout_preset = conf.layout_preset;
     LAYOUT_CARDS.forEach(function (c) {
         var v = conf['card_' + c];
@@ -448,67 +451,31 @@ function layoutNow() {
             if (n >= -LAYOUT_MAX && n <= LAYOUT_MAX) out[k] = n;
         }
     });
-    if (layoutSave) Object.keys(layoutSave.settings).forEach(function (k) { out[k] = layoutSave.settings[k]; });
+    if (mapSave) LAYOUT_KEYS.forEach(function (k) { if (k in mapSave.settings) out[k] = mapSave.settings[k]; });
     return out;
 }
 
-/* One more layout change, written MAP_SAVE_MS after the last of them: a
- * press of a Move button each sends one, and each write syncs the flash.
- * The reply follows the write, with the settings in effect. */
-function saveLayout(sock, settings, what) {
-    if (!layoutSave) layoutSave = { settings: {}, asked: [], timer: null };
-    Object.keys(settings).forEach(function (k) { layoutSave.settings[k] = settings[k]; });
-    layoutSave.asked.push({ sock: sock, what: what });
-    clearTimeout(layoutSave.timer);
-    layoutSave.timer = setTimeout(flushLayout, MAP_SAVE_MS);
-}
-function flushLayout() {
-    var s = layoutSave, err = null;
-    if (!s) return;
-    layoutSave = null;
-    clearTimeout(s.timer);
-    var keys = Object.keys(s.settings);
-    var whats = s.asked.map(function (a) { return a.what; }).filter(function (w, i, all) { return w && all.indexOf(w) === i; }).join(', ');
-    if (keys.length) {
-        try { rewriteConf(LAYOUT_CONF, s.settings, []); } catch (e) {
-            err = e;
-            log('saving ' + (whats || 'the cards') + ' failed: ' + e.message);
-        }
-    }
-    if (!err && keys.length) log(whats + ': ' + keys.map(function (k) { return k + ' ' + s.settings[k]; }).join(', ') + ' (saved for the next start)');
-    s.asked.forEach(function (a) {
-        if (!a.sock) return;
-        reply(a.sock, { ev: 'layout-reply', ok: !err, reason: err ? err.message : undefined, layout: layoutNow() });
-    });
-}
 function isLayoutOffset(v) {
     return typeof v === 'number' && v === Math.floor(v) && v >= -LAYOUT_MAX && v <= LAYOUT_MAX;
 }
 
-/* Driver profiles. The map settings are shared by every driver profile; a
- * profile the app ticks Own settings for gets a copy of them that changes on
- * its own, and unticking goes back to the shared ones. MAP_STATE always
- * holds the settings in effect, so the render and a patchd without profiles
- * read it as they always have. While a profile has its own settings,
- * PROFILES_FILE holds every set, the one in effect too:
- *   { "shared": settings, "own": { "<id>": settings }, "active": "<id>" | null }
- * settings: every key of MAP_KEYS, a whole number (fullview_mode: one of its
- * words); active: the profile whose
- * own settings are in effect (null: the shared ones). It is written before
- * MAP_STATE, so at every point PROFILES_FILE has each set right; at its start
- * patchd writes MAP_STATE again from it when the two differ. When the last
- * profile with its own settings is unticked, PROFILES_FILE keeps the shared
- * settings until MAP_STATE has them; then MAP_STATE alone holds the
- * settings, as without any profile with its own. The id
- * is the head unit's user account reference, as the app reads it: a key
- * here, never part of a path. A missing or unreadable PROFILES_FILE is no
- * profile with its own settings: the settings in MAP_STATE are the shared
- * ones. */
+/* The first visit by a recognized driver copies the shared settings.
+ * PROFILES_FILE is written before the active files so they can be repaired
+ * at startup. Until a profile exists, the active files hold the shared
+ * settings. An account reference is a key in this file; the BC service
+ * selects its saved page using a derived file name. */
 var PROFILES_FILE = path.join(STATE_DIR, 'profiles.json');
+var DISPLAY_CONF = path.join(STATE_DIR, 'driver-display.conf');
+var BC_PROFILE = path.join(STATE_DIR, 'bc.profile');
 var PROFILE_ID = /^[A-Za-z0-9][A-Za-z0-9._:@+={}-]{0,127}$/;
 var MAX_OWN = 16;
 var MAP_DEFAULTS = { cluster: 1, hud: 0, hud_width_pct: 0, hud_offset_x: 0, hud_offset_y: 0, hud_keep_shown: 0,
     fullview_mode: 'off', fullview_scale_pct: 100, fullview_offset_x: 0, fullview_offset_y: 0 };
+var LANGUAGES = ['auto', 'ru', 'en', 'mk', 'sr', 'de', 'he', 'ar', 'fr', 'fr-CA', 'zh-CN', 'zh-TW', 'hi', 'es', 'es-US', 'pt', 'pt-BR', 'ja', 'tr'];
+var DISPLAY_KEYS = ['language_mode', 'overspeed_glow', 'hide_guidance'];
+var PROFILE_COLOUR = 'map_colours';
+var PROFILE_GROUPS = [MAP_KEYS, LAYOUT_KEYS, DISPLAY_KEYS, [PROFILE_COLOUR]];
+var PROFILE_KEYS = [].concat.apply([], PROFILE_GROUPS);
 var profiles = null;          /* PROFILES_FILE as read at the start, and changed since */
 var currentProfile;           /* the profile the app last told (null: none; undefined: not told since the start) */
 var restored = false;         /* MAP_STATE written from PROFILES_FILE at the start, not yet told to the app */
@@ -525,7 +492,15 @@ function profileEntry(p) { return p.active ? p.own[p.active] : p.shared; }
 /* Settings as PROFILES_FILE holds them. Older records lack hud_keep_shown
  * and the FullView keys. Default those fields when absent and reject an
  * invalid value that was actually stored. */
-function profileSettings(o) {
+function displayValueOk(k, v) {
+    return k === 'language_mode' ? LANGUAGES.indexOf(v) >= 0 :
+        k === PROFILE_COLOUR ? VIEW_COLOURS.indexOf(v) >= 0 : v === 0 || v === 1;
+}
+function layoutValueOk(k, v) {
+    return k === 'layout_preset' ? LAYOUT_PRESETS.indexOf(v) >= 0 :
+        k.indexOf('card_') === 0 ? v === 0 || v === 1 : isLayoutOffset(v);
+}
+function profileSettings(o, fallback) {
     if (!o || typeof o !== 'object') return null;
     var s = {};
     for (var i = 0; i < MAP_KEYS.length; i++) {
@@ -535,6 +510,8 @@ function profileSettings(o) {
         if (typeof value !== (k === 'fullview_mode' ? 'string' : 'number') || !mapValueOk(k, String(value))) return null;
         s[k] = value;
     }
+    LAYOUT_KEYS.forEach(function (k) { s[k] = layoutValueOk(k, o[k]) ? o[k] : fallback[k]; });
+    DISPLAY_KEYS.concat(PROFILE_COLOUR).forEach(function (k) { s[k] = displayValueOk(k, o[k]) ? o[k] : fallback[k]; });
     return s;
 }
 /* The settings MAP_STATE holds and what waits to be written there, the
@@ -547,9 +524,58 @@ function mapSettingsNow() {
     if (mapSave) MAP_KEYS.forEach(function (k) { if (k in mapSave.settings) s[k] = mapSave.settings[k]; });
     return s;
 }
-function sameSettings(a, b) { return MAP_KEYS.every(function (k) { return a[k] === b[k]; }); }
+function displaySettingsNow() {
+    var conf = readConf(DISPLAY_CONF), legacyDir = path.join(STATE_DIR, 'state');
+    var lang = (readText(path.join(legacyDir, 'fullmap-language')) || '').split('\n')[0];
+    var guide = readConf(path.join(legacyDir, 'fullmap-map.state.conf')).hide_bmw_guidance;
+    if (guide === undefined) guide = readConf(LOCAL_CONF).hide_bmw_guidance;
+    if (guide === undefined) guide = readConf(TEX_CONF).hide_bmw_guidance;
+    var s = { language_mode: LANGUAGES.indexOf(lang) >= 0 ? lang : 'auto',
+        overspeed_glow: (readText(path.join(legacyDir, 'overspeed-alert')) || '').trim() === '1' ? 1 : 0,
+        hide_guidance: guide === '0' ? 0 : 1, map_colours: carplayView.colours };
+    DISPLAY_KEYS.forEach(function (k) {
+        var v = k === 'language_mode' ? conf[k] : /^(0|1)$/.test(conf[k]) ? Number(conf[k]) : undefined;
+        if (displayValueOk(k, v)) s[k] = v;
+    });
+    if (mapSave) DISPLAY_KEYS.concat(PROFILE_COLOUR).forEach(function (k) { if (k in mapSave.settings) s[k] = mapSave.settings[k]; });
+    return s;
+}
+function settingsNow() { return Object.assign(mapSettingsNow(), layoutNow(), displaySettingsNow()); }
+function groupValues(keys, settings) {
+    var values = {};
+    keys.forEach(function (k) { if (k in settings) values[k] = settings[k]; });
+    return values;
+}
+function changedSettings(want, now) {
+    var changed = {};
+    PROFILE_GROUPS.forEach(function (keys) {
+        if (keys.some(function (k) { return want[k] !== now[k]; })) Object.assign(changed, groupValues(keys, want));
+    });
+    return changed;
+}
+function sameSettings(a, b) { return PROFILE_KEYS.every(function (k) { return a[k] === b[k]; }); }
+function writeDriverSettings(settings, driverChanged) {
+    [[MAP_STATE, MAP_KEYS], [LAYOUT_CONF, LAYOUT_KEYS], [DISPLAY_CONF, DISPLAY_KEYS]].forEach(function (target) {
+        var values = groupValues(target[1], settings);
+        if (Object.keys(values).length) rewriteConf(target[0], values, []);
+    });
+    if (PROFILE_COLOUR in settings) {
+        if (settings[PROFILE_COLOUR] !== carplayView.colours) {
+            var next = Object.assign({}, carplayView, { colours: settings[PROFILE_COLOUR] });
+            saveFile(CARPLAY_VIEW_FILE, carplayViewText(next));
+            carplayView = next;
+        }
+        writeViewFiles();
+        if (viewWriteError) throw new Error(viewWriteError);
+        status();
+    }
+    if (driverChanged) {
+        var slot = profiles.active ? require('crypto').createHash('sha256').update(profiles.active).digest('hex') : '';
+        if ((readText(BC_PROFILE) || '').trim() !== slot) saveFile(BC_PROFILE, slot + '\n');
+    }
+}
 function readProfiles() {
-    var p = { shared: null, own: Object.create(null), active: null }, j = null;
+    var p = { shared: null, own: Object.create(null), active: null, sharedDrivers: [] }, j = null;
     try { j = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch (e) {
         if (e.code !== 'ENOENT') log('WARNING: driver profiles: ' + PROFILES_FILE + ' unreadable (' + e.message + '); the map settings in effect are the shared ones');
         return p;
@@ -559,11 +585,13 @@ function readProfiles() {
         return p;
     }
     var dropped = 0;
+    var fallback = settingsNow();
     Object.keys(j.own).forEach(function (id) {
-        var s = profileSettings(j.own[id]);
+        var s = profileSettings(j.own[id], fallback);
         if (profileIdOk(id) && s && Object.keys(p.own).length < MAX_OWN) p.own[id] = s; else dropped++;
     });
-    p.shared = profileSettings(j.shared);
+    p.shared = profileSettings(j.shared, fallback);
+    if (Array.isArray(j.sharedDrivers)) p.sharedDrivers = j.sharedDrivers.filter(profileIdOk).slice(0, MAX_OWN);
     p.active = profileIdOk(j.active) && p.own[j.active] ? j.active : null;
     if (dropped) log('WARNING: driver profiles: ' + dropped + ' unreadable profile(s) in ' + PROFILES_FILE + ' left out');
     if (j.active != null && !p.active) log('WARNING: driver profiles: the profile the map settings belong to is unknown; they are the shared ones');
@@ -572,22 +600,25 @@ function readProfiles() {
 function profilesText(p) {
     var own = {};
     Object.keys(p.own).sort().forEach(function (id) { own[id] = p.own[id]; });
-    return JSON.stringify({ shared: p.shared, own: own, active: p.active }) + '\n';
+    var snapshot = { shared: p.shared, own: own, active: p.active };
+    if (p.sharedDrivers.length) snapshot.sharedDrivers = p.sharedDrivers.slice().sort();
+    return JSON.stringify(snapshot) + '\n';
 }
 /* At the start: PROFILES_FILE, and MAP_STATE written from it when a write
  * between the two was cut short. */
 function loadProfiles() {
     profiles = readProfiles();
     var want = profileEntry(profiles);
-    if (want && !sameSettings(want, mapSettingsNow())) {
+    var changes = want ? changedSettings(want, settingsNow()) : {};
+    if (Object.keys(changes).length || fs.existsSync(BC_PROFILE) || profiles.active) {
         try {
-            rewriteConf(MAP_STATE, want, []);
-            restored = true;
-            log('driver profiles: the map settings of ' + (profiles.active ? 'driver profile ' + profileTag(profiles.active) : 'the shared settings') +
+            writeDriverSettings(changes, true);
+            restored = Object.keys(changes).length > 0;
+            if (restored) log('driver profiles: the map settings of ' + (profiles.active ? 'driver profile ' + profileTag(profiles.active) : 'the shared settings') +
                 ' written again from ' + PROFILES_FILE);
         } catch (e) {
             log('driver profiles: writing the map settings from ' + PROFILES_FILE + ' failed: ' + e.message);
-            saveLater(want, false);
+            saveLater(changes, false, true);
             return;
         }
     }
@@ -611,9 +642,8 @@ function dropShared() {
  * settings or the shared ones put in effect. {"cmd":"profile-own","id","on"}:
  * the profile in effect's own settings on (a copy of the settings in effect)
  * or off (the shared ones back); refused for another id. Either replies
- * <cmd>-reply with ok, id, own, the settings in effect and changed: true when
- * they are not the ones the render started with or was last moved to, for
- * the app to move the running render to them. */
+ * <cmd>-reply with the active settings. The app sends personal: true to
+ * select personal settings by default and wait for them to be saved. */
 function profileCmd(msg, sock) {
     var ev = msg.cmd + '-reply', id = msg.id == null || msg.id === '' ? null : msg.id;
     if (id !== null && !profileIdOk(id)) { reply(sock, { ev: ev, ok: false, reason: 'not a profile id' }); return; }
@@ -625,22 +655,38 @@ function profileCmd(msg, sock) {
         reply(sock, { ev: ev, ok: false, reason: 'not the driver profile in effect' });
         return;
     }
+    var personal = msg.personal === true;
     var p = profiles, before = profilesText(p);
-    if (msg.cmd === 'profile-own' && msg.on && !p.own[id] && Object.keys(p.own).length >= MAX_OWN) {
+    var enable = msg.cmd === 'profile-own' ? msg.on === 1 : personal && id !== null && p.sharedDrivers.indexOf(id) < 0;
+    var createOwn = enable && !p.own[id] && Object.keys(p.own).length < MAX_OWN;
+    if (msg.cmd === 'profile-own' && enable && !p.own[id] && !createOwn) {
         reply(sock, { ev: ev, ok: false, reason: 'at most ' + MAX_OWN + ' profiles have their own settings' });
         return;
     }
-    var inUse = profilesInUse(p), now = (profilesKept(p) && profileEntry(p)) || mapSettingsNow();
-    if (msg.cmd === 'profile') currentProfile = id;
-    if (msg.cmd === 'profile-own') {
-        if (msg.on && !p.own[id]) {
-            if (!inUse) p.shared = Object.assign({}, now);
-            p.own[id] = Object.assign({}, now);
-            log('driver profile ' + profileTag(id) + ': own map settings on');
-        }
-        if (!msg.on && p.own[id]) { delete p.own[id]; log('driver profile ' + profileTag(id) + ': own map settings off'); }
+    var previous = p.active;
+    var wouldChange = id !== currentProfile || msg.cmd === 'profile-own' || createOwn;
+    if (personal && mapSave && (wouldChange || mapSave.driver) && flushMapSettings()) {
+        reply(sock, { ev: ev, ok: false, reason: 'the current profile could not be saved' });
+        return;
     }
-    var target = id && p.own[id] ? id : null, want = target ? p.own[target] : p.shared;
+    var inUse = profilesInUse(p), now = (profilesKept(p) && profileEntry(p)) || settingsNow();
+    if (msg.cmd === 'profile') currentProfile = id;
+    if (createOwn) {
+        if (!inUse) p.shared = Object.assign({}, now);
+        p.own[id] = Object.assign({}, p.shared || now);
+        log('driver profile ' + profileTag(id) + ': own display settings on');
+    }
+    if (msg.cmd === 'profile-own') {
+        if (personal) {
+            var sharedIndex = p.sharedDrivers.indexOf(id);
+            if (msg.on && sharedIndex >= 0) p.sharedDrivers.splice(sharedIndex, 1);
+            if (!msg.on && sharedIndex < 0 && p.own[id]) p.sharedDrivers.push(id);
+        } else if (!msg.on && p.own[id]) {
+            delete p.own[id];
+        }
+    }
+    var target = id && p.own[id] && p.sharedDrivers.indexOf(id) < 0 ? id : null;
+    var want = target ? p.own[target] : p.shared;
     if (!want) {
         if (inUse) log('WARNING: driver profiles: no shared map settings kept; the ones in effect stay');
         want = now;
@@ -648,13 +694,18 @@ function profileCmd(msg, sock) {
     if (target !== p.active) log('driver profile ' + profileTag(id) + ': ' + (target ? 'its own' : 'the shared') + ' map settings in effect');
     p.active = target;
     var changed = !sameSettings(want, now);
-    if (changed) saveMapSettings(null, null, want, 'driver profile ' + profileTag(id));
+    if (changed) saveMapSettings(null, null, changedSettings(want, now), 'driver profile ' + profileTag(id));
     if (profilesText(p) !== before && (profilesInUse(p) || fs.existsSync(PROFILES_FILE))) {
         var m = pendingSave();
         m.profiles = true;
+        m.driver = m.driver || previous !== target;
         if (!m.timer) m.timer = setTimeout(flushMapSettings, MAP_SAVE_MS);
     }
-    reply(sock, { ev: ev, ok: true, id: id, own: !!target, changed: changed || restored, settings: want });
+    if (personal && wouldChange && mapSave && flushMapSettings()) {
+        reply(sock, { ev: ev, ok: false, reason: 'the selected profile could not be applied' });
+        return;
+    }
+    reply(sock, { ev: ev, ok: true, id: id, own: !!target, changed: changed || restored, settings: want, savedDisplay: true });
     restored = false;
 }
 var statusInFlight = false;  /* coalesce the carplay_patch status spawns */
@@ -1419,13 +1470,11 @@ function quit() {
     if (quitting) return;
     quitting = true;
     flushMapSettings();
-    flushLayout();
     quitWhenIdle();
 }
 function quitWhenIdle() {
     if (!quitting || busy) return;
     flushMapSettings();
-    flushLayout();
     process.exit(0);
 }
 
@@ -1943,6 +1992,11 @@ function handle(line, sock) {
         return;
     }
     if (!msg || !msg.cmd) return;
+    if ('driver_id' in msg && (msg.driver_id !== currentProfile ||
+        ('driver_own' in msg && msg.driver_own !== (currentProfile !== null && profiles.active === currentProfile)))) {
+        reply(sock, { ev: 'refused', cmd: msg.cmd, reason: 'driver profile changed' });
+        return;
+    }
     if (msg.cmd === 'carplay-view') { carplayViewCmd(msg, sock); return; }
     if (/^layout(s|-set|-clear|-claimed)$/.test(msg.cmd)) { layoutCmd(msg, sock); return; }
     if (msg.cmd === 'status') { status(); return; }
@@ -2060,7 +2114,17 @@ function handle(line, sock) {
         });
         if (layWhy) { reply(sock, { ev: 'layout-reply', ok: false, reason: layWhy, layout: layoutNow() }); return; }
         if (!layGiven) { reply(sock, { ev: 'layout-reply', ok: true, layout: layoutNow() }); return; }
-        saveLayout(sock, lay, 'where the cards sit');
+        saveMapSettings(sock, 'layout-reply', lay, 'where the cards sit');
+        return;
+    }
+    if (msg.cmd === 'driver-display') {
+        var display = groupValues(DISPLAY_KEYS, msg);
+        var displayKeys = Object.keys(display);
+        if (!displayKeys.length || !displayKeys.every(function (k) { return displayValueOk(k, display[k]); })) {
+            reply(sock, { ev: 'driver-display-reply', ok: false, reason: 'invalid display setting' });
+            return;
+        }
+        saveMapSettings(sock, 'driver-display-reply', display, 'driver display settings');
         return;
     }
     /* The driver profile and its own settings: not operations on carplay either. */
@@ -2536,16 +2600,20 @@ function carplayViewCmd(msg, sock) {
     if (!('colours' in msg) && !('same_view' in msg)) { no('nothing to change'); return; }
     if ('colours' in msg && VIEW_COLOURS.indexOf(msg.colours) < 0) { no('colours must be auto, day or night'); return; }
     if ('same_view' in msg && msg.same_view !== 0 && msg.same_view !== 1) { no('same_view must be 0 or 1'); return; }
-    var next = { colours: 'colours' in msg ? msg.colours : carplayView.colours,
+    var next = { colours: carplayView.colours,
                  same_view: 'same_view' in msg ? msg.same_view : carplayView.same_view,
                  dropped: msg.same_view === 1 ? false : carplayView.dropped };
     if (msg.same_view === 1 && carplayView.same_view !== 1) viewTickedOver = viewStateKey();
-    if (next.colours !== carplayView.colours || next.same_view !== carplayView.same_view || next.dropped !== carplayView.dropped) {
+    if (next.same_view !== carplayView.same_view || next.dropped !== carplayView.dropped) {
         try { saveFile(CARPLAY_VIEW_FILE, carplayViewText(next)); } catch (e) { no('saving failed: ' + e.message); return; }
         carplayView = next;
         log('CarPlay map view: colours ' + next.colours + ', same view on both screens ' + (next.same_view ? 'on' : 'off'));
         writeViewFiles();
     } else ensureViewFiles();
+    if ('colours' in msg) {
+        saveMapSettings(sock, 'carplay-view-reply', { map_colours: msg.colours }, 'CarPlay map colours');
+        return;
+    }
     reply(sock, { ev: 'carplay-view-reply', ok: true, carplay_view: viewMsg(readViewState()) });
     status();
 }
@@ -2555,8 +2623,8 @@ function main() {
     ensureDir(dir);
     moveMapSettings();
     armKeyframe.disarm();
-    loadProfiles();
     carplayView = readCarplayView();
+    loadProfiles();
     writeViewFiles();
     try { if (fs.lstatSync(SOCK)) fs.unlinkSync(SOCK); } catch (e) {}
 

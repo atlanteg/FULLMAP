@@ -182,7 +182,8 @@ class WazeClusterApp extends OnlineApp {
         this._logs = new LogsControl({ log: logger });
         this._logs.on('change', () => this._renderLogs());
         /* the map settings per driver profile, page shown or not */
-        this._profiles = new ProfileSync({ control: this._control, log: logger, readProfile: sessionReader(someipBuilders, logger) });
+        this._profiles = new ProfileSync({ control: this._control, personal: true, log: logger,
+            readProfile: sessionReader(someipBuilders, logger, { emptyAccount: true }) });
         this._profiles.on('change', () => this._render());
 
         this.on('initialized', () => {
@@ -714,17 +715,17 @@ class WazeClusterApp extends OnlineApp {
         this._writeDropDown(FULLMAP_LANGUAGE_NAME, t('FULLMAP language'),
             [t('As in iDrive')].concat(i18n.LANGUAGE_CHOICES.slice(1).map((choice) => choice[1])),
             i18n.LANGUAGE_CHOICES.findIndex((choice) => choice[0] === languageMode));
-        this._setEnabled(FULLMAP_LANGUAGE_NAME, c.render.link === 'up');
+        this._setEnabled(FULLMAP_LANGUAGE_NAME, c.render.link === 'up' && c.canEditDriverSettings());
         const overspeed = c.overspeedAlert();
         this._write(OVERSPEED_ALERT_NAME, t('Overspeed glow'));
         this._setSelected(OVERSPEED_ALERT_NAME, overspeed === true);
-        this._setEnabled(OVERSPEED_ALERT_NAME, overspeed !== null && c.render.link === 'up');
+        this._setEnabled(OVERSPEED_ALERT_NAME, overspeed !== null && c.render.link === 'up' && c.canEditDriverSettings());
         const profiles = this._profiles;
         this._write(PROFILE_NAME, t('Own settings for this driver'));
         this._setSelected(PROFILE_NAME, profiles.ownShown());
         this._setEnabled(PROFILE_NAME, profiles.canChooseOwn());
         /* the turn box's hold follows the map on the cluster */
-        this._setEnabled(GUIDE_NAME, hide !== null && !unavailable && c.clusterOn() !== false);
+        this._setEnabled(GUIDE_NAME, hide !== null && !unavailable && c.clusterOn() !== false && c.canEditDriverSettings());
         this._write(GUIDE_NAME, t("Hide BMW's turn box"));
         this._setSelected(GUIDE_NAME, !!hide && !unavailable);
         this._write(HUD_NAME, c.hudText());

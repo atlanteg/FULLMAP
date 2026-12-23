@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.4
+
+- Save language, map layout and colours, widgets, the last BC selection and HUD settings per iDrive profile, including Guest.
+- Keep existing settings on upgrade and restore each driver's choices when their profile becomes active.
+- Keep personal choices when a driver temporarily uses shared settings.
+
 ## 3.1.3
 
 - Soften the lower map edge on both sides of the vehicle marker in Fullscreen with map extension.

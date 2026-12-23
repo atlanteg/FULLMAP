@@ -23,6 +23,7 @@ var IFACES = '/etc/oap/someip/someip-interfaces.json';
 var OUT_PATH = process.env.WOC_BC_OUT || '/dev/shm/fullmap-map-bc';
 var COVER_PATH = process.env.WOC_BC_COVER || '/dev/shm/fullmap-map-bc-cover';
 var STATE_PATH = process.env.WOC_BC_STATE || '/var/opt/fullmap-map/bc.state';
+var PROFILE_PATH = process.env.WOC_BC_PROFILE || '/var/opt/fullmap-map/bc.profile';
 var MAX_COVER_BYTES = 2 * 1024 * 1024;
 var LIGHT_SVC = 'de.bmw.body.Light';
 var KOMBI_SVC = 'de.bmw.infotainment.KombiIF';
@@ -164,6 +165,13 @@ function createStateMachine(initialPage, onEmit) {
         return false;
     }
 
+    function selectPage(page, nowMs) {
+        pressedAt = 0;
+        if (PAGES.indexOf(page) < 0 || state.page === page) return;
+        state.page = page;
+        emitNow(nowMs, 'profile');
+    }
+
     function updateData(patch, nowMs) {
         if (!patch || typeof patch !== 'object') return false;
         var t = nowMs || Date.now();
@@ -196,6 +204,7 @@ function createStateMachine(initialPage, onEmit) {
     return {
         state: snapshot,
         onStalk: onStalk,
+        selectPage: selectPage,
         updateData: updateData,
         emitNow: emitNow,
         dispose: function () { if (timer) { clearTimeout(timer); timer = null; } }
@@ -678,20 +687,36 @@ function writeAtomic(filePath, content, mode) {
     fs.renameSync(tmp, filePath);
 }
 
-function loadSavedPage() {
+function savedPage(filePath) {
     try {
-        var raw = fs.readFileSync(STATE_PATH, 'utf8').trim();
+        var raw = fs.readFileSync(filePath, 'utf8').trim();
         if (PAGES.indexOf(raw) >= 0) return raw;
     } catch (e) {}
-    return 'trip';
+    return null;
 }
 
-function savePage(page) {
+function pageFile(profilePath, sharedPath) {
     try {
-        var dir = path.dirname(STATE_PATH);
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir);
-        writeAtomic(STATE_PATH, page + '\n', 0o644);
+        var slot = fs.readFileSync(profilePath, 'utf8').trim();
+        if (/^[0-9a-f]{64}$/.test(slot)) return sharedPath + '.' + slot;
     } catch (e) {}
+    return sharedPath;
+}
+
+function savePage(filePath, page) {
+    try {
+        var dir = path.dirname(filePath);
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir);
+        writeAtomic(filePath, page + '\n', 0o644);
+    } catch (e) {}
+}
+
+function loadSavedPage(filePath) {
+    var page = savedPage(filePath);
+    if (page) return page;
+    page = savedPage(STATE_PATH) || 'trip';
+    if (filePath !== STATE_PATH) savePage(filePath, page);
+    return page;
 }
 
 function main() {
@@ -704,17 +729,28 @@ function main() {
     var pmgSchema = require('./pmg_schema.js');
     var all = JSON.parse(fs.readFileSync(IFACES, 'utf8'));
 
-    var initialPage = probe ? 'trip' : loadSavedPage();
+    var selectedFile = probe ? STATE_PATH : pageFile(PROFILE_PATH, STATE_PATH);
+    var initialPage = probe ? 'trip' : loadSavedPage(selectedFile);
     var sm = createStateMachine(initialPage, function (snap, reason) {
         if (probe) return;
         try {
             writeAtomic(OUT_PATH, formatSharedFile(snap), 0o644);
-            if (reason === 'page') savePage(snap.page);
+            if (reason === 'page') savePage(selectedFile, snap.page);
         } catch (e) {
             console.error('[bc_feed] write failed:', e.message);
         }
     });
-    if (!probe) sm.emitNow(Date.now(), 'init');
+    function syncDriver(nowMs) {
+        if (probe) return;
+        var filePath = pageFile(PROFILE_PATH, STATE_PATH);
+        if (filePath === selectedFile) return;
+        selectedFile = filePath;
+        sm.selectPage(loadSavedPage(filePath), nowMs);
+    }
+    if (!probe) {
+        sm.emitNow(Date.now(), 'init');
+        fs.watchFile(PROFILE_PATH, { interval: 500 }, function () { syncDriver(Date.now()); });
+    }
     var coverMgr = createCoverManager({
         coverPath: COVER_PATH,
         onRev: function (rev, nowMs) {
@@ -776,7 +812,11 @@ function main() {
         subscribeSvc('Light', LIGHT_SVC, '1',
             ['IndicatorSteeringColumn', 'IndicatorSteeringColumnComplete'],
             [],
-            function (f, v) { sm.onStalk(v, Date.now()); }),
+            function (f, v) {
+                var now = Date.now();
+                syncDriver(now);
+                sm.onStalk(v, now);
+            }),
         subscribeSvc('KombiIF', KOMBI_SVC, '1',
             ['statusBordcomputerTravelData', 'statusBordcomputerAverage',
              'statusConsumptionAverageElectricVehicle', 'statusRangeTankStatus', 'displayRangeElectricVehicle', 'statusECORange',
@@ -967,6 +1007,7 @@ if (require.main === module) {
         BC_BIT: BC_BIT,
         SHORT_PRESS_MAX_MS: SHORT_PRESS_MAX_MS,
         nextPage: nextPage,
+        pageFile: pageFile,
         createStateMachine: createStateMachine,
         parseKombi: parseKombi,
         parseEnergy: parseEnergy,

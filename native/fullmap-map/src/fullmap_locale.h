@@ -65,6 +65,12 @@ inline void fullmap_effective_language() {
     const int next = mode ? mode : l.hmi.load();
     if (l.effective.exchange(next) != next) l.revision.fetch_add(1);
 }
+inline void fullmap_apply_language_mode(const std::string &mode) {
+    const int id = fullmap_language_id(mode);
+    if (id < 0) return;
+    fullmap_locale().mode.store(id);
+    fullmap_effective_language();
+}
 inline bool fullmap_set_language(const std::string &mode, const std::string &hmi = "",
                                  const char *path = fullmap_language_path()) {
     auto &l = fullmap_locale();

@@ -46,6 +46,7 @@ const FIELD = 'currentUserAccountReference';
 /* patchd's PROFILE_ID: what an id may be before it is used as a key */
 const PROFILE_ID = /^[A-Za-z0-9][A-Za-z0-9._:@+={}-]{0,127}$/;
 const NONE = null;
+const EMPTY_ACCOUNT = Symbol('no account reference yet');
 
 function within(p, ms, what) {
     return new Promise((resolve, reject) => {
@@ -123,6 +124,7 @@ function sessionReader(someipBuilders, log, options) {
                 if (typeof v === 'string' && PROFILE_ID.test(v)) {
                     return v;
                 }
+                if (v === '' && o.emptyAccount) return EMPTY_ACCOUNT;
                 if (v !== '') {
                     warn('shape', `${FIELD} is not a profile id`);
                 }
@@ -184,6 +186,7 @@ class ProfileSync extends EventEmitter {
         super();
         const o = options || {};
         this._control = o.control || null;
+        this._personal = o.personal === true;
         this._log = o.log || { info() {}, warn() {} };
         this._read = o.readProfile;
         this._patchPath = o.patchPath || PATCH_PATH;
@@ -203,11 +206,28 @@ class ProfileSync extends EventEmitter {
         this._chain = Promise.resolve();
         this._timer = null;
         this._stopped = true;
+        this._savedDisplay = false;
+        this._refreshControl = () => {
+            this.profile = undefined;
+            this._updateControl();
+            this.refresh();
+        };
+    }
+
+    _updateControl() {
+        if (this._personal && this._control) {
+            const ready = this.profile !== undefined && this.profile === this._confirmed &&
+                !this._differs && this._askedOwn === null;
+            this._control.setDriverProfile(ready, this._savedDisplay, this.profile, this.own);
+        }
     }
 
     start() {
         if (this._stopped && this._read) {
             this._stopped = false;
+            this._updateControl();
+            if (this._personal && this._control)
+                this._control.on('driver-profile-stale', this._refreshControl);
             this._poll();
         }
     }
@@ -216,6 +236,8 @@ class ProfileSync extends EventEmitter {
         this._stopped = true;
         clearTimeout(this._timer);
         this._timer = null;
+        if (this._personal && this._control)
+            this._control.removeListener('driver-profile-stale', this._refreshControl);
     }
 
     /* The checkbox acts while patchd has the profile that counts in effect
@@ -234,6 +256,7 @@ class ProfileSync extends EventEmitter {
             return Promise.resolve();
         }
         this._askedOwn = !!on;
+        this._updateControl();
         this.emit('change');
         return this._ask({ cmd: 'profile-own', id: this.profile, on: on ? 1 : 0 });
     }
@@ -248,15 +271,26 @@ class ProfileSync extends EventEmitter {
 
     _poll() {
         Promise.resolve().then(() => this._read()).then((id) => {
+            if (id === EMPTY_ACCOUNT) {
+                // At startup two empty reads select shared settings. A
+                // transient empty read after identifying a driver keeps it.
+                if (typeof this._confirmed === 'string' || this._seen !== EMPTY_ACCOUNT) {
+                    this._seen = EMPTY_ACCOUNT;
+                    return undefined;
+                }
+                id = NONE;
+            }
             const agreed = id === NONE || id === this._seen;
             this._seen = id === NONE ? undefined : id;
             const differs = !agreed && id !== this._confirmed;
             if (differs !== this._differs) {
                 this._differs = differs;
+                this._updateControl();
                 this.emit('change');
             }
             if (agreed) {
                 this._confirmed = id;
+                this._updateControl();
                 if (id !== this.profile && Date.now() >= this._retryAt) {
                     return this._ask({ cmd: 'profile', id });
                 }
@@ -281,7 +315,8 @@ class ProfileSync extends EventEmitter {
                 return undefined;
             }
             const ev = `${msg.cmd}-reply`;
-            return askOnce(this._patchPath, msg, (m) => m.ev === ev || (m.ev === 'refused' && m.cmd === msg.cmd), this._replyMs)
+            const request = this._personal ? Object.assign({}, msg, { personal: true }) : msg;
+            return askOnce(this._patchPath, request, (m) => m.ev === ev || (m.ev === 'refused' && m.cmd === msg.cmd), this._replyMs)
                 .then((r) => {
                     if (msg.cmd === 'profile-own') {
                         this._askedOwn = null;
@@ -290,8 +325,9 @@ class ProfileSync extends EventEmitter {
                         this._retryAt = 0;
                         this.profile = r.id;
                         this.own = r.own === true;
+                        this._savedDisplay = this._personal && r.savedDisplay === true;
                         this._log.info(`driver profile: ${r.own ? 'its own' : 'the shared'} map settings${r.changed ? ', applied' : ''}`);
-                        if (r.changed && r.settings) {
+                        if (!this._savedDisplay && r.changed && r.settings) {
                             this._toRender(r.settings);
                         }
                     } else {
@@ -308,6 +344,7 @@ class ProfileSync extends EventEmitter {
                             this._ask({ cmd: 'profile', id: this._confirmed });
                         }
                     }
+                    this._updateControl();
                     this.emit('change');
                 });
         };

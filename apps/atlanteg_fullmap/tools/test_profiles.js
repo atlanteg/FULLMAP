@@ -341,6 +341,39 @@ async function main() {
         await p2.close();
     });
 
+    await check('saved display handshake scopes settings to the confirmed driver and leaves reloading to the renderer', async () => {
+        class SavedDisplayPatch extends FakePatch {
+            _send(socket, msg) {
+                super._send(socket, msg.ev === 'profile-reply' ? Object.assign({}, msg, { savedDisplay: true, changed: true }) : msg);
+            }
+        }
+        const modern = new SavedDisplayPatch(PSOCK);
+        await modern.listen();
+        const control = new WazeClusterControl({ renderPath: RSOCK, patchPath: PSOCK, retryMs: 50 });
+        let account = 'driverA';
+        const sync = new ProfileSync({ control, personal: true, readProfile: () => Promise.resolve(account), patchPath: PSOCK,
+            renderPath: RSOCK, pollMs: POLL, log: quiet() });
+        try {
+            control.open();
+            sync.start();
+            assert.strictEqual(control.canEditDriverSettings(), false);
+            await until('driver A is ready', () => sync.profile === account && control.canEditDriverSettings() && control.render.connected());
+            render.received.length = 0;
+            assert(control.setFullmapLanguage('de'));
+            await until('language command routed to patchd', () => modern.received.some((m) => m.cmd === 'driver-display'));
+            assert.deepStrictEqual(modern.received.find((m) => m.cmd === 'driver-display'),
+                { cmd: 'driver-display', language_mode: 'de', driver_id: 'driverA', driver_own: false });
+            account = 'driverB';
+            await until('driver B is ready', () => sync.profile === account && control.canEditDriverSettings());
+            assert(modern.received.filter((m) => m.cmd === 'profile').every((m) => m.personal === true));
+            assert(!render.received.some((m) => ['fullmap-language', 'cluster', 'hud'].includes(m.cmd)));
+        } finally {
+            sync.stop();
+            control.close();
+            await modern.close();
+        }
+    });
+
     await render.close();
     [RSOCK, PSOCK].forEach((p) => { try { fs.unlinkSync(p); } catch (e) { /* gone */ } });
     console.log(`${passed}/${passed} passed`);

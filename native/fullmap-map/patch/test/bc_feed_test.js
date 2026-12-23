@@ -54,6 +54,34 @@ function ok(name, cond) {
     sm.dispose();
 })();
 
+/* A profile switch restores a page and cancels a press started in the old profile. */
+(function () {
+    var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fullmap-bc-profiles-'));
+    var profiles = path.join(dir, 'bc.profile');
+    var shared = path.join(dir, 'bc.state');
+    var a = 'a'.repeat(64), b = 'b'.repeat(64);
+    ok('shared BC page when there is no profile slot', bc.pageFile(profiles, shared) === shared);
+    fs.writeFileSync(profiles, a + '\n');
+    ok('driver A uses its own BC page file', bc.pageFile(profiles, shared) === shared + '.' + a);
+    fs.writeFileSync(profiles, b + '\n');
+    ok('driver B uses a different BC page file', bc.pageFile(profiles, shared) === shared + '.' + b);
+    fs.writeFileSync(profiles, '../outside\n');
+    ok('invalid BC slot falls back to the shared page', bc.pageFile(profiles, shared) === shared);
+    fs.unlinkSync(profiles);
+    fs.rmdirSync(dir);
+    var reasons = [];
+    var sm = bc.createStateMachine('media', function (snap, reason) { reasons.push(reason); });
+    sm.onStalk({ operationColumnStalks: bc.BC_BIT }, 1000);
+    sm.selectPage('tpms', 1100);
+    sm.onStalk({ operationColumnStalks: 0 }, 1200);
+    ok('restoring a profile page does not cycle or save it on the old press release',
+        sm.state().page === 'tpms' && reasons.join(',') === 'profile');
+    sm.onStalk({ operationColumnStalks: bc.BC_BIT }, 1300);
+    sm.onStalk({ operationColumnStalks: 0 }, 1400);
+    ok('next short press advances the new profile page', sm.state().page === 'media' && reasons.join(',') === 'profile,page');
+    sm.dispose();
+})();
+
 /* 2. KombiIF / TPMS / Media parsing */
 (function () {
     var k1 = bc.parseKombi('statusBordcomputerTravelData', { distance: 123.4, drivingTimeMinutes: 95 });

@@ -8,6 +8,15 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.2 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.4
+
+- Каждый профиль iDrive, включая гостевой, сохраняет свой язык FULLMAP, вид и
+  цвета карты, настройки виджетов, выбор кнопкой BC и параметры HUD.
+- При обновлении сохранённые настройки водителей переносятся автоматически.
+  При первом входе новый профиль получает копию общих настроек.
+- Пункт **Свои настройки для этого водителя** позволяет переключаться между
+  общими и личными настройками.
+
 ## Что изменено в 3.1.3
 
 - В режиме **Полный экран · больше карты** смягчён нижний переход слева и справа от стрелки.
@@ -156,6 +165,11 @@ AuraMap, встроенную в прежнюю Windows Recovery; доработ
 **Enhanced by Atlant.** CarPlay and Android Auto maps on BMW iDrive 7 instrument
 clusters. FULLMAP adds fullscreen styles, CLASSIC, configurable cards and Store
 updates. The main display modes have been tested.
+
+Version 3.1.4 saves language, map layout and colours, widgets, the last BC
+selection and HUD settings per iDrive profile, including Guest. The update
+preserves existing driver settings. A new profile starts with a copy of the
+shared settings. Use **Own settings for this driver** to switch between them.
 
 Version 3.1.3 softens the lower map edge on both sides of the vehicle marker
 in **Fullscreen with map extension**. Widgets redraw when their visible data

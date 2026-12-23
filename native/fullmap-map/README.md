@@ -399,28 +399,24 @@ bottom edge. A normal frame restores its original framing.
 - The settings (`cluster`, `hud`, `hud_width_pct`, `hud_offset_x`,
   `hud_offset_y`, `hud_keep_shown`) are saved by `patchd` in
   `/var/opt/fullmap-map/map.state.conf` (`map_state_file`), which this
-  tool reads over its configuration at each start, and the app changes the
-  running render at once. They stay out of `fullmap-map.local.conf`,
+  tool reads over its configuration at startup and reloads while running.
+  They stay out of `fullmap-map.local.conf`,
   which fullmap-map 0.8 refuses to start with: `patchd` moves any it
   finds there into the state file at its start and at an install. Control:
   `{"cmd":"hud","on":"1"}`, `{"cmd":"hud","hud_width_pct":"70"}`,
   `{"cmd":"hud","hud_x":"40","hud_y":"-20"}` (strings; an axis left out
   stays), `{"cmd":"hud","hud_keep_shown":"1"}`.
-- Per driver profile: the settings are shared by every driver profile until
-  the app's **Own settings for this driver** gives one its own copy. The app
-  tells `patchd` the profile in use (`{"cmd":"profile","id"}`) and the
-  checkbox (`{"cmd":"profile-own","id","on"}`); `patchd` keeps the shared
-  settings and each profile's own in `/var/opt/fullmap-map/profiles.json`
-  and writes the ones in effect into `map.state.conf`, as for any change,
-  and the app moves the running render to them. `profiles.json` is written
-  first; a write that fails is tried again, and at its start `patchd` writes
-  `map.state.conf` again from `profiles.json` when a write between the two
-  was cut short. `profile-own` is taken only for the profile last told.
-  `map.state.conf` keeps its format, so an older version reads the settings
-  in effect; changes made under an older version are replaced by
-  `profiles.json`'s at the next start while a profile has its own settings.
-  A missing, corrupt or unreadable `profiles.json` means no profile has its
-  own settings (logged).
+- Each iDrive driver profile, including Guest, starts with a copy of the
+  shared settings. Turning off **Own settings for this driver** uses the
+  shared settings and keeps the personal copy for later. FULLMAP stores
+  the map, HUD, language, colours and widget preferences in
+  `/var/opt/fullmap-map/profiles.json`. The BC page is saved in a file named
+  with the profile's hash.
+- The app sends the current account to `patchd` in a `profile` command with
+  `personal: true`. The daemon saves `profiles.json` before updating the
+  active settings files. The renderer reloads those files while running.
+  A restart restores the active files from the saved profile after an
+  interrupted update. Commands for a previously active account are refused.
 
 From a shell, `fullmap-map -c <conf> run map|panel` (`sail` is an alias
 of `map`) sets the cluster target until the service restarts and prints the

@@ -24,6 +24,7 @@
  * taken, giving way. */
 'use strict';
 var cp = require('child_process');
+var crypto = require('crypto');
 var fs = require('fs');
 var net = require('net');
 var os = require('os');
@@ -37,8 +38,12 @@ var STATE = path.join(dir, 'map.state.conf');
 var PROFILES = path.join(dir, 'profiles.json');
 var SAVE_MS = 200;
 var LOCAL = 'upload_kb_per_s = 3000\n';
+var systemctl = path.join(dir, 'systemctl');
+var passwd = path.join(dir, 'passwd');
 fs.writeFileSync(CONF, LOCAL);
 fs.writeFileSync(STATE, 'hud = 1\nhud_width_pct = 70\n');
+fs.writeFileSync(systemctl, '#!/bin/sh\nprintf "%s\\n" User=carplay-test\n', { mode: 0o755 });
+fs.writeFileSync(passwd, 'carplay-test:x:' + process.getuid() + ':' + process.getgid() + '::/tmp:/bin/false\n');
 
 var ENV = Object.assign({}, process.env, {
     WOC_PATCH_SOCK: SOCK,
@@ -58,6 +63,9 @@ var ENV = Object.assign({}, process.env, {
     WOC_DLT_RECEIVE: path.join(dir, 'no-dlt-receive'),
     WOC_DLT_RETRY_MS: '600000',
     WOC_REMOUNT_LOCK: path.join(dir, 'remount.lock'),
+    WOC_PRELOAD_DIR: path.join(dir, 'preload'),
+    WOC_SYSTEMCTL: systemctl,
+    WOC_PASSWD: passwd,
     WOC_MAP_SAVE_MS: String(SAVE_MS),
     WOC_SAVE_RETRY_MS: '300',
 });
@@ -69,12 +77,13 @@ async function start() {
     p = cp.spawn(process.execPath, [PATCHD], { env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
     p.stdout.on('data', function (d) { out += d; });
     p.stderr.on('data', function (d) { out += d; });
-    for (var t = 0; t < 5000 && out.split('patchd listening').length <= n; t += 50) await sleep(50);
+    if (!await when(function () { return out.split('patchd listening').length > n; }))
+        throw new Error('patchd did not start');
 }
 async function stop(signal) {
     var c = p;
     c.kill(signal);
-    await new Promise(function (resolve) { c.on('exit', resolve); });
+    await new Promise(function (resolve) { c.on('close', resolve); });
 }
 
 /* Several requests on one connection, written at once; resolves to their replies. */
@@ -90,7 +99,8 @@ function askAll(list) {
                 var m = null;
                 try { m = JSON.parse(buf.slice(0, i)); } catch (e) {}
                 buf = buf.slice(i + 1);
-                if (m && /-reply$/.test(m.ev)) replies.push(m);
+                if (m && (/-reply$/.test(m.ev) || m.ev === 'refused') &&
+                    (m.ev !== 'layout-reply' || list.some(function (x) { return x.cmd === 'layout'; }))) replies.push(m);
             }
             if (replies.length === list.length) { s.end(); resolve(replies); }
         });
@@ -121,7 +131,13 @@ function settings(cluster, hud, pct, x, y, mode, scale, fx, fy, keep) {
         fullview_offset_x: typeof fx === 'number' ? fx : 0,
         fullview_offset_y: typeof fy === 'number' ? fy : 0 };
 }
-function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+/* Older assertions cover the original map keys. New assertions below also
+ * check the fields and files introduced with the expanded profiles. */
+function legacyFields(key, value) {
+    if (/^(language_mode|overspeed_glow|hide_guidance|map_colours|layout_preset|card_\w+|\w+_pod_d[xy])$/.test(key)) return undefined;
+    return value;
+}
+function same(a, b) { return JSON.stringify(a, legacyFields) === JSON.stringify(b, legacyFields); }
 /* For a check that nothing is written: past the save's delay. */
 function saved() { return sleep(SAVE_MS + 150); }
 /* For a check that something is written: until it holds, at most 10 s
@@ -533,6 +549,88 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     r = await ask({ cmd: 'profile', id: A });
     ok('back to A: kept shown, changed', r.ok && r.own && r.changed && r.settings.hud_keep_shown === 1 &&
         await when(function () { return state().hud_keep_shown === 1; }), JSON.stringify(r));
+
+    await stop();
+    const layout = path.join(dir, 'layout.conf');
+    const display = path.join(dir, 'driver-display.conf');
+    const legacy = path.join(dir, 'state');
+    const bcProfile = path.join(dir, 'bc.profile');
+    const viewFile = path.join(ENV.WOC_PRELOAD_DIR, 'carplay-view');
+    const guest = 'de.bmw.infotainment.personalization.UserAccountManager.guest';
+    const select = (id) => ask({ cmd: 'profile', id, personal: true });
+    const slot = (id) => crypto.createHash('sha256').update(id).digest('hex');
+    // The preceding scenarios used this daemon. Put back the older schema
+    // before exercising an upgrade with legacy global display preferences.
+    fs.writeFileSync(PROFILES, JSON.stringify(profiles(), legacyFields));
+    fs.writeFileSync(path.join(dir, 'carplay-view.json'), '{"colours":"auto"}\n');
+    fs.mkdirSync(legacy);
+    fs.writeFileSync(path.join(legacy, 'fullmap-language'), 'fr\nen\n');
+    fs.writeFileSync(path.join(legacy, 'overspeed-alert'), '1\n');
+    fs.writeFileSync(path.join(legacy, 'fullmap-map.state.conf'), 'hide_bmw_guidance = 0\n');
+    fs.writeFileSync(layout, 'layout_preset = m\ncard_trip = 0\n');
+    await start();
+    r = await select(A);
+    ok('older profile keeps HUD and inherits existing language and widget settings', r.ok && r.own && r.savedDisplay &&
+        r.settings.hud_width_pct === 50 && r.settings.hud_keep_shown === 1 && r.settings.language_mode === 'fr' &&
+        r.settings.overspeed_glow === 1 && r.settings.hide_guidance === 0 &&
+        r.settings.layout_preset === 'm' && r.settings.card_trip === 0, JSON.stringify(r));
+    const edits = await askAll([
+        { cmd: 'driver-display', driver_id: A, language_mode: 'de', overspeed_glow: 0, hide_guidance: 1 },
+        { cmd: 'fullview', driver_id: A, mode: 'classic' },
+        { cmd: 'hud-pos', driver_id: A, hud_x: 80, hud_y: -40 },
+        { cmd: 'layout', driver_id: A, layout_preset: 'camera', card_bc: 0, speed_pod_dx: 50 },
+        { cmd: 'carplay-view', driver_id: A, colours: 'night' }
+    ]);
+    ok('language, map, widget and HUD changes save in A', edits.every((e) => e.ok) &&
+        fs.readFileSync(bcProfile, 'utf8').trim() === slot(A) && /colours night/.test(fs.readFileSync(viewFile, 'utf8')));
+    r = await select(B);
+    ok('first visit by B initializes from shared, with no settings copied from A', r.ok && r.own &&
+        r.settings.language_mode === 'fr' && r.settings.fullview_mode === 'off' && r.settings.hud_width_pct === 0 &&
+        r.settings.hud_offset_x === 0 && r.settings.layout_preset === 'm' && r.settings.card_bc === 1 &&
+        r.settings.speed_pod_dx === 0 && r.settings.map_colours === 'auto' &&
+        /colours auto/.test(fs.readFileSync(viewFile, 'utf8')) &&
+        fs.readFileSync(bcProfile, 'utf8').trim() === slot(B), JSON.stringify(r));
+    r = await ask({ cmd: 'driver-display', driver_id: A, language_mode: 'ja' });
+    ok('late command from A is refused after switching to B', r.ev === 'refused' && r.reason === 'driver profile changed');
+    await askAll([{ cmd: 'driver-display', driver_id: B, language_mode: 'auto' },
+        { cmd: 'fullview', driver_id: B, mode: 'panel-safe' }, { cmd: 'hud-size', driver_id: B, hud_width_pct: 65 }]);
+    r = await select(guest);
+    ok('guest has a separate settings and BC slot', r.ok && r.own && r.settings.language_mode === 'fr' &&
+        fs.readFileSync(bcProfile, 'utf8').trim() === slot(guest));
+    await ask({ cmd: 'driver-display', driver_id: guest, language_mode: 'ar' });
+    r = await select(null);
+    ok('without an account the shared settings return', r.ok && !r.own && r.settings.language_mode === 'fr' &&
+        fs.readFileSync(bcProfile, 'utf8').trim() === '');
+    r = await select(A);
+    ok('A restores all settings and the renderer files before acknowledgement', r.ok && r.own &&
+        r.settings.language_mode === 'de' && r.settings.overspeed_glow === 0 && r.settings.hide_guidance === 1 &&
+        r.settings.fullview_mode === 'classic' && r.settings.hud_offset_y === -40 && r.settings.layout_preset === 'camera' &&
+        r.settings.card_bc === 0 && r.settings.speed_pod_dx === 50 && r.settings.map_colours === 'night' &&
+        state().fullview_mode === 'classic' && state().hud_offset_x === 80 &&
+        /language_mode = de/.test(fs.readFileSync(display, 'utf8')) &&
+        /layout_preset = camera/.test(fs.readFileSync(layout, 'utf8')), JSON.stringify(r));
+    r = await ask({ cmd: 'profile-own', id: A, on: 0, personal: true });
+    ok('shared mode keeps personal choices for later use', r.ok && !r.own && r.settings.language_mode === 'fr' &&
+        profiles().own[A].language_mode === 'de');
+    r = await ask({ cmd: 'driver-display', driver_id: A, driver_own: true, language_mode: 'ja' });
+    ok('late personal edit cannot change shared settings for the same driver', r.ev === 'refused' && profiles().shared.language_mode === 'fr');
+    await stop();
+    await start();
+    r = await select(A);
+    ok('choice of shared mode survives restart', r.ok && !r.own && r.settings.language_mode === 'fr');
+    r = await ask({ cmd: 'profile-own', id: A, on: 1, personal: true });
+    ok('re-enabling personal settings restores A', r.ok && r.own && r.settings.language_mode === 'de');
+    await stop();
+    fs.writeFileSync(layout, 'layout_preset = m\n');
+    fs.writeFileSync(display, 'language_mode = fr\n');
+    await start();
+    ok('restart repairs renderer files from the active profile snapshot', /language_mode = de/.test(fs.readFileSync(display, 'utf8')) &&
+        /layout_preset = camera/.test(fs.readFileSync(layout, 'utf8')) && fs.readFileSync(bcProfile, 'utf8').trim() === slot(A));
+    r = await select(B);
+    ok('B retains automatic language, mode and HUD after restart', r.settings.language_mode === 'auto' &&
+        r.settings.fullview_mode === 'panel-safe' && r.settings.hud_width_pct === 65 && r.settings.layout_preset === 'm');
+    r = await select(guest);
+    ok('guest language persists across switches and restart', r.settings.language_mode === 'ar');
 })().catch(function (e) {
     ok('no error: ' + e.message, false);
 }).then(function () {

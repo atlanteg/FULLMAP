@@ -20,6 +20,7 @@ public:
     /* conf: hide_bmw_guidance's value; state_path: the app's choice. */
     GuideSetting(const std::string &conf, const std::string &state_path);
     bool hide() const { return hide_; }
+    void apply(bool hide) { hide_ = hide; }
     /* The app's choice, "0" or "1"; false for any other value, nothing
      * changed. */
     bool set(const std::string &value);
