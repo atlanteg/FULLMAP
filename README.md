@@ -1,6 +1,12 @@
 # FULLMAP
 
-[Русский](#fullmap) · [English](#english)
+[Русский](#fullmap) · [English](#english) · [العربية](docs/LANGUAGES.md#fullmap-ar) · [Čeština](docs/LANGUAGES.md#fullmap-cs) · [Dansk](docs/LANGUAGES.md#fullmap-da) · [Deutsch](docs/LANGUAGES.md#fullmap-de) · [Ελληνικά](docs/LANGUAGES.md#fullmap-el) · [Español (España)](docs/LANGUAGES.md#fullmap-es) · [Español (EE. UU.)](docs/LANGUAGES.md#fullmap-es-us)
+
+[Suomi](docs/LANGUAGES.md#fullmap-fi) · [Français (France)](docs/LANGUAGES.md#fullmap-fr) · [Français (Canada)](docs/LANGUAGES.md#fullmap-fr-ca) · [עברית](docs/LANGUAGES.md#fullmap-he) · [हिन्दी](docs/LANGUAGES.md#fullmap-hi) · [Magyar](docs/LANGUAGES.md#fullmap-hu) · [Bahasa Indonesia](docs/LANGUAGES.md#fullmap-id) · [Italiano](docs/LANGUAGES.md#fullmap-it) · [日本語](docs/LANGUAGES.md#fullmap-ja)
+
+[한국어](docs/LANGUAGES.md#fullmap-ko) · [Македонски](docs/LANGUAGES.md#fullmap-mk) · [Norsk bokmål](docs/LANGUAGES.md#fullmap-nb) · [Nederlands](docs/LANGUAGES.md#fullmap-nl) · [Polski](docs/LANGUAGES.md#fullmap-pl) · [Português (Portugal)](docs/LANGUAGES.md#fullmap-pt) · [Português (Brasil)](docs/LANGUAGES.md#fullmap-pt-br) · [Română](docs/LANGUAGES.md#fullmap-ro) · [Slovenčina](docs/LANGUAGES.md#fullmap-sk)
+
+[Slovenščina](docs/LANGUAGES.md#fullmap-sl) · [Српски](docs/LANGUAGES.md#fullmap-sr) · [Svenska](docs/LANGUAGES.md#fullmap-sv) · [ไทย](docs/LANGUAGES.md#fullmap-th) · [Türkçe](docs/LANGUAGES.md#fullmap-tr) · [Українська](docs/LANGUAGES.md#fullmap-uk) · [Tiếng Việt](docs/LANGUAGES.md#fullmap-vi) · [简体中文](docs/LANGUAGES.md#fullmap-zh-cn) · [繁體中文](docs/LANGUAGES.md#fullmap-zh-tw)
 
 **Enhanced by Atlant.** Карты CarPlay и Android Auto на приборной панели BMW
 iDrive 7. В FULLMAP доработаны полноэкранные виды и виджеты, добавлены классический режим
