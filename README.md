@@ -1,6 +1,6 @@
 # FULLMAP
 
-[Русский](#fullmap) · [English](#english) · [العربية](docs/LANGUAGES.md#fullmap-ar) · [Čeština](docs/LANGUAGES.md#fullmap-cs) · [Dansk](docs/LANGUAGES.md#fullmap-da) · [Deutsch](docs/LANGUAGES.md#fullmap-de) · [Ελληνικά](docs/LANGUAGES.md#fullmap-el) · [Español (España)](docs/LANGUAGES.md#fullmap-es) · [Español (EE. UU.)](docs/LANGUAGES.md#fullmap-es-us)
+[English](#english) · [Русский](#fullmap) · [العربية](docs/LANGUAGES.md#fullmap-ar) · [Čeština](docs/LANGUAGES.md#fullmap-cs) · [Dansk](docs/LANGUAGES.md#fullmap-da) · [Deutsch](docs/LANGUAGES.md#fullmap-de) · [Ελληνικά](docs/LANGUAGES.md#fullmap-el) · [Español (España)](docs/LANGUAGES.md#fullmap-es) · [Español (EE. UU.)](docs/LANGUAGES.md#fullmap-es-us)
 
 [Suomi](docs/LANGUAGES.md#fullmap-fi) · [Français (France)](docs/LANGUAGES.md#fullmap-fr) · [Français (Canada)](docs/LANGUAGES.md#fullmap-fr-ca) · [עברית](docs/LANGUAGES.md#fullmap-he) · [हिन्दी](docs/LANGUAGES.md#fullmap-hi) · [Magyar](docs/LANGUAGES.md#fullmap-hu) · [Bahasa Indonesia](docs/LANGUAGES.md#fullmap-id) · [Italiano](docs/LANGUAGES.md#fullmap-it) · [日本語](docs/LANGUAGES.md#fullmap-ja)
 
