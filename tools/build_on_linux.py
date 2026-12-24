@@ -36,17 +36,20 @@ def parse_args():
     ap.add_argument("--all", action="store_true", help="also pack the apps")
     ap.add_argument("--test", action="store_true", help="run unit tests before building")
     ap.add_argument("--test-only", action="store_true", help="run unit tests only without packaging")
-    ap.add_argument("--host", default=os.environ.get("BUILD_HOST", "192.168.99.171"))
+    ap.add_argument("--host", default=os.environ.get("BUILD_HOST", ""))
     ap.add_argument("--port", type=int, default=int(os.environ.get("BUILD_PORT", "22")))
     ap.add_argument("--user", default=os.environ.get("BUILD_USER", "root"))
     ap.add_argument("--pass", dest="password",
-                    default=os.environ.get("BUILD_PASS", "lhyj2026"))
+                    default=os.environ.get("BUILD_PASS", ""))
     ap.add_argument("--dir", default=os.environ.get("BUILD_DIR", "/root/idrive-apps"))
     ap.add_argument("--out", default=os.path.join(REPO, "build", "artifact"))
     ap.add_argument("--no-clean", action="store_true",
                     help="keep the builder's build/ dirs: faster, but a header "
                          "change then links objects of two struct layouts")
-    return ap.parse_args()
+    a = ap.parse_args()
+    if not a.host or not a.password:
+        ap.error("set BUILD_HOST and BUILD_PASS (or --host and --pass); no defaults are stored in the repository")
+    return a
 
 
 def ssh(host, port, user, password):

@@ -17,7 +17,7 @@ Run (from this repo, car reachable over ENET):
 Then open http://127.0.0.1:8765/ in the browser and tune + push.
 
 The car key is the one shipped with the debug image:
-    D:/BMWAPPS/【非常重要】自己车的文件/LBV41DU08RSC05132/id_rsa
+    the path in DEBUG_BRIDGE_KEY (or --key)
 Override with --key if yours lives elsewhere.
 """
 import argparse
@@ -37,7 +37,7 @@ DEFAULT_SRC = os.path.normpath(os.path.join(
     HERE, "..", "native", "fullmap-map", "vehicles", "G08.conf"))
 DEFAULT_HTML = os.path.normpath(os.path.join(
     HERE, "..", "docs", "fullview", "G08-debug-console.html"))
-KEY_DEFAULT = r"D:\BMWAPPS\【非常重要】自己车的文件\LBV41DU08RSC05132\id_rsa"
+KEY_DEFAULT = os.environ.get("DEBUG_BRIDGE_KEY", "")
 
 W, H, ASPECT = 1920, 720, 1088 / 480.0
 W_ASPECT = ASPECT
