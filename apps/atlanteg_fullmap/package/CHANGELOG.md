@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.1.15
+
+- Retry the CarPlay map stream when the first frame does not arrive after the alternate display connects.
+
 ## 3.1.14
 
 - Архив диагностики включает журнал службы скорости BMW и её состояние, чтобы можно было разобрать задержку показаний после запуска.

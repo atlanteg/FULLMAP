@@ -18,6 +18,11 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.15
+
+- FULLMAP retries the CarPlay map stream if the alternate display connects
+  and the first map frame does not arrive.
+
 ### What's new in 3.1.14
 
 - Diagnostic archives include the BMW speed reader's boot journal and status.
@@ -266,6 +271,11 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.15
+
+- FULLMAP повторно запрашивает поток карты, если CarPlay подключил
+  дополнительный экран, а первый кадр так и не поступил.
 
 ### Что изменено в 3.1.14
 

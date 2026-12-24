@@ -41,13 +41,16 @@ public:
     static const int64_t kShowUiGapMs = 60000;
     static const unsigned kShowUiMax = 2;
     static const int64_t kSettleMs = 60000;
+    static const int64_t kFirstFrameWaitMs = 15000;
 
     /* Sampled about once a second: whether the picture is lost, whether
      * CarPlay's cluster stream is connected, and when the last frame
      * decoded (-1: none; the same clock as now_ms). What to ask now; *line,
      * when not empty, is a line to log (an episode's first request, a
      * ShowUI, the episode's end after a request). */
-    Ask sample(int64_t now_ms, bool lost, bool carplay, int64_t last_frame_ms, std::string *line);
+    // Retry starting the map only while an output needs the first frame.
+    Ask sample(int64_t now_ms, bool lost, bool carplay, int64_t last_frame_ms, std::string *line,
+               bool wants_map = false);
     /* Requests made this episode (with the one it carries on); 0 outside
      * one. */
     unsigned asks() const { return episode_ ? asks_ : 0; }
@@ -56,6 +59,10 @@ public:
     static std::string request_text(Ask a, uint64_t seq);
 
 private:
+    Ask first_frame(int64_t now_ms, bool carplay, int64_t last_frame_ms, bool retry, std::string *line);
+    int64_t connected_ms_ = -1, disconnected_frame_ms_ = -1, first_showui_ms_ = -1;
+    unsigned first_showuis_ = 0;
+    bool first_frame_seen_ = false;
     bool episode_ = false, resumed_ = false;
     /* start_ms_: of the episode the requests count from (an earlier one
      * when resumed); episode_ms_: of this one; back_ms_: when the last one

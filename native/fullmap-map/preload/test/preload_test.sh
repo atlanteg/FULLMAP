@@ -322,13 +322,13 @@ out=$(grun "$W/pg" cinemo "$GUIDE")
 ! grep -q 'keyframe' "$W/err" && ok "keyframe: silent in a program without CinemoCreateCarPlay" || bad "keyframe in guide: $(cat "$W/err")"
 
 # Only the linker's own symbols (_init, _fini, the section bounds), the
-# open functions the redirects take, setsockopt, the two the guidance hooks
-# take and the keyframe request's.
+# open functions the redirects take, setsockopt and the CarPlay and Android
+# Auto entry points used by the guidance, layout and keyframe hooks.
 OPENS='open|open64|openat|openat64|__open_2|__open64_2|__openat_2|__openat64_2|fopen|fopen64|freopen|freopen64'
 SOCKS='setsockopt'
-HOOKS='CinemoCreateIAP|CinemoCreateCarPlay|_ZN10vsomeip_v316application_impl4sendESt10shared_ptrINS_7messageEE'
+HOOKS='CinemoCreateIAP|CinemoCreateCarPlay|CinemoCreateAndroidAuto|_ZN10vsomeip_v316application_impl4sendESt10shared_ptrINS_7messageEE'
 nm -D --defined-only "$LIB" | grep -v -E " (__bss_start|_edata|_end|_init|_fini|$OPENS|$SOCKS|$HOOKS)\$" | grep -q . && bad "exports: $(nm -D --defined-only "$LIB")" || ok "exports the open functions, setsockopt and the hooks only"
-[ "$(nm -D --defined-only "$LIB" | grep -c -E " T ($HOOKS)\$")" -eq 3 ] && ok "exports the three hooks" || bad "hooks: $(nm -D --defined-only "$LIB")"
+[ "$(nm -D --defined-only "$LIB" | grep -c -E " T ($HOOKS)\$")" -eq 4 ] && ok "exports the four hooks" || bad "hooks: $(nm -D --defined-only "$LIB")"
 [ "$(nm -D --defined-only "$LIB" | grep -c -E " T ($SOCKS)\$")" -eq 1 ] && ok "exports setsockopt" || bad "setsockopt: $(nm -D --defined-only "$LIB")"
 [ "$(nm -D --defined-only "$LIB" | grep -c -E " T ($OPENS)\$")" -eq 12 ] && ok "exports each open function" || bad "open functions: $(nm -D --defined-only "$LIB")"
 [ $fails -eq 0 ] && echo "preload_test: all passed" || { echo "preload_test: $fails failed"; exit 1; }
