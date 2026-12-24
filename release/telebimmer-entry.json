@@ -1,6 +1,6 @@
 {
   "id": "atlanteg_telebimmer",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "app",
   "title": "Telebimmer",
   "description": "Monitoring for your BMW. telebimmer.com. Beta version.",
@@ -15,12 +15,12 @@
       "description": "Мониторинг вашей BMW. telebimmer.com. Бета-версия."
     }
   },
-  "icon": "https://github.com/atlanteg/FULLMAP/releases/download/telebimmer-v0.1.1/atlanteg_telebimmer.png",
+  "icon": "https://github.com/atlanteg/FULLMAP/releases/download/telebimmer-v0.1.2/atlanteg_telebimmer.png",
   "iconSha256": "0a63c6b542dbfcef038aa9e4e5f7e7efbcc2c3c856eccaf9b9ae5eca875f8eb3",
   "artifact": {
-    "name": "atlanteg_telebimmer@0.1.1.tgz",
-    "sha256": "93ed9120303e835a7b91409c335044a11eb7a7e0fa2d1d94af356f9082a065fb",
-    "size": 47144,
-    "url": "https://github.com/atlanteg/FULLMAP/releases/download/telebimmer-v0.1.1/atlanteg_telebimmer@0.1.1.tgz"
+    "name": "atlanteg_telebimmer@0.1.2.tgz",
+    "sha256": "d1f47f9d1807b05db9a76cb642f32d9e8412c208502b75466af94b51856b437d",
+    "size": 48171,
+    "url": "https://github.com/atlanteg/FULLMAP/releases/download/telebimmer-v0.1.2/atlanteg_telebimmer@0.1.2.tgz"
   }
 }
