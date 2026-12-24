@@ -24,6 +24,7 @@ var KERNEL = path.join(dir, 'journal-kernel'), DMESG = path.join(dir, 'dmesg-out
 /* Other journal queries have no records in this fixture. */
 fs.writeFileSync(path.join(bin, 'journalctl'), '#!/bin/sh\ncase " $* " in\n*" -k "*) cat ' + KERNEL + ' 2>/dev/null ;;\n' +
     '*" -u fullmap-map-bc-feed "*) printf "%s\\n" "[bc_feed] page=media reason=init scope=personal" ;;\n' +
+    '*" -b -o short-monotonic --no-pager -u fullmap-map-speed "*) printf "%s\\n" "[   12.500000] speed reader: state=waiting_provider stage=reading_speed" ;;\n' +
     '*" -o short-monotonic "*" -n 300 -u cluster-render "*) printf "%s\\n" "[   12.400000] cluster-render: dcsm: no heartbeat reply" ;;\nesac\nexit 0\n', { mode: 0o755 });
 fs.writeFileSync(path.join(bin, 'dmesg'), '#!/bin/sh\ncat ' + DMESG + ' 2>/dev/null\n', { mode: 0o755 });
 
@@ -144,6 +145,9 @@ fs.writeFileSync(path.join(bin, 'sqlite3'), '#!/bin/sh\nprintf "%s\\n" "$@" > ' 
     'printf "CrashKey|Timestamp|Name|CrashID|LC\\n2|2026-11-05 06:53:00|carplay|WBA8E9C50GK123456-7|41\\n1|2026-11-05 06:51:00|carplay|c1|40\\n"\n', { mode: 0o755 });
 
 var XENV = Object.assign({}, ENV, { WOC_LOGS_ROOT: U, WOC_LOGS_SNAPSHOT: SNAP, WOC_BOOT_ID: path.join(U, 'boot_id') });
+var speedStatus = '{"state":"waiting_provider","stage":"reading_speed","reason":"no_fresh_speed","restarts":1}\n';
+mk('run/fullmap-map-speed/status.json', speedStatus);
+mk('run/fullmap-map-speed/sample', '12500 12\n');
 var mapLog = 'var/opt/fullmap-map/log/fullmap-map.log';
 var oldEvents = [];
 for (i = 0; i < 98; i++) {
@@ -172,6 +176,10 @@ assert.deepStrictEqual(trace[95], recovered, 'wall clock jumps do not reorder th
 assert.strictEqual(get('journal-cluster-render-monotonic.txt'), '[   12.400000] cluster-render: dcsm: no heartbeat reply\n');
 assert.strictEqual(get('journal-fullmap-map-bc-feed.txt'), '[bc_feed] page=media reason=init scope=personal\n');
 console.log('ok   map transitions archive: rotates, caps and keeps monotonic renderer evidence across a wall clock jump');
+assert.strictEqual(get('journal-fullmap-map-speed.txt'), '[   12.500000] speed reader: state=waiting_provider stage=reading_speed\n');
+assert.strictEqual(get('run-fullmap-map-speed-status.json'), speedStatus);
+assert(!fs.readdirSync(A).some(function (name) { return /speed.*sample/.test(name); }), 'live speed reading is not exported');
+console.log('ok   speed reader: the archive includes its monotonic boot journal and status, without the live sample');
 
 assert.strictEqual(get('patch-record-carplay.json'), fs.readFileSync(path.join(U, 'usr/bin/carplay.fullmap-patch.json'), 'utf8'));
 assert.strictEqual(get('patch-record-aapd.json'), fs.readFileSync(path.join(U, 'usr/bin/aapd.fullmap-patch.json'), 'utf8'));

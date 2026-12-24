@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.1.14
+
+- Архив диагностики включает журнал службы скорости BMW и её состояние, чтобы можно было разобрать задержку показаний после запуска.
+- Diagnostic archives include the BMW speed reader's journal and status to help diagnose delayed readings after startup.
+
 ## 3.1.13
 
 - В режиме «Больше карты» затемнение под знаком ограничения переключается на существующем слое карты.

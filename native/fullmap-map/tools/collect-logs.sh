@@ -9,8 +9,8 @@
 # It writes woc-logs-<UTC date and time>.tar.gz into the folder (/tmp by
 # default) and prints its path: both tools' log files (with their .1), the
 # journal lines the journal service keeps (journal.log and its rotations),
-# the renderer's and the capture's status files, this boot's journal of the
-# tools and of carplay (what the journal still holds), the list of boots,
+# the renderer's, capture's and speed reader's status files, this boot's
+# journal of the tools and of carplay (what the journal still holds), the list of boots,
 # the carplay patch probe (where its edit sites are in this carplay), the
 # tools' folders, their local settings, the time and the uptime,
 # wifi.txt: CarPlay's Wi-Fi band as patchd last read it, each P2P
@@ -75,6 +75,7 @@ done
 for f in status.json probe.txt; do
     copy "/run/fullmap-map/$f" "run-fullmap-map-$f"
 done
+copy "${WOC_LOGS_ROOT:-}/run/fullmap-map-speed/status.json" run-fullmap-map-speed-status.json
 
 if command -v journalctl >/dev/null 2>&1; then
     for unit in cluster-render fullmap-map fullmap-map-patchd fullmap-map-bc-feed fullmap-map-boot fullmap-map-recovery \
@@ -83,8 +84,10 @@ if command -v journalctl >/dev/null 2>&1; then
         journalctl -b -o short-precise --no-pager -u "$unit" > "$DIR/journal-$unit.txt" 2>/dev/null
     done
     journalctl --list-boots --no-pager > "$DIR/boots.txt" 2>/dev/null
-    # Same clock as map-transitions.jsonl, so Dcsm2 heartbeat or RAMSES
-    # subscription events can be matched even when the MGU's date jumps.
+    # Use time since boot for the speed reader and renderer so their startup
+    # messages match map-transitions.jsonl even when the MGU's date jumps.
+    journalctl -b -o short-monotonic --no-pager -u fullmap-map-speed \
+        > "$DIR/journal-fullmap-map-speed.txt" 2>/dev/null
     journalctl -b -o short-monotonic --no-pager -n 300 -u cluster-render \
         > "$DIR/journal-cluster-render-monotonic.txt" 2>/dev/null
 fi

@@ -154,6 +154,8 @@ async function until(what, fn) {
     assert(/^_PID=1( UNIT=\S+)+$/.test(groups[1]) && groups[1].indexOf('UNIT=fullmap-map-logs.socket') > 0 &&
         groups[1].indexOf('UNIT=fullmap-map-journal.timer') > 0 && groups[1].indexOf('UNIT=fullmap-map-logs-fw.service') > 0);
     assert(groups[0].indexOf('_SYSTEMD_UNIT=fullmap-map-logs-fw.service') >= 0);
+    assert(groups[0].indexOf('_SYSTEMD_UNIT=fullmap-map-speed.service') >= 0);
+    assert(groups[1].indexOf('UNIT=fullmap-map-speed.service') >= 0);
     assert.strictEqual(groups[2], '_TRANSPORT=kernel');
     ['fullmap-map.service', 'fullmap-map-patchd.service', 'fullmap-map-bc-feed.service', 'fullmap-map-boot.service',
         'fullmap-map-recovery.service', 'cluster-render.service', 'carplay.service', 'recmgr.service',

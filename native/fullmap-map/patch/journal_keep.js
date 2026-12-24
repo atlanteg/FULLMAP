@@ -57,7 +57,7 @@ var RESPAWN_MS = Number(process.env.WOC_JOURNAL_RESPAWN_MS) || 10000;
 var EARLY_S = 120;
 var PENDING_MAX = 256 * 1024;
 
-var UNITS = ['fullmap-map.service', 'fullmap-map-patchd.service', 'fullmap-map-bc-feed.service', 'fullmap-map-boot.service',
+var UNITS = ['fullmap-map.service', 'fullmap-map-patchd.service', 'fullmap-map-bc-feed.service', 'fullmap-map-speed.service', 'fullmap-map-boot.service',
     'fullmap-map-recovery.service', 'fullmap-map-capture.service', 'fullmap-map-journal.service',
     'fullmap-map-logs.service', 'fullmap-map-logs-fw.service', 'fullmap-map-usb-logs.service',
     'cluster-render.service', 'carplay.service', 'recmgr.service',
