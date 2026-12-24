@@ -1,6 +1,6 @@
 # FULLMAP
 
-[English](../README.md#english) · [Русский](../README.md#fullmap)
+[English](../README.md#english) · [Русский](../README.md#русский)
 
 <a name="fullmap-ar"></a>
 
