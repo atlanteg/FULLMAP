@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 3.1.13
+
+- В режиме «Больше карты» затемнение под знаком ограничения переключается на существующем слое карты.
+- In More map, speed limit sign dimming updates the existing map layer.
+- После расходомера кнопка BC показывает пустой экран. Следующее нажатие возвращает поездку.
+- After the consumption widget, BC hides the right-hand card. The next press returns to Trip.
+- Обработка BC отсекает запоздавший дубль короткого нажатия. Архив показывает, какой виджет восстановился при запуске и почему он переключился.
+- BC ignores a late duplicate of a short press. Diagnostic archives show which widget was restored and why it changed.
+
 ## 3.1.12
 
 - В диагностическом архиве появились события смены вида карты с состоянием слоя, первым кадром и доступностью Dcsm2.

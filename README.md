@@ -16,6 +16,15 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
 и Telebimmer 0.0.3 со своим значком и информационным экраном «В разработке».
 
+## Что изменено в 3.1.13
+
+- В режиме «Больше карты» затемнение под знаком ограничения переключается на
+  существующем слое карты.
+- После расходомера кнопка BC скрывает правый виджет. Следующее нажатие
+  возвращает «Поездку».
+- Запоздавший дубль короткого нажатия BC отсекается. В журнале видны
+  восстановленный виджет и причина его переключения.
+
 ## Что изменено в 3.1.12
 
 - В диагностическом архиве появился журнал переключений вида карты. Он связывает
@@ -246,6 +255,14 @@ updates. The main display modes have been tested.
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source lists FULLMAP and Telebimmer 0.0.3, which has its own
 icon and an **In development** screen.
+
+### What's new in 3.1.13
+
+- In More map, speed limit sign dimming updates the existing map layer.
+- After the consumption widget, BC hides the right-hand card. The next press
+  returns to Trip.
+- BC ignores a late duplicate of a short press. Logs show which widget was
+  restored and why it changed.
 
 ### What's new in 3.1.12
 

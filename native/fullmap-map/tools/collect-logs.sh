@@ -77,7 +77,7 @@ for f in status.json probe.txt; do
 done
 
 if command -v journalctl >/dev/null 2>&1; then
-    for unit in cluster-render fullmap-map fullmap-map-patchd fullmap-map-boot fullmap-map-recovery \
+    for unit in cluster-render fullmap-map fullmap-map-patchd fullmap-map-bc-feed fullmap-map-boot fullmap-map-recovery \
             fullmap-map-capture fullmap-map-journal fullmap-map-journal.timer fullmap-map-logs \
             fullmap-map-logs-fw carplay; do
         journalctl -b -o short-precise --no-pager -u "$unit" > "$DIR/journal-$unit.txt" 2>/dev/null

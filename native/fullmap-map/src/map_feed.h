@@ -247,6 +247,7 @@ public:
      * on the map layer in place, without rebuilding the layer. Cheap: sends
      * nothing while the numbers are unchanged. Call once a second. */
     void refresh_alert(int64_t now_ms);
+    void set_speed_limit_shade(bool shade);
     /* Until poll() has work: a scaled frame to take, or the next one due
      * (-1: none). */
     int64_t wake_in_ms(int64_t now_ms) const;
@@ -297,6 +298,7 @@ public:
 
 private:
     void make_layer();
+    void apply_speed_limit_shade();
     /* Plan 1: old-iOS fallback applies only on the regular "map" target. */
     bool old_ios_fallback() const
     {

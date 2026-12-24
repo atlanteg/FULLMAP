@@ -17,7 +17,7 @@ function ok(name, cond) {
     process.stdout.write((cond ? 'ok   ' : 'FAIL ') + name + '\n');
 }
 
-/* 1. Stalk bitmask 0x40 short press (<= 1200ms) cycles trip -> tpms -> media -> energy -> trip. */
+/* 1. Stalk bitmask 0x40 cycles the five pages on a short press (<= 1200ms). */
 (function () {
     var emits = [];
     var sm = bc.createStateMachine('trip', function (snap, reason) {
@@ -45,13 +45,39 @@ function ok(name, cond) {
     sm.onStalk({ operationColumnStalks: 0x00 }, 6201);
     ok('long press > 1200ms is ignored', sm.state().page === 'media');
 
-    /* Short presses: media -> energy -> trip (no blank off page) */
+    /* Short presses: media -> energy -> off -> trip. */
     sm.onStalk({ operationColumnStalks: 0x40 }, 7000);
     sm.onStalk({ operationColumnStalks: 0x00 }, 7150);
     ok('cycles media -> energy', sm.state().page === 'energy');
     sm.onStalk({ operationColumnStalks: 0x40 }, 7500);
     sm.onStalk({ operationColumnStalks: 0x00 }, 7650);
-    ok('cycles energy -> trip', sm.state().page === 'trip');
+    ok('cycles energy -> off', sm.state().page === 'off' && emits[3].page === 'off');
+    sm.onStalk({ operationColumnStalks: 0x40 }, 7900);
+    sm.onStalk({ operationColumnStalks: 0x00 }, 8050);
+    ok('cycles off -> trip', sm.state().page === 'trip');
+    sm.dispose();
+})();
+
+/* The two Light notifications can deliver the same press out of sync. */
+(function () {
+    var sm = bc.createStateMachine('tpms');
+    var short = 'IndicatorSteeringColumn', complete = 'IndicatorSteeringColumnComplete';
+    function edge(source, down, at) {
+        return sm.onStalk({ operationColumnStalks: down ? bc.BC_BIT : 0 }, at, source);
+    }
+    edge(short, false, 1000);
+    edge(complete, false, 1010);
+    edge(short, true, 1250);
+    ok('BC press selects Media', edge(short, false, 1400) && sm.state().page === 'media');
+    edge(complete, true, 1450);
+    ok('late mirror of the Media press cannot select Energy',
+        !edge(complete, false, 1600) && sm.state().page === 'media');
+    edge(short, true, 1610);
+    ok('a separate fast press on the original channel still selects Energy',
+        edge(short, false, 1710) && sm.state().page === 'energy');
+    edge(complete, true, 2450);
+    ok('a later press reported only on the other channel still works',
+        edge(complete, false, 2600) && sm.state().page === 'off');
     sm.dispose();
 })();
 
@@ -230,6 +256,7 @@ async function testStartup() {
     };
     var source = fs.readFileSync(require.resolve('../bc_feed.js'), 'utf8');
     var subscriptions, profileChanged, now = 1000;
+    var logs = [];
     function send(field, value) {
         now += 150;
         subscriptions[field](value);
@@ -265,7 +292,7 @@ async function testStartup() {
                 WOC_BC_PROFILE: profile, WOC_BC_STATE: state, WOC_BC_OUT: output,
                 WOC_BC_COVER: path.join(dir, 'cover')
             } },
-            console: { log: function () {}, error: console.error }, Date: { now: function () { return now; } },
+            console: { log: function (line) { logs.push(line); }, error: console.error }, Date: { now: function () { return now; } },
             setTimeout: function () {}, clearTimeout: function () {}, setInterval: function () {}
         });
         await new Promise(function (resolve) { setImmediate(resolve); });
@@ -304,9 +331,25 @@ async function testStartup() {
             /^page=energy$/m.test(read(output)) && read(state + '.' + a) === 'energy\n');
         await boot();
         ok('next restart keeps the deliberately selected Energy page', /^page=energy$/m.test(read(output)));
+        send(short, { operationColumnStalks: 0 });
+        send(short, { operationColumnStalks: bc.BC_BIT });
+        send(short, { operationColumnStalks: 0 });
+        ok('the next BC press publishes and saves the blank page for driver A',
+            /^page=off$/m.test(read(output)) && read(state + '.' + a) === 'off\n');
+        await boot();
+        send(fuel, { consumptionAverage1BC1: 92 });
+        ok('restart and incoming telemetry keep BC blank',
+            /^page=off$/m.test(read(output)) && /^fuel_x10=92$/m.test(read(output)));
         fs.writeFileSync(profile, b + '\n');
         profileChanged();
         ok('switching drivers restores their own BC page', /^page=tpms$/m.test(read(output)) && read(state) === 'trip\n');
+        fs.writeFileSync(profile, a + '\n');
+        profileChanged();
+        ok('returning to driver A restores the blank BC page', /^page=off$/m.test(read(output)));
+        ok('journal distinguishes a saved page on startup, a press and a profile change',
+            logs.indexOf('[bc_feed] page=media reason=init scope=personal') >= 0 &&
+            logs.indexOf('[bc_feed] page=energy reason=page scope=personal source=' + complete + ' saved=yes') >= 0 &&
+            logs.indexOf('[bc_feed] page=tpms reason=profile scope=personal') >= 0);
     } finally {
         fs.readdirSync(dir).forEach(function (file) { fs.unlinkSync(path.join(dir, file)); });
         fs.rmdirSync(dir);

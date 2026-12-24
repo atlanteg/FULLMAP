@@ -155,7 +155,7 @@ async function until(what, fn) {
         groups[1].indexOf('UNIT=fullmap-map-journal.timer') > 0 && groups[1].indexOf('UNIT=fullmap-map-logs-fw.service') > 0);
     assert(groups[0].indexOf('_SYSTEMD_UNIT=fullmap-map-logs-fw.service') >= 0);
     assert.strictEqual(groups[2], '_TRANSPORT=kernel');
-    ['fullmap-map.service', 'fullmap-map-patchd.service', 'fullmap-map-boot.service',
+    ['fullmap-map.service', 'fullmap-map-patchd.service', 'fullmap-map-bc-feed.service', 'fullmap-map-boot.service',
         'fullmap-map-recovery.service', 'cluster-render.service', 'carplay.service', 'recmgr.service',
         'crashhandler.service'].forEach(function (u) { assert(jk.UNITS.indexOf(u) >= 0, u); });
     console.log('ok   lines: time, unit, identifier[pid]; kernel; systemd\'s about a unit; LINE_MAX; three match groups');

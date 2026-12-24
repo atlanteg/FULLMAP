@@ -1,4 +1,24 @@
-# FULLMAP 3.0.0 validation
+# FULLMAP validation
+
+## Compatibility checks for “More map”
+
+- Check the actual renderer protocol, panel dimensions and map rectangle.
+  With the extension active, toggling speed-limit sign shading updates the
+  existing layer through protocol 1, including when the phone sends no frames.
+  With different geometry, the toggle saves the preference and the extension
+  stays inactive. Cover both paths in the map-feed test.
+- For vehicle checks, record the installed MGU Distributed Rendering
+  (`SWFL_000056EA`), MGU HMI Core (`SWFK_00005CCA`) and DKOMBI OS/App/HMI
+  (`SWFL_00005C58`) versions from SVT Actual. Use the older and newer
+  packages in the `mgu2_4.zip` reference archive for comparisons. Both DKOMBI
+  packages contain the names `DCSM.Dcsm2` and `SEMFetch_Types`.
+  Compare the service definitions and the MGU library exports from the
+  installed builds to check the wire format and ABI. Verify switching and
+  recovery on the actual installed combination. If the cluster display
+  drops, correlate DKOMBI diagnostics with the renderer and
+  FULLMAP journals using the boot ID and monotonic timestamps where available.
+
+## Renderer and package checks for 3.0.0
 
 FULLMAP uses the official renderer's protocol 1 effect and texture APIs.
 The map client sends its own shape shader and packed textures to the shared

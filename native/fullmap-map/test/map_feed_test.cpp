@@ -1621,10 +1621,10 @@ static void id7_guidance_visibility_and_crop()
 
     std::vector<uint8_t> spare;
     const std::vector<uint8_t> f1632((size_t)1632 * (720 + 360), 96);
-    const auto pump = [&](int64_t ms, bool send_new) {
+    const auto pump = [&](int64_t ms, bool send_new, bool send_repeats = true) {
         for (int64_t t = 0; t < ms; t += 10) {
             b.now += 10;
-            if (t % 70 == 0) {
+            if (t % 70 == 0 && (send_new || send_repeats)) {
                 if (send_new) {
                     spare = f1632;
                     spare[(size_t)((b.now / 70) % 200 + 60) * 1632] ^= 0x80;
@@ -1746,9 +1746,17 @@ static void id7_guidance_visibility_and_crop()
         ok(label.c_str(), !pixels.empty() && pixels != previous);
         previous = pixels;
     }
-    BcStore::instance().set(BcData());
+    onboard.page = kBcOff;
+    BcStore::instance().set(onboard);
+    pump(100, false, false);
+    ok("widgets: BC Off hides the right card even without a phone frame or repeat", bc && !bc->params.visible);
+    onboard.page = kBcTrip;
+    BcStore::instance().set(onboard);
     pump(100, false);
-    ok("widgets: BC Off hides the selected panel page", bc && !bc->params.visible);
+    const auto resumed = snapshot("panel", bc);
+    ok("widgets: after BC Off, Trip comes back with newly painted content",
+       bc && bc->params.visible && !resumed.empty() && resumed != previous);
+    BcStore::instance().set(BcData());
 
     const auto hud_content_at = [&](int x, int y, uint32_t w, uint32_t h) {
         for (const crs::Layer *layer : b.svc->compositor().layers()) {
@@ -1797,22 +1805,53 @@ static void id7_guidance_visibility_and_crop()
     pump(1000, false);
     const crs::Layer *panel = content(1);
     const uint32_t shaded_ref = panel ? panel->id() : 0;
+    const int panel_socket = feeds.cluster()->fd();
     std::string reason;
     ok("id7 e2e: More map shows the retained frame and keeps the same HUD layer",
        shaded_ref && b.svc->compositor().state(shaded_ref, &reason) == crs::LayerState::Shown &&
+       has_uniform(b.gpu.graph("panel"), panel, "u_remove_sign_shade", {0}) &&
        hud_ref && content(2) && content(2)->id() == hud_ref);
     const auto presentation = feeds.cluster()->presentation();
     ok("transitions: retained frame submitted with the extended edge and a shown layer",
        presentation.connected && presentation.layer && presentation.extended &&
        presentation.frame_submitted && presentation.layer_state == "shown" && presentation.target == "panel");
     feeds.set_speed_limit_shade(false);
-    pump(1000, false);
+    pump(150, false, false);
     panel = content(1);
-    ok("id7 e2e: unshaded More map is visible without waiting for a new phone frame",
-       panel && panel->id() != shaded_ref && feeds.fullview().resolved_mode() == FullViewMode::PanelExtended &&
+    ok("id7 e2e: More map removes sign shade with the same layer and socket, without a phone frame",
+       panel && panel->id() == shaded_ref && feeds.cluster()->fd() == panel_socket &&
+       has_uniform(b.gpu.graph("panel"), panel, "u_remove_sign_shade", {1}) &&
        !feeds.status("decode").speed_limit_shade &&
        b.svc->compositor().state(panel->id(), &reason) == crs::LayerState::Shown &&
        content(2) && content(2)->id() == hud_ref);
+    feeds.set_speed_limit_shade(true);
+    pump(150, false, false);
+    panel = content(1);
+    ok("id7 e2e: More map restores shade on the same visible layer",
+       panel && panel->id() == shaded_ref && feeds.status("decode").speed_limit_shade &&
+       has_uniform(b.gpu.graph("panel"), panel, "u_remove_sign_shade", {0}));
+
+    FullViewEngine shifted_more = feeds.fullview();
+    ok("id7 e2e: a shifted More map runs without the profile-specific extension",
+       shifted_more.set_offset(0, 20, &err) && feeds.set_fullview(shifted_more, &err));
+    pump(700, false);
+    panel = content(1);
+    const uint32_t shifted_ref = panel ? panel->id() : 0;
+    feeds.set_speed_limit_shade(false);
+    pump(150, false, false);
+    panel = content(1);
+    ok("id7 e2e: shade is saved without rebuilding when the extension cannot be used",
+       shifted_ref && panel && panel->id() == shifted_ref && !feeds.cluster()->presentation().extended &&
+       shown_uniform(b.gpu.graph("panel"), panel, "u_remove_sign_shade").empty() &&
+       !feeds.status("decode").speed_limit_shade);
+    FullViewEngine centred_more = feeds.fullview();
+    ok("id7 e2e: restore the supported geometry with the saved shade choice",
+       centred_more.set_offset(0, 0, &err) && feeds.set_fullview(centred_more, &err));
+    pump(700, false);
+    panel = content(1);
+    ok("id7 e2e: a new More map layer applies the saved unshaded setting",
+       feeds.cluster()->presentation().extended &&
+       has_uniform(b.gpu.graph("panel"), panel, "u_remove_sign_shade", {1}));
 
     feeds.set_hud_width(0);
     feeds.set_hud(false);

@@ -23,6 +23,7 @@ var KERNEL = path.join(dir, 'journal-kernel'), DMESG = path.join(dir, 'dmesg-out
 
 /* Other journal queries have no records in this fixture. */
 fs.writeFileSync(path.join(bin, 'journalctl'), '#!/bin/sh\ncase " $* " in\n*" -k "*) cat ' + KERNEL + ' 2>/dev/null ;;\n' +
+    '*" -u fullmap-map-bc-feed "*) printf "%s\\n" "[bc_feed] page=media reason=init scope=personal" ;;\n' +
     '*" -o short-monotonic "*" -n 300 -u cluster-render "*) printf "%s\\n" "[   12.400000] cluster-render: dcsm: no heartbeat reply" ;;\nesac\nexit 0\n', { mode: 0o755 });
 fs.writeFileSync(path.join(bin, 'dmesg'), '#!/bin/sh\ncat ' + DMESG + ' 2>/dev/null\n', { mode: 0o755 });
 
@@ -169,6 +170,7 @@ assert.strictEqual(trace.length, 96, 'the newest records across the two log file
 assert.strictEqual(trace[0].monotonic_ms, 12003);
 assert.deepStrictEqual(trace[95], recovered, 'wall clock jumps do not reorder the trace');
 assert.strictEqual(get('journal-cluster-render-monotonic.txt'), '[   12.400000] cluster-render: dcsm: no heartbeat reply\n');
+assert.strictEqual(get('journal-fullmap-map-bc-feed.txt'), '[bc_feed] page=media reason=init scope=personal\n');
 console.log('ok   map transitions archive: rotates, caps and keeps monotonic renderer evidence across a wall clock jump');
 
 assert.strictEqual(get('patch-record-carplay.json'), fs.readFileSync(path.join(U, 'usr/bin/carplay.fullmap-patch.json'), 'utf8'));

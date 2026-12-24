@@ -5,7 +5,7 @@
  * Subscribes (zero setters, zero UDS) to:
  *   - de.bmw.body.Light (instance '1'): IndicatorSteeringColumn /
  *     IndicatorSteeringColumnComplete, bitmask 0x40 on operationColumnStalks
- *     (short press <= 1200ms cycles trip -> tpms -> media -> energy -> trip;
+ *     (short press <= 1200ms cycles trip -> tpms -> media -> energy -> off -> trip;
  *     long press > 1200ms is ignored to preserve factory trip reset).
  *   - de.bmw.infotainment.KombiIF: travel distance, duration, avg fuel/elec,
  *     tank & EV range.
@@ -39,11 +39,12 @@ var CLIMATE2_SVC = 'de.bmw.infotainment.climate.Climate2';
 
 var BC_BIT = 0x40;
 var SHORT_PRESS_MAX_MS = 1200;
+var MIRRORED_PRESS_MS = 250;
 var THROTTLE_MS = 80;
 var CALL_MS = 1500;
 var POLL_MS = 6000;
 var MEDIA_HOLD_MS = 5000;
-var PAGES = ['trip', 'tpms', 'media', 'energy'];
+var PAGES = ['trip', 'tpms', 'media', 'energy', 'off'];
 
 function finiteNum(x) {
     return typeof x === 'number' && isFinite(x);
@@ -89,6 +90,7 @@ function createStateMachine(initialPage, onEmit) {
         cover_rev: 0
     };
     var stalks = Object.create(null);
+    var lastPress = null;
     var lastEmitAt = 0;
     var lastMediaAt = 0;
     var timer = null;
@@ -125,11 +127,11 @@ function createStateMachine(initialPage, onEmit) {
         };
     }
 
-    function emitNow(nowMs, reason) {
+    function emitNow(nowMs, reason, source) {
         if (timer) { clearTimeout(timer); timer = null; }
         dirty = false;
         lastEmitAt = nowMs;
-        if (onEmit) onEmit(snapshot(), reason);
+        if (onEmit) onEmit(snapshot(), reason, source);
     }
 
     function scheduleEmit(nowMs) {
@@ -168,10 +170,15 @@ function createStateMachine(initialPage, onEmit) {
         var started = stalk.pressedAt;
         stalk.pressedAt = null;
         if (started === null || nowMs < started || nowMs - started > SHORT_PRESS_MAX_MS) return false;
+        /* Some deliveries on the second channel begin after the first
+         * channel has already released the same short press. */
+        if (lastPress && source !== lastPress.source && started >= lastPress.releasedAt &&
+            started - lastPress.releasedAt <= MIRRORED_PRESS_MS) return false;
         /* An overlapping report from the other channel belongs to the same press. */
         cancelStalkPresses();
+        lastPress = { source: source, releasedAt: nowMs };
         state.page = nextPage(state.page);
-        emitNow(nowMs, 'page');
+        emitNow(nowMs, 'page', source);
         return true;
     }
 
@@ -718,7 +725,8 @@ function savePage(filePath, page) {
         var dir = path.dirname(filePath);
         if (!fs.existsSync(dir)) fs.mkdirSync(dir);
         writeAtomic(filePath, page + '\n', 0o644);
-    } catch (e) {}
+        return true;
+    } catch (e) { return false; }
 }
 
 function loadSavedPage(filePath) {
@@ -741,11 +749,16 @@ function main() {
 
     var selectedFile = probe ? STATE_PATH : pageFile(PROFILE_PATH, STATE_PATH);
     var initialPage = probe ? 'trip' : loadSavedPage(selectedFile);
-    var sm = createStateMachine(initialPage, function (snap, reason) {
+    var sm = createStateMachine(initialPage, function (snap, reason, source) {
         if (probe) return;
+        if (reason === 'init' || reason === 'profile' || reason === 'page') {
+            var saved = reason === 'page' ? (savePage(selectedFile, snap.page) ? ' saved=yes' : ' saved=no') : '';
+            console.log('[bc_feed] page=' + snap.page + ' reason=' + reason +
+                ' scope=' + (selectedFile === STATE_PATH ? 'shared' : 'personal') +
+                (source ? ' source=' + source : '') + saved);
+        }
         try {
             writeAtomic(OUT_PATH, formatSharedFile(snap), 0o644);
-            if (reason === 'page') savePage(selectedFile, snap.page);
         } catch (e) {
             console.error('[bc_feed] write failed:', e.message);
         }

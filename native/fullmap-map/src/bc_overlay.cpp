@@ -1756,6 +1756,12 @@ BcData BcStore::get() const
     return value;
 }
 
+int BcStore::page() const
+{
+    std::lock_guard<std::mutex> lock(mu_);
+    return d_.page;
+}
+
 bool bc_read_shared(BcData *out)
 {
     if (!out)

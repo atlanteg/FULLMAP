@@ -293,9 +293,10 @@ void MapFeeds::set_speed_limit_shade(bool shade)
     if (base_.fullview.settings().speed_limit_shade == shade)
         return;
     base_.fullview.set_speed_limit_shade(shade);
-    const auto mode = base_.fullview.resolved_mode();
-    if (mode == FullViewMode::PanelSoft || mode == FullViewMode::PanelExtended)
+    if (base_.fullview.resolved_mode() == FullViewMode::PanelSoft)
         rebuild_cluster();
+    else if (cluster_)
+        cluster_->set_speed_limit_shade(shade);
 }
 
 size_t MapFeeds::poll_fds(std::vector<pollfd> *fds) const

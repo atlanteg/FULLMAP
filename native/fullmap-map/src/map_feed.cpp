@@ -838,12 +838,13 @@ void MapFeed::make_layer()
     if (fv.refine_panel_edge && lo_.target == "panel" && !hosted()) {
         edge = crk::PanelEdge::Fullscreen;
         if (fv.extend_map_edge)
-            edge = cfg_.fullview.settings().speed_limit_shade ? crk::PanelEdge::Extended : crk::PanelEdge::ExtendedUnshaded;
+            edge = crk::PanelEdge::Extended;
         else if (cfg_.fullview.resolved_mode() == FullViewMode::PanelSoft)
             edge = crk::PanelEdge::Soft;
     }
     layer_ = client_.video(lo_, vo, edge, panel_zoom_);
-    extension_selected_ = edge == crk::PanelEdge::Extended || edge == crk::PanelEdge::ExtendedUnshaded;
+    extension_selected_ = edge == crk::PanelEdge::Extended;
+    apply_speed_limit_shade();
     layer_packed_ = vo.always_packed;
     if (hosted())
         target_size(client_.targets, host_.into, &tw, &th);
@@ -1846,8 +1847,8 @@ void MapFeed::show_bc_pod(bool want)
 {
     if (!bc_.layer)
         return;
-    const BcData cur = BcStore::instance().get();
-    const bool visible = want && sw_.bc && bc_.has_frame && cur.page != kBcOff;
+    const bool visible = want && sw_.bc && bc_.has_frame && bc_.last_data.page != kBcOff &&
+                         BcStore::instance().page() == bc_.last_data.page;
     if (bc_.lo.visible == visible)
         return;
     bc_.lo.visible = visible;
@@ -2302,6 +2303,18 @@ void MapFeed::refresh_alert(int64_t now_ms)
     alert_sent_[3] = bt;
 }
 
+void MapFeed::set_speed_limit_shade(bool shade)
+{
+    cfg_.fullview.set_speed_limit_shade(shade);
+    apply_speed_limit_shade();
+}
+
+void MapFeed::apply_speed_limit_shade()
+{
+    if (layer_ && extension_selected_)
+        client_.uniform(layer_, "u_remove_sign_shade", {cfg_.fullview.settings().speed_limit_shade ? 0.f : 1.f});
+}
+
 void MapFeed::poll(int64_t now_ms)
 {
     if (layer_ && old_ios_fallback() != compat_applied_old_ios_) {
@@ -2310,6 +2323,9 @@ void MapFeed::poll(int64_t now_ms)
         layer_ = 0;
         make_layer();
     }
+    /* BC can be blanked while the phone is sending no new frames or repeats. */
+    if (bc_.lo.visible && BcStore::instance().page() == kBcOff)
+        show_bc_pod(false);
     client_.poll(now_ms);
     ask_bands(now_ms);
     ask_info_pods(now_ms);

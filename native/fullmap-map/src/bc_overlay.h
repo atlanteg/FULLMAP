@@ -83,6 +83,7 @@ public:
 
     void set(const BcData &d);
     BcData get() const;
+    int page() const;
 
 private:
     BcStore() = default;

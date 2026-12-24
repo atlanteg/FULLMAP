@@ -138,6 +138,7 @@ float panel_edge_alpha(vec2 p, vec3 arc, float mask, float depth) {
 }
 )";
 static const char *const kMapEdge = R"(
+uniform float u_remove_sign_shade;
 vec3 edge_sample(vec2 scene) {
     vec2 local = (scene - vec2(144.0, 32.0)) / vec2(1632.0, 608.0);
     vec2 p = clamp(floor((local * u_crop.xy + u_crop.zw) * u_size), vec2(0.0), u_size - 1.0);
@@ -184,15 +185,13 @@ const char *map_edge_block_shader(PanelEdge edge)
     static const std::string soft = common + kBlockCoords + kBlockColor + scene + clearance + kBlockOutput;
     static const std::string panel = common + kPanelEdge + kBlockCoords + kBlockColor + scene +
         "    mask = panel_edge_alpha(scene, arc, mask, 29.0);\n" + clearance + kBlockOutput;
-    static const std::string extension = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
-        "    mask = panel_edge_alpha(scene, arc, mask, 32.0);\n";
-    static const std::string extended = extension + "    extend_map_edge(scene, true, c, mask);\n" + clearance + kBlockOutput;
-    static const std::string extended_unshaded = extension + "    extend_map_edge(scene, false, c, mask);\n" + clearance + kBlockOutput;
+    static const std::string extended = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
+        "    mask = panel_edge_alpha(scene, arc, mask, 32.0);\n"
+        "    extend_map_edge(scene, u_remove_sign_shade < 0.5, c, mask);\n" + clearance + kBlockOutput;
     switch (edge) {
     case PanelEdge::Fullscreen: return panel.c_str();
     case PanelEdge::Soft: return soft.c_str();
     case PanelEdge::Extended: return extended.c_str();
-    case PanelEdge::ExtendedUnshaded: return extended_unshaded.c_str();
     case PanelEdge::None: return kBlockFragmentShader;
     }
     return kBlockFragmentShader;
