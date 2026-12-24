@@ -15,8 +15,8 @@ clusters. FULLMAP adds fullscreen styles, Classic, configurable widgets and Stor
 updates. The main display modes have been tested.
 
 In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
-**Releases**. The source lists FULLMAP and Telebimmer 0.0.3, which has its own
-icon and an **In development** screen.
+**Releases**. The source also lists Telebimmer, a separate service with its own
+licence: [telebimmer.com](https://telebimmer.com).
 
 ### What's new in 3.1.13
 
@@ -249,6 +249,9 @@ The code is [GPL-3.0-or-later](LICENSE). Noto Sans and Russo One use
 [SIL OFL 1.1](native/fullmap-map/RussoOne-OFL.txt), respectively.
 FULLMAP is an independent community fork.
 
+Telebimmer (app 0.1.1 and later) is not part of FULLMAP, and this licence does
+not apply to it. © Davidovski GmbH, Switzerland. All rights reserved.
+
 ## Русский
 
 **Enhanced by Atlant.** Карты CarPlay и Android Auto на приборной панели BMW
@@ -256,8 +259,8 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 и обновления через Store. Основные режимы протестированы.
 
 В Store откройте **Источники → Добавить источник**, введите
-`atlanteg/FULLMAP` и выберите **Releases**. В источнике доступны FULLMAP
-и Telebimmer 0.0.3 со своим значком и информационным экраном «В разработке».
+`atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
+отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
 
 ### Что изменено в 3.1.13
 
@@ -506,5 +509,8 @@ FULLMAP RU/EN — atlanteg и contributors. Уведомления исходн�
 Noto Sans — [SIL OFL 1.1](native/fullmap-map/NotoSans-OFL.txt);
 Russo One — [SIL OFL 1.1](native/fullmap-map/RussoOne-OFL.txt).
 Это общественный форк, не продукт BMW и не официальный релиз авторов AuraMap.
+
+Telebimmer (приложение с версии 0.1.1) не входит в FULLMAP, и эта лицензия на
+него не распространяется. © Davidovski GmbH, Швейцария. Все права защищены.
 
 ![FULLMAP RU/EN TPMS preview](FULLMAP-RU-EN-TPMS.png)
