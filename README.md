@@ -18,6 +18,11 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.16
+
+- FULLMAP shows a restart warning when the installed map engine is waiting
+  for the next head-unit start after an update.
+
 ### What's new in 3.1.15
 
 - FULLMAP retries the CarPlay map stream if the alternate display connects
@@ -271,6 +276,11 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.16
+
+- FULLMAP показывает предупреждение о перезапуске МГУ, если после обновления
+  установленный движок карты ещё не запустился.
 
 ### Что изменено в 3.1.15
 

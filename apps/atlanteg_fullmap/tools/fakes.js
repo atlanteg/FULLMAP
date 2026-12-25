@@ -456,7 +456,28 @@ class FakeLogs extends LineServer {
     }
 }
 
-module.exports = { FakeRender, FakePatch, FakeLogs, RENDER_PAGE, RENDER_FPS };
+class FakeUpdater extends LineServer {
+    constructor(path) {
+        super(path);
+        this.state = { type: 'state', components: [] };
+    }
+
+    announce(components) {
+        this.state = { type: 'state', components };
+        this._broadcast(this.state);
+    }
+
+    _onClose(socket) {
+        this._clients.delete(socket);
+    }
+
+    _onCommand(msg, socket) {
+        this.received.push(msg);
+        if (msg.op === 'status') this._send(socket, this.state);
+    }
+}
+
+module.exports = { FakeRender, FakePatch, FakeLogs, FakeUpdater, RENDER_PAGE, RENDER_FPS };
 
 if (require.main === module) {
     const render = new FakeRender(process.argv[2] || '/tmp/woc-render.sock');

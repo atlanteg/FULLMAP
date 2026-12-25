@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.1.16
+
+- Show a restart warning when the installed map engine takes effect at the next head-unit start.
+
 ## 3.1.15
 
 - Retry the CarPlay map stream when the first frame does not arrive after the alternate display connects.

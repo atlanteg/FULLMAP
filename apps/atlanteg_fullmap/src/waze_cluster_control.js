@@ -88,6 +88,7 @@ const { t, isLanguageMode, NATIVE_LANGUAGES } = require('./i18n.js');
 
 const RENDER_PATH = '/dev/shm/fullmap-map/ctl.sock';
 const PATCH_PATH = '/dev/shm/fullmap-map/patch.sock';
+const UPDATER_PATH = '/dev/shm/mgu-updater/updater.sock';
 const PENDING_PATH = '/dev/shm/fullmap-map/activation-pending';
 const AA_PENDING_PATH = '/dev/shm/fullmap-map/aa-pending';
 const BOOT_ID_PATH = '/proc/sys/kernel/random/boot_id';
@@ -343,7 +344,7 @@ function afterRestart(waits) {
 }
 
 class WazeClusterControl extends EventEmitter {
-    /* options: renderPath, patchPath, pendingPath, aaPendingPath, bootIdPath,
+    /* options: renderPath, patchPath, updaterPath, pendingPath, aaPendingPath, bootIdPath,
      * retryMs, log ({info, warn}). Emits 'change' whenever a status text or
      * a can*() flag may have changed. */
     constructor(options) {
@@ -355,6 +356,7 @@ class WazeClusterControl extends EventEmitter {
         this._bootIdPath = o.bootIdPath || BOOT_ID_PATH;
         this._lastPatchCmd = 'apply';
         this._restartRequested = false;   /* a restart was asked for; waiting for the unit to go down */
+        this._updateRestartPending = false;
         this._wakeTimer = null;
         this._forget();
         this.captureState = { state: 'unavailable' };
@@ -375,6 +377,20 @@ class WazeClusterControl extends EventEmitter {
             log: this._log,
             onMessage: (msg) => this._onPatch(msg)
         });
+        // The updater already reports the installed tool's restart status when its services stay on the old release.
+        this.updater = new LineSocket({
+            path: o.updaterPath || UPDATER_PATH,
+            retryMs: o.retryMs,
+            onMessage: (msg) => {
+                if (msg.type === 'state' && Array.isArray(msg.components)) {
+                    this._setUpdateRestartPending(msg.components.some((row) => row && row.id === 'fullmap-map' &&
+                        row.kind === 'tool' && typeof row.installed === 'string' && row.installed !== '' &&
+                        row.pendingReboot === true && row.nextStart !== 'remove'));
+                }
+            }
+        });
+        this.updater.on('connect', () => this.updater.send({ op: 'status' }));
+        this.updater.on('close', () => this._setUpdateRestartPending(false));
 
         /* a new connection's status decides: an asked change it never answered is dropped */
         const reset = () => {
@@ -461,13 +477,14 @@ class WazeClusterControl extends EventEmitter {
         this._fullmapHmi = language;
         if (this.render.link === 'up') this.render.send({cmd: 'fullmap-language', hmi: language});
     }
-    /* Open both sockets, each reconnecting while open. */
+    /* The page's sockets reconnect while it is open. */
     open() {
         this.render.open();
         this.patch.open();
+        this.updater.open();
     }
 
-    /* Close both; the tools keep running. */
+    /* Close the page's sockets. */
     close() {
         clearTimeout(this._askedPosTimer);
         this._askedPos = null;
@@ -477,6 +494,8 @@ class WazeClusterControl extends EventEmitter {
         this._clearAskedFullview();
         this.render.close();
         this.patch.close();
+        this.updater.close();
+        this._updateRestartPending = false;
         this.renderStatus = null;
         this._forget();
         clearTimeout(this._wakeTimer);
@@ -1330,6 +1349,13 @@ class WazeClusterControl extends EventEmitter {
     }
 
     /* ---- restart ---- */
+    _setUpdateRestartPending(pending) {
+        if (this._updateRestartPending !== pending) {
+            this._updateRestartPending = pending;
+            this.emit('change');
+        }
+    }
+
     /* True while the daemon reports a written change, CarPlay's or Android
      * Auto's, that takes effect only at the next head-unit start. On a unit
      * where the service restarts at once this never holds. */
@@ -1367,7 +1393,8 @@ class WazeClusterControl extends EventEmitter {
             const failed = t('Failed, {0}', t(RESTART_FAILED[r.code] || RESTART_FAILED.error));
             return t('Restart: {0}', held ? t('{0} — possible in {1} min', failed, wait) : failed);
         }
-        return held ? t('Restart: {0}', t('Possible in {0} min', wait)) : '';
+        if (held) return t('Restart: {0}', t('Possible in {0} min', wait));
+        return this._updateRestartPending ? t('Restart the head unit to finish the update') : '';
     }
 
     requestRestart() {
@@ -1572,7 +1599,7 @@ class WazeClusterControl extends EventEmitter {
 
 module.exports = {
     WazeClusterControl, LineSocket,
-    RENDER_PATH, PATCH_PATH, PENDING_PATH, AA_PENDING_PATH, BOOT_ID_PATH,
+    RENDER_PATH, PATCH_PATH, UPDATER_PATH, PENDING_PATH, AA_PENDING_PATH, BOOT_ID_PATH,
     SIZE, SAFE, ZOOM_STEP, RESTART_FAILED, SHOWN_ON, MAP_ZOOM_LEVELS, HUD_SIZE_STEPS,
     FULLVIEW_MODES, FULLVIEW_MODE_WORDS, FULLVIEW_COMPAT_WORDS, FULLVIEW_SCALE_STEP, FULLVIEW_MOVE_PX,
     CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, CARD_MOVE_PX, MAP_COLOURS

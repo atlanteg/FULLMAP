@@ -18,8 +18,8 @@ const fs = require('fs');
 const net = require('net');
 const os = require('os');
 const path = require('path');
-const { FakeRender, FakePatch, FakeLogs } = require('./fakes.js');
-const { RENDER_PATH, PATCH_PATH, PENDING_PATH, SIZE, SAFE, HUD_SIZE_STEPS } = require('../src/waze_cluster_control.js');
+const { FakeRender, FakePatch, FakeLogs, FakeUpdater } = require('./fakes.js');
+const { RENDER_PATH, PATCH_PATH, UPDATER_PATH, PENDING_PATH, SIZE, SAFE, HUD_SIZE_STEPS } = require('../src/waze_cluster_control.js');
 const { LOGS_PATH } = require('../src/logs_control.js');
 
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mgu-app.json'), 'utf8'));
@@ -32,6 +32,7 @@ const APP_JSON = JSON.parse(fs.readFileSync(path.join(PKG, 'rhmiData', 'applicat
 /* short: macOS limits a socket path to 104 bytes */
 const RSOCK = `/tmp/woc-pr-${process.pid}.sock`;
 const PSOCK = `/tmp/woc-pp-${process.pid}.sock`;
+const USOCK = `/tmp/woc-up-${process.pid}.sock`;
 const PENDING = `/tmp/woc-ppend-${process.pid}.json`;
 const LSOCK = `/tmp/woc-pl-${process.pid}.sock`;
 const QR_TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'fullmap-hmi-'));
@@ -43,7 +44,7 @@ process.on('exit', () => {
     });
     fs.rmdirSync(QR_TMP);
 });
-const SOCKETS = { [RENDER_PATH]: RSOCK, [PATCH_PATH]: PSOCK, [LOGS_PATH]: LSOCK };
+const SOCKETS = { [RENDER_PATH]: RSOCK, [PATCH_PATH]: PSOCK, [UPDATER_PATH]: USOCK, [LOGS_PATH]: LSOCK };
 const realConnect = net.connect;
 const exit = process.exit.bind(process);
 net.connect = (p, ...rest) => realConnect.call(net, SOCKETS[p] || p, ...rest);
@@ -405,9 +406,11 @@ async function main() {
     checkShippedLayout();
 
     const render = new FakeRender(RSOCK);
+    const updater = new FakeUpdater(USOCK);
     let patch = new FakePatch(PSOCK);
     await render.listen();
     await patch.listen();
+    await updater.listen();
     patch.res = SIZE;
     patch.safe = SAFE;
     patch.announce('patched', 'high', null);
@@ -429,6 +432,29 @@ async function main() {
             'wocNavAbout', 'wocNavCards', 'wocNavHud', 'wocOverspeedAlert', 'wocProfile', 'wocRestart', 'wocSpeedLimitShade'],
             'each button and checkbox is bound');
         assert.strictEqual(byName.wocRestart.visible, false, 'restart button hidden while the map shows');
+        const restartStatus = byName.wocRestartStatus;
+        await until('updater status requested', () => updater.received.length === 1);
+        const other = { id: 'cluster-render', kind: 'tool', installed: '0.11.0', pendingReboot: true };
+        const engine = { id: 'fullmap-map', kind: 'tool', installed: MANIFEST.version, pendingReboot: true };
+        updater.announce([other, Object.assign({}, engine, { installed: null })]);
+        await sleep(50);
+        assert.strictEqual(restartStatus.visible, false, 'only an installed FULLMAP tool can trigger the warning');
+        updater.announce([other, engine]);
+        await until('FULLMAP restart warning', () => restartStatus.visible &&
+            restartStatus.text === 'Restart the head unit to finish the update');
+        assert.strictEqual(status.text, 'Status: Patched');
+        assert.strictEqual(byName.wocRestart.visible, false, 'the warning alone does not enable restarting from FULLMAP');
+        displayLanguage('RUSSISCH');
+        await until('Russian restart warning', () => restartStatus.text === 'Для завершения обновления перезапустите МГУ');
+        displayLanguage('ENGLISCH__US');
+        updater.dropClients();
+        await until('warning cleared when updater disconnects', () => restartStatus.visible === false);
+        await until('warning restored from current state on reconnect', () => restartStatus.visible &&
+            restartStatus.text === 'Restart the head unit to finish the update');
+        updater.announce([other, Object.assign({}, engine, { pendingReboot: false })]);
+        await until('warning cleared after activation', () => restartStatus.visible === false);
+        assert(updater.received.every((msg) => JSON.stringify(msg) === '{"op":"status"}'));
+        console.log('ok   installed FULLMAP waits for restart: warning, Russian text, reconnect and clearing');
         const colours = byName.wocMapColours;
         patch._broadcast(Object.assign(patch._status(), { carplay_view: { supported: true, colours: 'auto' } }));
         await until('map colours enabled', () => colours.enabled && colours.shown() === 'Cluster map colours: Auto');
@@ -703,8 +729,8 @@ async function main() {
             'a switch moves the render to the other profile\'s or the shared settings; unticked, the shared ones back; an empty read changes nothing');
 
         byName.ST_OnlineApps_Fullmap.emit('visible', { visible: false });
-        await until('sockets closed', () => render._clients.size === 0 && patch._clients.size === 0);
-        console.log('ok   hiding the page closes both sockets');
+        await until('sockets closed', () => render._clients.size === 0 && patch._clients.size === 0 && updater._clients.size === 0);
+        console.log('ok   hiding the page closes the status sockets');
 
         render.stream(false);
         patch.announce('patched', 'high', null);
@@ -888,7 +914,8 @@ async function main() {
     } finally {
         await render.close();
         await patch.close();
-        [RSOCK, PSOCK, PENDING, LSOCK].forEach((p) => { try { fs.unlinkSync(p); } catch (e) { /* gone */ } });
+        await updater.close();
+        [RSOCK, PSOCK, USOCK, PENDING, LSOCK].forEach((p) => { try { fs.unlinkSync(p); } catch (e) { /* gone */ } });
     }
 }
 
