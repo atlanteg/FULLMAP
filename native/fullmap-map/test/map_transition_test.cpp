@@ -58,4 +58,11 @@ int main()
     cld::log_lines_since(&log_seq, &lines);
     assert(lines.size() == 4 && count("\"reason\":\"superseded\"") == 1 && count("\"reason\":\"rejected\"") == 1);
     assert(count("-91000-2\"") == 2 && count("-91000-3\"") == 2);
+
+    trace.request("classic", "panel-safe", 100, 0, 0, 92000);
+    trace.defer(92000);
+    assert(!trace.active());
+    lines.clear();
+    cld::log_lines_since(&log_seq, &lines);
+    assert(lines.size() == 2 && count("\"reason\":\"deferred_until_restart\"") == 1);
 }

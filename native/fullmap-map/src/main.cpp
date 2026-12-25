@@ -468,8 +468,12 @@ public:
             }
             if (ok)
                 ok = feeds_->set_fullview(fv, &err);
-            if (!ok && trace)
-                transition_->reject(now_ms());
+            if (trace) {
+                if (!ok)
+                    transition_->reject(now_ms());
+                else if (feeds_->fullview_pending())
+                    transition_->defer(now_ms());
+            }
             if (!ok)
                 log_warn("fullview: %s", err.c_str());
         } else if (cmd == "layout") {
@@ -939,7 +943,15 @@ int serve(Config cfg)
     VideoProducer producer(vc);
     TurnViewYield turnview(cfg.num("cluster") == 1);
     turnview.poll(now_ms());
-    MapFeeds feed(fc, turnview.cluster_enabled(), cfg.num("hud") == 1, (unsigned)cfg.num("hud_fps"));
+    const std::string panel_lock = cfg.str("state_file").empty()
+        ? "/var/opt/fullmap-map/state/fullmap-map.state.conf.panel_lock" : cfg.str("state_file") + ".panel_lock";
+    const std::string panel_lock_record = "dcsm2-link-reset\n";
+    std::string panel_saved;
+    const bool panel_locked = read_whole_file(panel_lock, &panel_saved) && panel_saved == panel_lock_record;
+    if (panel_locked)
+        log_warn("fullscreen guard: using saved lock after loss of the Dcsm2 link");
+    MapFeeds feed(fc, turnview.cluster_enabled(), cfg.num("hud") == 1, (unsigned)cfg.num("hud_fps"),
+                  panel_locked ? PanelAccess::Locked : PanelAccess::Waiting);
     if (cfg.num("hud_test") == 1)
         feed.set_hud_test(true);
     /* The cards' places, as the profile has them: the layout file and the
@@ -1015,8 +1027,9 @@ int serve(Config cfg)
             layouts.read_notices();
         const int64_t now = now_ms();
         const bool was_turnview_paused = turnview.paused();
+        const bool was_cluster_enabled = turnview.cluster_enabled();
         turnview.poll(now);
-        if (turnview.cluster_enabled() != !!feed.cluster())
+        if (turnview.cluster_enabled() != was_cluster_enabled)
             feed.set_cluster(turnview.cluster_enabled());
         if (was_turnview_paused != turnview.paused())
             log_info("Turn View: cluster presentation %s; HUD and user choice preserved",
@@ -1150,6 +1163,12 @@ int serve(Config cfg)
             alt_read_ms = now;
         }
         const bool live = liveness.live(alt_state, producer.last_frame_ms(), now);
+        if (feed.update_panel_access(turnview.dcsm2_link(), live)) {
+            log_warn("fullscreen guard: Dcsm2 link reset with a live panel; released FULLMAP display layers");
+            std::string why;
+            if (!write_request(panel_lock, panel_lock_record, &why))
+                log_warn("fullscreen guard: could not save the lock: %s", why.c_str());
+        }
         producer.set_live(live, now);
         producer.set_pictures(feed.wants_frames());
         feed.set_stream(live, producer.frozen(now), producer.picture(now));
@@ -1160,6 +1179,14 @@ int serve(Config cfg)
         if (turnview.paused() && fs.cluster) {
             fs.state = "idle";
             fs.reason = fullmap_text("Turn View на приборке — FULLMAP приостановлен", "Turn View on cluster; FULLMAP paused");
+        }
+        if (feed.panel_access() == PanelAccess::Locked) {
+            fs.state = "idle";
+            fs.reason = fullmap_text("Полный экран отключён защитой. Выберите стандартный вид и перезапустите МГУ",
+                                     "Fullscreen stopped by protection. Select Standard view and restart the MGU");
+        } else if (feed.panel_access() == PanelAccess::Waiting) {
+            fs.state = "idle";
+            fs.reason = fullmap_text("Ожидание связи с приборкой", "Waiting for the instrument cluster");
         }
         const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(), feed.overspeed_alert());
         /* The frame rate changes the status every second; the log keeps

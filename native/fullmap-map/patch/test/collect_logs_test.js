@@ -148,6 +148,7 @@ var XENV = Object.assign({}, ENV, { WOC_LOGS_ROOT: U, WOC_LOGS_SNAPSHOT: SNAP, W
 var speedStatus = '{"state":"waiting_provider","stage":"reading_speed","reason":"no_fresh_speed","restarts":1}\n';
 mk('run/fullmap-map-speed/status.json', speedStatus);
 mk('run/fullmap-map-speed/sample', '12500 12\n');
+mk('var/opt/fullmap-map/state/fullmap-map.state.conf.panel_lock', 'dcsm2-link-reset\n');
 var mapLog = 'var/opt/fullmap-map/log/fullmap-map.log';
 var oldEvents = [];
 for (i = 0; i < 98; i++) {
@@ -168,6 +169,8 @@ var archive = cp.execFileSync('sh', [path.join(CUR, 'collect-logs.sh'), '-o', ou
 cp.execFileSync('tar', ['-xzf', archive, '-C', out]);
 var A = path.join(out, path.basename(archive).replace(/\.tar\.gz$/, ''));
 function get(n) { return fs.readFileSync(path.join(A, n), 'utf8'); }
+
+assert.strictEqual(get('fullscreen-protection.txt'), 'dcsm2-link-reset\n');
 
 var trace = get('map-transitions.jsonl').trim().split('\n').map(function (line) { return JSON.parse(line); });
 assert.strictEqual(trace.length, 96, 'the newest records across the two log files');

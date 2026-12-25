@@ -159,8 +159,21 @@ function ok(name, cond) {
     var rt1 = bc.parseTpms('statusTargetTyrePressure', { targetPressureTyreFLH: 25, targetPressureTyreFRH: 25, targetPressureTyreRLH: 29, targetPressureTyreRRH: 29 });
     var rt2 = bc.parseTpms('statusTyrePressure', { actualValuePressureTyreFLH: 25, actualValuePressureTyreFRH: 25, actualValuePressureTyreRLH: 25, actualValuePressureTyreRRH: 26 }, rt1.tpms_target);
     var rt3 = bc.parseTpms('statusTyreTemperature', { actualValueTemperatureTyreFLH: 60, actualValueTemperatureTyreFRH: 59, actualValueTemperatureTyreRLH: 60, actualValueTemperatureTyreRRH: 59 });
-    ok('Real ID7 TPMS payloads parsed (offset -50C & target diff)',
-        rt1.tpms_target[2] === 290 && rt2.tpms_p[0] === 250 && rt2.tpms_w[0] === 0 && rt2.tpms_w[2] === 1 && rt3.tpms_t[0] === 10 && rt3.tpms_t[1] === 9);
+    ok('Real ID7 TPMS payloads parsed (offset -40C & target diff)',
+        rt1.tpms_target[2] === 290 && rt2.tpms_p[0] === 250 && rt2.tpms_w[0] === 0 && rt2.tpms_w[2] === 1 && rt3.tpms_t[0] === 20 && rt3.tpms_t[1] === 19);
+
+    var coldTyres = bc.parseTpms('statusTyreTemperature', {
+        actualValueTemperatureTyreFLH: 44, actualValueTemperatureTyreFRH: 45,
+        actualValueTemperatureTyreRLH: 46, actualValueTemperatureTyreRRH: 45
+    });
+    ok('Cold tyre readings match the four stock iDrive temperatures',
+        coldTyres.tpms_t.join(',') === '4,5,6,5');
+    var partialTyres = bc.parseTpms('statusTyreTemperature', {
+        actualValueTemperatureTyreFRH: 65535, actualValueTemperatureTyreRLH: 0,
+        actualValueTemperatureTyreRRH: 35
+    });
+    ok('Missing or unavailable wheels do not prevent decoding the remaining raw temperatures',
+        partialTyres.tpms_t.join(',') === '-999,-999,-40,-5');
 
     var rm1 = bc.parseMedia([
         { key: 'ARTIST', value: { stringValue: '望故乡' } },

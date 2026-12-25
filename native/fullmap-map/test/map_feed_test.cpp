@@ -689,6 +689,11 @@ static void road_band()
     const bool loaded = fv.load_profile(conf, &err) && fv.set_mode("auto", &err);
     MapFeeds feeds(bfc, true, false, 10);
     feeds.set_stream(true, false, Picture::Shown);
+    const auto start_map = [&](const FullViewEngine &mode, bool hud = false) {
+        bfc.fullview = mode;
+        feeds = MapFeeds(bfc, true, hud, 10);
+        feeds.set_stream(true, false, Picture::Shown);
+    };
     std::vector<uint8_t> bspare;
     std::unique_ptr<MapFeed> extra;
     const auto bpump = [&](int64_t ms, const std::vector<uint8_t> *frame) {
@@ -697,7 +702,7 @@ static void road_band()
             if (frame && t % 65 == 0) {
                 bspare.assign(frame->begin(), frame->end());
                 /* A moving map: each frame differs from the last, so a feed
-                 * made by a mode switch gets a whole one and not a repeat of
+                 * made at restart gets a whole one and not a repeat of
                  * a picture it has never seen. The row it differs in is one
                  * no strip copies (0..51, 200..239, 400..479 are theirs), so
                  * every strip's picture stays the frame's own rows. */
@@ -796,7 +801,7 @@ static void road_band()
         FullViewEngine arc_engine;
         const bool arc_loaded = arc_engine.load_profile(arc_conf, &err) && arc_engine.set_mode("center", &err);
         ok("arc: the centre profile loads", arc_loaded);
-        feeds.set_fullview(arc_engine, &err);
+        start_map(arc_engine);
         bpump(1500, &f1);
         const crs::Layer *first = nullptr;
         for (const crs::Layer *x : b.svc->compositor().layers())
@@ -807,8 +812,6 @@ static void road_band()
            has_uniform(b.gpu.graph("map"), first, "u_shape", {249,236,272,112}) &&
            has_uniform(b.gpu.graph("map"), first, "u_fade", {0,0,0,0}));
         ::unlink(arc_conf.c_str());
-        feeds.set_fullview(FullViewEngine(), &err);
-        bpump(1500, &f1);
     }
 
     /* The stock slot. Its rect is in panel pixels (416,120 1088x600), so the
@@ -827,7 +830,7 @@ static void road_band()
         FullViewEngine slot_engine;
         const bool slot_loaded = slot_engine.load_profile(slot_conf, &err) && slot_engine.set_mode("stock", &err);
         ok("slot: the profile loads", slot_loaded);
-        feeds.set_fullview(slot_engine, &err);
+        start_map(slot_engine);
         bpump(1500, &f1);
         const crs::Layer *sv = nullptr;
         for (const crs::Layer *x : b.svc->compositor().layers())
@@ -838,11 +841,9 @@ static void road_band()
            sv && sv->params.rect.x == 416 && sv->params.rect.y == 120 && b.drawing("panel", f1, &with) &&
                has_uniform(b.gpu.graph("panel"), sv, "u_arch", {402}));
         ::unlink(slot_conf.c_str());
-        feeds.set_fullview(FullViewEngine(), &err);
-        bpump(1500, &f1);
     }
 
-    ok("bands: the panel mode taken", feeds.set_fullview(fv, &err) && feeds.status("decode").target == "panel");
+    start_map(fv);
     bpump(1500, &f1);
     ok("bands: the map and its three strips, each with the rows of its own",
        video_layers() == 4 && shown(0) && shown(1) && shown(2) && feeds.status("decode").state == "showing");
@@ -855,7 +856,7 @@ static void road_band()
     /* FullView off puts the map back on its own target and takes every
      * strip's layer with it: that is the moment to let another app hold a
      * place, so the last strip's ask is the sixth one and is refused. */
-    feeds.set_fullview(FullViewEngine(), &err);
+    start_map(FullViewEngine(), true);
     bpump(1500, &f1);
     ok("bands: fullview off, their layers go with the mode",
        video_layers() == 2 && !band_layer(strip[0]) && !band_layer(strip[1]) && !band_layer(strip[2]));
@@ -867,8 +868,7 @@ static void road_band()
     bpump(1500, &f1);
     ok("another app: its layer is the third place, still no strip", video_layers() == 3 && !band_layer(strip[0]));
 
-    ok("bands: the panel mode taken again, with another app holding a place",
-       feeds.set_fullview(fv, &err) && feeds.status("decode").target == "panel");
+    start_map(fv, true);
     bpump(1500, &f1);
     /* The places go to those who asked first: the map, then the strips in the
      * order their profile lists them, so the fifth place is the second
@@ -944,7 +944,6 @@ static void band_budget()
         }
     };
     const std::vector<uint8_t> f1 = atlas(1);
-    pump(200, &f1);
     ok("budget: the panel mode taken, with one strip",
        loaded && feeds.set_fullview(fv, &err) && feeds.status("decode").target == "panel");
     if (!loaded) {
@@ -1038,7 +1037,6 @@ static void band_subrect()
         }
     };
     const std::vector<uint8_t> f1 = atlas(1);
-    pump(200, &f1);
     ok("subrect: the profile with a column cut loads", loaded && feeds.set_fullview(fv, &err));
     if (!loaded) {
         ::unlink(conf.c_str());
@@ -1116,7 +1114,6 @@ static void info_pods()
         }
     };
     const std::vector<uint8_t> f1 = atlas(1);
-    pump(200, &f1);
     ok("info pods: the profile with two cards loads", loaded && feeds.set_fullview(fv, &err));
     if (!loaded) {
         ::unlink(conf.c_str());
@@ -1212,7 +1209,6 @@ static void hud_trip_card()
         }
     };
     const std::vector<uint8_t> f1 = atlas(1);
-    pump(200, &f1);
     ok("hud trip: the profile loads", loaded && feeds.set_fullview(fv, &err));
     if (!loaded) {
         ::unlink(conf.c_str());
@@ -1422,8 +1418,14 @@ static void panel_hud_cards_only_and_bc()
        bc_layer && !bc_layer->params.visible);
 
     FullViewEngine fv_classic = fv_panel;
-    ok("classic: switch fullscreen to CLASSIC", fv_classic.set_mode("classic", &err) &&
-       feeds.set_fullview(fv_classic, &err));
+    const auto start_map = [&](const FullViewEngine &mode) {
+        bfc.fullview = mode;
+        feeds = MapFeeds(bfc, true, false, 10);
+        feeds.set_stream(true, false, Picture::Shown);
+    };
+    ok("classic: select CLASSIC without replacing the fullscreen layer", fv_classic.set_mode("classic", &err) &&
+       feeds.set_fullview(fv_classic, &err) && feeds.fullview_pending());
+    start_map(fv_classic);
     pump(1200, &f1);
     const crs::Layer *classic_map = find_layer(0, crs::Klass::Content, 1088);
     ok("classic: plain video in the whole original map slot", classic_map &&
@@ -1540,7 +1542,28 @@ static void panel_hud_cards_only_and_bc()
        zoomed_map && zoomed_map->params.rect.h == 480 && original_width > 0 && marker_width > original_width &&
        std::abs(zoomed.first - 544) <= 1 && zoomed.second == 76);
     feeds.set_frame_size(1088, 480);
-    ok("classic: return to fullscreen", feeds.set_fullview(fv_panel, &err));
+    const uint32_t classic_layer = feeds.cluster()->presentation().layer;
+    const int classic_socket = feeds.cluster()->fd();
+    ok("classic: fullscreen is saved for restart while the classic map remains visible",
+       feeds.set_fullview(fv_panel, &err) && feeds.fullview_pending());
+    pump(350, &f1);
+    ok("classic: selecting fullscreen keeps the map layer, target and socket",
+       classic_layer && feeds.cluster()->presentation().layer == classic_layer &&
+       feeds.cluster()->presentation().target == "map" && feeds.cluster()->fd() == classic_socket &&
+       feeds.status("decode").fullview_mode == "panel-safe" && !find_layer(1, crs::Klass::Content, 0));
+    ok("classic: selecting the active view again cancels the pending fullscreen",
+       feeds.set_fullview(fv_classic, &err) && !feeds.fullview_pending() &&
+       feeds.cluster()->presentation().layer == classic_layer);
+    ok("classic: save fullscreen again", feeds.set_fullview(fv_panel, &err) && feeds.fullview_pending());
+    feeds.set_cluster(false);
+    pump(200, nullptr);
+    ok("classic: a temporary yield keeps the requested fullscreen pending", feeds.fullview_pending());
+    feeds.set_cluster(true);
+    pump(400, &f1);
+    ok("classic: resuming the cluster restores Classic with fullscreen still pending",
+       feeds.fullview_pending() && feeds.cluster()->fullview().resolved_mode() == FullViewMode::Classic &&
+       feeds.cluster()->presentation().target == "map" && !find_layer(1, crs::Klass::Content, 0));
+    start_map(fv_panel);
     pump(1200, &f1);
     panel_map = find_layer(1, crs::Klass::Content, 1632);
     ok("classic: fullscreen contour returns", panel_map && panel_map->params.visible &&
@@ -1559,10 +1582,12 @@ static void panel_hud_cards_only_and_bc()
     ok("fullscreen: reset zoom", fv_panel.set_panel_scale_pct(100, &err) && feeds.set_fullview(fv_panel, &err));
     pump(500, &f1);
 
-    /* Round-trip stock -> panel-safe and verify immediate recovery + arc preservation. */
-    ok("p0: switch panel-safe -> stock", feeds.set_fullview(fv_stock, &err));
+    /* Round-trip stock -> panel-safe through a restart and verify the arc. */
+    ok("p0: save stock from panel-safe", feeds.set_fullview(fv_stock, &err) && feeds.fullview_pending());
+    start_map(fv_stock);
     pump(400, &f1);
-    ok("p0: switch stock -> panel-safe", feeds.set_fullview(fv_panel, &err));
+    ok("p0: save panel-safe from stock", feeds.set_fullview(fv_panel, &err) && feeds.fullview_pending());
+    start_map(fv_panel);
     pump(1200, &f1);
     panel_map = find_layer(1, crs::Klass::Content, 1632);
     ok("p0: panel-safe recovers showing state and inner-arc contour after stock round-trip",
@@ -1587,6 +1612,36 @@ static void panel_hud_cards_only_and_bc()
     ok("p2: BC pod hides immediately on Off page", bc_layer && !bc_layer->params.visible);
 
     BcStore::instance().set(BcData());
+    feeds = MapFeeds(bfc, true, false, 10, PanelAccess::Waiting);
+    feeds.set_stream(true, false, Picture::Shown);
+    feeds.update_panel_access(Dcsm2Link::Starting, true);
+    pump(300, &f1);
+    ok("fullscreen protection: no panel connection while Dcsm2 starts",
+       !feeds.cluster() && !find_layer(1, crs::Klass::Content, 0));
+    feeds.update_panel_access(Dcsm2Link::Ready, true);
+    pump(600, &f1);
+    const uint32_t protected_layer = feeds.cluster() ? feeds.cluster()->presentation().layer : 0;
+    ok("fullscreen protection: a stable Dcsm2 link opens the panel", protected_layer != 0);
+    ok("fullscreen protection: an intermittent missing status keeps the current panel",
+       !feeds.update_panel_access(Dcsm2Link::Unknown, true) && feeds.cluster() &&
+       feeds.cluster()->presentation().layer == protected_layer);
+    ok("fullscreen protection: a confirmed loss with the map idle does not latch",
+       !feeds.update_panel_access(Dcsm2Link::Lost, false) && feeds.panel_access() == PanelAccess::Waiting);
+    feeds.update_panel_access(Dcsm2Link::Ready, true);
+    pump(600, &f1);
+    ok("fullscreen protection: loss during a live map releases the panel and its automatic HUD cards",
+       feeds.update_panel_access(Dcsm2Link::Lost, true) && !feeds.cluster() && !feeds.hud_feed());
+    feeds.update_panel_access(Dcsm2Link::Ready, true);
+    feeds.set_cluster(false);
+    feeds.set_cluster(true);
+    pump(300, &f1);
+    ok("fullscreen protection: link recovery and resuming cluster cannot reopen the panel",
+       feeds.panel_access() == PanelAccess::Locked && !find_layer(1, crs::Klass::Content, 0));
+    feeds = MapFeeds(bfc, true, false, 10, PanelAccess::Locked);
+    ok("fullscreen protection: the saved lock blocks fullscreen at the next start", !feeds.cluster());
+    bfc.fullview = fv_stock;
+    feeds = MapFeeds(bfc, true, false, 10, PanelAccess::Locked);
+    ok("fullscreen protection: Standard remains available after restart", feeds.cluster() != nullptr);
     ::unlink(conf.c_str());
 }
 
@@ -1876,11 +1931,12 @@ static void id7_guidance_visibility_and_crop()
     ok("id7 e2e: keep the live panel when selecting the stock map",
        feeds.set_fullview(fv_stock, &err) && feeds.status("decode").fullview_pending);
     pump(450, false);
-    ok("id7 e2e: pending stock mode retains More map until the next start",
+    ok("id7 e2e: pending stock mode retains More map until restart",
        feeds.status("decode").fullview_pending && feeds.cluster()->presentation().extended);
-    feeds.set_cluster(false);
-    feeds.set_cluster(true);
-    ok("id7 e2e: the next cluster map start takes the saved stock mode",
+    bfc.fullview = feeds.fullview();
+    feeds = MapFeeds(bfc, true, false, 10);
+    feeds.set_stream(true, false, Picture::Shown);
+    ok("id7 e2e: restart takes the saved stock mode",
        !feeds.status("decode").fullview_pending);
     pump(300, true);
     /* Stationary stream (repeat only) AND moving stream must both show turn & trip cards. */
@@ -1902,7 +1958,7 @@ static void id7_guidance_visibility_and_crop()
     ok("id7 e2e: choosing More map from stock saves it without replacing the stock layer",
        feeds.set_fullview(more, &err) && feeds.status("decode").fullview_pending);
     pump(500, true);
-    ok("id7 e2e: stock layer and socket stay live until the next map start",
+    ok("id7 e2e: stock layer and socket stay live until restart",
        stock_ref && feeds.cluster()->presentation().layer == stock_ref &&
        feeds.cluster()->presentation().target == stock_target && feeds.cluster()->fd() == stock_socket);
 

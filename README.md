@@ -18,6 +18,16 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.18
+
+- Fresh installations start in Standard view. A change such as Classic to
+  fullscreen that needs another layer takes effect after restarting the head unit.
+- Fullscreen waits for a stable instrument cluster connection. If the link
+  resets while FULLMAP is showing the fullscreen map, protection releases
+  its layers and keeps fullscreen disabled across restarts. Standard and
+  Classic remain available.
+- Corrected tyre temperature readings in Celsius.
+
 ### What's new in 3.1.17
 
 - More map changes the edge of the existing fullscreen layer. A view that
@@ -282,6 +292,16 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.18
+
+- При первой установке включается «Стандартный вид». Если для перехода,
+  например из «Классического» в полный экран, нужен другой слой, выбранный
+  вид применяется после перезапуска МГУ.
+- Полноэкранная карта ждёт устойчивой связи с приборкой. При сбросе связи
+  FULLMAP освобождает свои слои и блокирует повторное включение полного
+  экрана после перезапуска. «Стандартный» и «Классический» виды доступны.
+- Исправлены показания температуры шин в градусах Цельсия.
 
 ### Что изменено в 3.1.17
 

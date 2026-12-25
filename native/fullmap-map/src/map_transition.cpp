@@ -59,6 +59,11 @@ void MapTransition::reject(int64_t now)
     finish("rejected", now);
 }
 
+void MapTransition::defer(int64_t now)
+{
+    finish("deferred_until_restart", now);
+}
+
 void MapTransition::observe(const MapPresentation &map, const std::string &state, int64_t now)
 {
     if (now - started_ >= kWindowMs) {

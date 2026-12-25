@@ -407,16 +407,23 @@ function parseEnergy(field, v) {
     return Object.keys(patch).length ? patch : null;
 }
 
-function pickWheelArray(v) {
-    if (Array.isArray(v)) return v;
+var RAW_TPMS_WHEELS = {
+    statusTyrePressure: 'actualValuePressureTyre',
+    statusTargetTyrePressure: 'targetPressureTyre',
+    statusTyreTemperature: 'actualValueTemperatureTyre'
+};
+
+function pickWheels(field, v) {
+    if (Array.isArray(v)) return { values: v, raw: false };
     if (!v || typeof v !== 'object') return null;
-    if (Array.isArray(v.values)) return v.values;
-    if (Array.isArray(v.tyres)) return v.tyres;
-    if (Array.isArray(v.wheels)) return v.wheels;
+    if (Array.isArray(v.values)) return { values: v.values, raw: false };
+    if (Array.isArray(v.tyres)) return { values: v.tyres, raw: false };
+    if (Array.isArray(v.wheels)) return { values: v.wheels, raw: false };
+    var prefix = RAW_TPMS_WHEELS[field];
+    var raw = ['FLH', 'FRH', 'RLH', 'RRH'].map(function (suffix) { return prefix + suffix; });
+    if (raw.some(function (key) { return Object.prototype.hasOwnProperty.call(v, key); }))
+        return { values: raw.map(function (key) { return v[key]; }), raw: true };
     var keys = [
-        ['actualValuePressureTyreFLH', 'actualValuePressureTyreFRH', 'actualValuePressureTyreRLH', 'actualValuePressureTyreRRH'],
-        ['targetPressureTyreFLH', 'targetPressureTyreFRH', 'targetPressureTyreRLH', 'targetPressureTyreRRH'],
-        ['actualValueTemperatureTyreFLH', 'actualValueTemperatureTyreFRH', 'actualValueTemperatureTyreRLH', 'actualValueTemperatureTyreRRH'],
         ['frontLeft', 'frontRight', 'rearLeft', 'rearRight'],
         ['fl', 'fr', 'rl', 'rr'],
         ['FL', 'FR', 'RL', 'RR']
@@ -424,26 +431,23 @@ function pickWheelArray(v) {
     for (var i = 0; i < keys.length; i++) {
         var k = keys[i];
         if (k[0] in v || k[1] in v || k[2] in v || k[3] in v)
-            return [v[k[0]], v[k[1]], v[k[2]], v[k[3]]];
+            return { values: [v[k[0]], v[k[1]], v[k[2]], v[k[3]]], raw: false };
     }
     return null;
 }
 
 function parseTpms(field, v, prevTargets, prevPress) {
-    var arr = pickWheelArray(v);
-    if (!arr) return null;
-    var isRawStruct = v && !Array.isArray(v) && (
-        'actualValuePressureTyreFLH' in v ||
-        'targetPressureTyreFLH' in v ||
-        'actualValueTemperatureTyreFLH' in v
-    );
+    if (!Object.prototype.hasOwnProperty.call(RAW_TPMS_WHEELS, field)) return null;
+    var reading = pickWheels(field, v);
+    if (!reading) return null;
+    var arr = reading.values;
     var patch = {};
     var i;
     if (field === 'statusTyrePressure') {
         var p = [-1, -1, -1, -1];
         for (i = 0; i < 4; i++) {
             var rawP = arr[i] && typeof arr[i] === 'object' ? arr[i].pressure : arr[i];
-            if (isRawStruct)
+            if (reading.raw)
                 p[i] = (finiteNum(rawP) && rawP > 0 && rawP < 100) ? Math.round(rawP * 10) : -1;
             else
                 p[i] = normalizePressKpa(rawP);
@@ -453,7 +457,7 @@ function parseTpms(field, v, prevTargets, prevPress) {
         var tp = [-1, -1, -1, -1];
         for (i = 0; i < 4; i++) {
             var rawT = arr[i] && typeof arr[i] === 'object' ? arr[i].pressure : arr[i];
-            if (isRawStruct)
+            if (reading.raw)
                 tp[i] = (finiteNum(rawT) && rawT > 0 && rawT < 100) ? Math.round(rawT * 10) : -1;
             else
                 tp[i] = normalizePressKpa(rawT);
@@ -463,8 +467,9 @@ function parseTpms(field, v, prevTargets, prevPress) {
         var tc = [-999, -999, -999, -999];
         for (i = 0; i < 4; i++) {
             var rawC = arr[i] && typeof arr[i] === 'object' ? arr[i].temperature : arr[i];
-            if (isRawStruct)
-                tc[i] = (finiteNum(rawC) && rawC > 0 && rawC < 200) ? Math.round(rawC - 50) : -999;
+            // BMW encodes Celsius as °C + 40. Values outside -40…150 °C are unavailable.
+            if (reading.raw)
+                tc[i] = Number.isInteger(rawC) && rawC >= 0 && rawC <= 190 ? rawC - 40 : -999;
             else
                 tc[i] = normalizeTempC(rawC);
         }

@@ -881,6 +881,14 @@ over a file of its own build. **Never `systemctl stop` or `restart` aapd.**
 
 ### Safety
 
+- A fresh installation uses the Standard view. Selecting a view that needs
+  a different live scene saves the choice for the next FULLMAP start.
+  Fullscreen waits for two seconds of Dcsm2 availability reported by the
+  shared renderer. If the link drops or resets during an active fullscreen
+  stream, FULLMAP releases its display layers and records a fullscreen lock
+  across restarts. Standard and Classic are still available. The diagnostic
+  archive includes the lock record when present. The map service has a
+  separate limit of three starts per minute if its process keeps failing.
 - Every head-unit variant runs, HIGH F included (0.8.2 refused it).
   Nothing of ours runs only where the variant cannot be read: a kernel
   command line with no `hwvariant=`, or two that disagree (PATCH.md

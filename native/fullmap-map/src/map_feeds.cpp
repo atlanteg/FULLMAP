@@ -42,9 +42,9 @@ bool same_hud_cards(const FullViewProfile &a, const FullViewProfile &b)
 
 }  // namespace
 
-MapFeeds::MapFeeds(const FeedConfig &base, bool cluster, bool hud, unsigned hud_fps)
-    : base_(base), hud_fps_(hud_fps), cluster_on_(cluster), hud_on_(hud), frame_w_(base.video.w),
-      frame_h_(base.video.h)
+MapFeeds::MapFeeds(const FeedConfig &base, bool cluster, bool hud, unsigned hud_fps, PanelAccess panel_access)
+    : base_(base), hud_fps_(hud_fps), cluster_on_(cluster), hud_on_(hud), panel_access_(panel_access),
+      frame_w_(base.video.w), frame_h_(base.video.h)
 {
     base_.target = cluster_target(base.target);
     if (base_.target.empty()) {
@@ -65,11 +65,12 @@ MapFeeds::MapFeeds(const FeedConfig &base, bool cluster, bool hud, unsigned hud_
 void MapFeeds::follow()
 {
     const FullViewProfile &profile = base_.fullview.profile();
-    const bool want_hud_cards_only = !hud_on_ && cluster_on_ && base_.fullview.enabled() &&
+    const bool want_cluster = cluster_on_ && panel_access() == PanelAccess::Ready;
+    const bool want_hud_cards_only = !hud_on_ && want_cluster && base_.fullview.enabled() &&
                                      base_.fullview.resolved_mode() != FullViewMode::Classic &&
                                      ((profile.trip_pod.enabled && profile.trip_pod.hud) ||
                                       (profile.guidance_pod.enabled && profile.guidance_pod.hud));
-    const bool want_hud = hud_on_ || want_hud_cards_only;
+    const bool want_hud = (hud_on_ && panel_access() != PanelAccess::Locked) || want_hud_cards_only;
     if (hud_ && (!want_hud || hud_->hud_cards_only() != want_hud_cards_only)) {
         /* its connection closes: the renderer drops its layer and lets the
          * HUD's slot go (or recreates it when switching between map+cards and cards-only) */
@@ -103,12 +104,11 @@ void MapFeeds::follow()
         else
             log_info("hud: on, at most %u frames a second", hud_fps_);
     }
-    if (cluster_on_ != !!cluster_) {
+    if (want_cluster != !!cluster_) {
         /* off, its connection closes: the renderer drops its layer and the
          * KOMBI shows its own content again */
-        if (cluster_on_) {
+        if (want_cluster) {
             cluster_.reset(new MapFeed(base_));
-            fullview_deferred_ = false;
             cluster_->set_frame_size(frame_w_, frame_h_);
             cluster_->set_phone_cards(phone_cards_off_);
             cluster_->set_pod_shift(shift_, map_shift_);
@@ -121,21 +121,46 @@ void MapFeeds::follow()
                 hud_->hold(&copy_, id_);
             cluster_.reset();
         }
-        log_info("cluster: %s", cluster_on_ ? "on" : "off");
+        log_info("cluster: %s", want_cluster ? "on" : "off");
     }
+}
+
+PanelAccess MapFeeds::panel_access() const
+{
+    return cluster_on_ && base_.target == "panel" ? panel_access_ : PanelAccess::Ready;
+}
+
+bool MapFeeds::update_panel_access(Dcsm2Link link, bool live)
+{
+    if (panel_access_ == PanelAccess::Locked)
+        return false;
+    const bool has_panel_layer = base_.target == "panel" && cluster_ && cluster_->has_map_layer();
+    const bool lost_live_panel = has_panel_layer && live &&
+        (link == Dcsm2Link::Lost || link == Dcsm2Link::Starting);
+    // Unknown is not a disconnect. Keep an existing layer, but wait for
+    // confirmation before opening a new full-panel connection.
+    const auto next = lost_live_panel ? PanelAccess::Locked :
+        link == Dcsm2Link::Ready || (has_panel_layer && link == Dcsm2Link::Unknown)
+            ? PanelAccess::Ready : PanelAccess::Waiting;
+    if (next != panel_access_) {
+        panel_access_ = next;
+        follow();
+    }
+    return lost_live_panel;
 }
 
 bool MapFeeds::set_target(const std::string &name)
 {
     const std::string t = cluster_target(name);
-    if (t.empty() || (cluster_ && !cluster_->set_target(t)))
+    if (t.empty() || (t == "panel" && panel_access_ != PanelAccess::Ready) ||
+        (cluster_ && !cluster_->set_target(t)))
         return false;
     /* A direct target choice is the original tool's command: it wins over
      * FullView until a fullview command chooses a mode again. */
     std::string fv_err;
     base_.fullview.set_mode("off", &fv_err);
     base_.target = t;
-    fullview_deferred_ = false;
+    pending_fullview_.reset();
     follow();
     return true;
 }
@@ -155,7 +180,29 @@ bool MapFeeds::set_fullview(const FullViewEngine &fullview, std::string *err)
     }
     const bool changed = fullview.enabled() != base_.fullview.enabled() ||
                          t != base_.target ||
+                         fullview.settings().transparent != base_.fullview.settings().transparent ||
                          fullview.status_text() != base_.fullview.status_text();
+    if (!changed) {
+        pending_fullview_.reset();
+        return true;
+    }
+    if (cluster_ && cluster_->set_panel_fullview(fullview)) {
+        base_.fullview = fullview;
+        base_.target = t;
+        pending_fullview_.reset();
+        return true;
+    }
+    const bool changing_view = t != base_.target ||
+        fullview.settings().mode != base_.fullview.settings().mode ||
+        fullview.resolved_mode() != base_.fullview.resolved_mode();
+    const bool running_map = cluster_ ? cluster_->has_map_layer() : live_;
+    if (pending_fullview_ || (changing_view && running_map)) {
+        // Keep the active layout even if Turn View temporarily takes the cluster.
+        // The saved setting becomes active when FULLMAP starts again.
+        pending_fullview_ = std::make_unique<FullViewEngine>(fullview);
+        log_info("fullview: %s, saved for restart", pending_fullview_->status_text().c_str());
+        return true;
+    }
     /* The HUD draws the profile's cards too (the arrival card above its
      * arrow), and a feed keeps the profile it was made with. Only a change
      * that touches them needs a new HUD feed: the map there is the phone's
@@ -171,39 +218,17 @@ bool MapFeeds::set_fullview(const FullViewEngine &fullview, std::string *err)
         !(base_.fullview.enabled() != fullview.enabled() && has_hud_card);
     base_.fullview = fullview;
     base_.target = t;
-    if (!changed && fullview_deferred_)
-        return true;
-    if (changed && cluster_) {
-        const auto &active = cluster_->fullview();
-        if (cluster_->set_panel_fullview(fullview) ||
-            (fullview_deferred_ && active.status_text() == fullview.status_text() &&
-             active.settings().transparent == fullview.settings().transparent)) {
-            fullview_deferred_ = false;
-            return true;
-        }
-        const auto active_mode = active.settings().mode;
-        const auto requested_mode = fullview.settings().mode;
-        const bool switching_extension = active_mode != requested_mode &&
-            (active_mode == FullViewMode::PanelExtended || requested_mode == FullViewMode::PanelExtended);
-        if (cluster_->has_map_layer() && (fullview_deferred_ || switching_extension)) {
-            // A live layer belongs to one renderer target. Keep that scene
-            // until the map next starts when a uniform update can't do it.
-            fullview_deferred_ = true;
-            log_info("fullview: %s, saved for the next cluster map start", fullview.status_text().c_str());
-            return true;
-        }
-    }
-    fullview_deferred_ = false;
+    pending_fullview_.reset();
     std::vector<uint8_t> saved;
-    const bool had_latest = changed && cluster_ && cluster_->latest(&saved);
-    if (changed && cluster_) {
+    const bool had_latest = cluster_ && cluster_->latest(&saved);
+    if (cluster_) {
         if (hud_ && !hud_->hud_cards_only() && hud_->picture_elsewhere() && had_latest) {
             copy_ = saved;
             hud_->hold(&copy_, id_);
         }
         cluster_.reset();
     }
-    if (changed && !hud_cards_same)
+    if (!hud_cards_same)
         hud_.reset();
     /* The panel has a scene id of its own, so the HUD keeps running beside it.
      * A car that refuses the panel's id falls back to the HUD's, and then the
@@ -315,10 +340,12 @@ void MapFeeds::set_overspeed_alert(bool on)
 
 void MapFeeds::set_speed_limit_shade(bool shade)
 {
+    if (pending_fullview_)
+        pending_fullview_->set_speed_limit_shade(shade);
     if (base_.fullview.settings().speed_limit_shade == shade)
         return;
     base_.fullview.set_speed_limit_shade(shade);
-    if (cluster_ && !fullview_deferred_ && !cluster_->has_live_panel_edge() &&
+    if (cluster_ && !pending_fullview_ && !cluster_->has_live_panel_edge() &&
         base_.fullview.resolved_mode() == FullViewMode::PanelSoft)
         rebuild_cluster();
     else if (cluster_)
@@ -455,12 +482,21 @@ FeedStatus MapFeeds::status(const std::string &decode, const std::string &stream
         s.target = base_.target;
         s.page = decode;
         s.guide_hold = base_.guide_hold;
+        s.fullview_mode = base_.fullview.mode_name();
+        s.fullview_car = base_.fullview.profile().car_code;
+        s.fullview_compatibility = base_.fullview.profile().compatibility;
+        s.fullview_soft_edge = base_.fullview.supports_soft_edge();
+        s.fullview_map_extension = base_.fullview.supports_map_extension();
+        s.fullview_scale_pct = base_.fullview.settings().scale_pct;
+        s.fullview_panel_scale_pct = base_.fullview.settings().panel_scale_pct;
+        s.fullview_offset_x = base_.fullview.settings().offset_x;
+        s.fullview_offset_y = base_.fullview.settings().offset_y;
     }
     s.speed_limit_shade = base_.fullview.settings().speed_limit_shade;
-    s.fullview_pending = fullview_deferred_ && cluster_;
+    s.fullview_pending = fullview_pending();
     if (s.fullview_pending) {
-        s.fullview_mode = base_.fullview.mode_name();
-        const auto &requested = base_.fullview.settings();
+        s.fullview_mode = pending_fullview_->mode_name();
+        const auto &requested = pending_fullview_->settings();
         s.fullview_scale_pct = requested.scale_pct;
         s.fullview_panel_scale_pct = requested.panel_scale_pct;
         s.fullview_offset_x = requested.offset_x;

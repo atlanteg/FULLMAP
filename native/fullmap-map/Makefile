@@ -424,6 +424,6 @@ $(BUILD)/host/fullmap_speed_test: test/fullmap_speed_test.cpp src/speed_overlay.
 $(BUILD)/host/speed_overlay_test $(BUILD)/host/bc_overlay_test: src/fullmap_speed_font.h
 $(BUILD)/host/speed_overlay_test $(BUILD)/host/bc_overlay_test $(BUILD)/host/fullmap_speed_test: src/fullmap_locale.h src/fullmap_card_assets.h
 
-$(BUILD)/host/turnview_yield_test: test/turnview_yield_test.cpp src/turnview_yield.h
+$(BUILD)/host/turnview_yield_test: test/turnview_yield_test.cpp src/turnview_yield.h src/dcsm2_link.h
 	mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -Isrc -o $@ test/turnview_yield_test.cpp

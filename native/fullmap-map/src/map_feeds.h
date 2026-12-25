@@ -39,15 +39,21 @@
 #include <string>
 #include <vector>
 
+#include "dcsm2_link.h"
 #include "map_feed.h"
 
 namespace woc {
+
+enum class PanelAccess { Waiting, Ready, Locked };
 
 class MapFeeds {
 public:
     /* base: the cluster's feed; cluster, hud: each on from the start, the
      * HUD at hud_fps frames a second at most. */
-    MapFeeds(const FeedConfig &base, bool cluster, bool hud, unsigned hud_fps);
+    MapFeeds(const FeedConfig &base, bool cluster, bool hud, unsigned hud_fps,
+             PanelAccess panel_access = PanelAccess::Ready);
+    bool update_panel_access(Dcsm2Link link, bool live);
+    PanelAccess panel_access() const;
 
     /* Where the cluster's map goes ("map", "sail", "panel"); false (nothing
      * changed) for a target the renderer has not got. The HUD's feed goes
@@ -58,7 +64,8 @@ public:
      * target. False with *err when the renderer has no target the mode needs;
      * the previous FullView setting stays. */
     bool set_fullview(const FullViewEngine &fullview, std::string *err);
-    const FullViewEngine &fullview() const { return base_.fullview; }
+    const FullViewEngine &fullview() const { return pending_fullview_ ? *pending_fullview_ : base_.fullview; }
+    bool fullview_pending() const { return !!pending_fullview_; }
     /* The cluster and the HUD on or off, each at once. */
     void set_cluster(bool on);
     void set_hud(bool on);
@@ -126,15 +133,16 @@ private:
     void feed_hud(int64_t now_ms);
 
     FeedConfig base_;
+    std::unique_ptr<FullViewEngine> pending_fullview_;
     unsigned hud_fps_;
     bool cluster_on_, hud_on_;
+    PanelAccess panel_access_;
     std::unique_ptr<MapFeed> cluster_, hud_;
     std::vector<uint8_t> copy_;   /* a picture on its way from one feed to the other */
     uint64_t id_ = 0;   /* the newest frame's */
     uint32_t frame_w_ = 0, frame_h_ = 0;
     bool phone_cards_off_ = false;
     bool live_ = false, frozen_ = false;
-    bool fullview_deferred_ = false;
     Picture picture_ = Picture::None;
     bool hud_test_ = false;   /* the test picture on the HUD */
     /* Where the cards sit, kept for a cluster feed made later. */

@@ -20,6 +20,7 @@ public:
     MapTransition(std::string version, std::string boot_id);
     void request(const std::string &from, const std::string &mode, unsigned zoom, int x, int y, int64_t now);
     void reject(int64_t now);
+    void defer(int64_t now);
     bool active() const { return !id_.empty(); }
     void observe(const MapPresentation &map, const std::string &state, int64_t now);
     void observe_renderer(const std::string &report, int64_t now);

@@ -5,6 +5,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 using woc::TurnViewYield;
+using woc::Dcsm2Link;
 static int failures;
 static void ok(const char *n, bool yes) { std::printf("%s %s\n",yes?"ok":"FAIL",n); if(!yes)++failures; }
 static std::string snapshot(const std::string &rows = "") {
@@ -25,6 +26,17 @@ int main() {
  ok("settings JSON cannot masquerade as renderer state",!TurnViewYield::parse("{\"enabled\":true,\"picture\":\"cluster\"}\n",&hit));
  ok("truncated file rejected",!TurnViewYield::parse(shown.substr(0,shown.size()-1),&hit));
  ok("unknown relevant layer state rejected",!TurnViewYield::parse(snapshot("layer 7 video of turnview on map, content z 0: unknown\n"),&hit));
+ TurnViewYield link(true);
+ link.observe(snapshot("dcsm: Dcsm2 not available yet; subscription: no answer yet\n"), "boot", 0);
+ ok("Dcsm2 not yet available is not a confirmed loss", link.dcsm2_link() == Dcsm2Link::Unknown);
+ link.observe(snapshot("dcsm: Dcsm2 available for 1 s; subscription: no answer yet\n"), "early", 1000);
+ ok("Dcsm2 must be stable before the fullscreen layer starts", link.dcsm2_link() == Dcsm2Link::Starting);
+ link.observe(snapshot("dcsm: Dcsm2 available for 2 s; subscription: event 0x8007 accepted\n"), "ready", 2000);
+ ok("a stable Dcsm2 link permits fullscreen", link.dcsm2_link() == Dcsm2Link::Ready);
+ link.observe(snapshot("dcsm: Dcsm2 not available for 0 s; subscription: no answer yet\n"), "lost", 3000);
+ ok("a fresh renderer snapshot identifies an explicit Dcsm2 loss", link.dcsm2_link() == Dcsm2Link::Lost);
+ link.unavailable();
+ ok("an unreadable snapshot cannot make a stale link loss authoritative", link.dcsm2_link() == Dcsm2Link::Unknown);
  TurnViewYield y(true);
  ok("no TurnView installed does not prevent normal map startup",y.cluster_enabled());
  y.observe(shown,"a",0);ok("yield immediate, requested switch kept",y.paused()&&y.cluster_requested()&&!y.cluster_enabled());

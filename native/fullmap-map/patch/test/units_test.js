@@ -27,6 +27,11 @@ function unit(name) {
 }
 function list(u, k) { return (u[k] || []).join(' ').split(/\s+/).filter(Boolean); }
 
+var map = unit('fullmap-map.service');
+assert.deepStrictEqual(map.StartLimitIntervalSec, ['60']);
+assert.deepStrictEqual(map.StartLimitBurst, ['3']);
+assert(!map.StartLimitAction && !map.FailureAction, 'map retries never request a system action');
+
 NEW.forEach(function (name) {
     var u = unit(name);
     assert(c.units.some(function (x) { return x.name === name; }), name + ' installed');

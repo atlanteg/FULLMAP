@@ -68,6 +68,7 @@ for f in /var/opt/fullmap-map/journal/journal.log*; do
 done
 copy /var/opt/fullmap-map/boot-recovery.json boot-recovery.json
 copy /var/opt/fullmap-map/shutdown boot-recovery-shutdown
+copy "${WOC_LOGS_ROOT:-}/var/opt/fullmap-map/state/fullmap-map.state.conf.panel_lock" fullscreen-protection.txt
 
 for f in /run/cluster-render/*; do
     copy "$f" "run-cluster-render-${f##*/}"

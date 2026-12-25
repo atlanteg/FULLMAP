@@ -19,6 +19,7 @@
 #include <ctime>
 #include <sstream>
 #include <string>
+#include "dcsm2_link.h"
 
 namespace woc {
 class TurnViewYield {
@@ -29,6 +30,7 @@ public:
     bool cluster_requested() const { return requested_; }
     bool cluster_enabled() const { return requested_ && !paused_; }
     bool paused() const { return paused_; }
+    Dcsm2Link dcsm2_link() const { return dcsm2_link_; }
 
     // A complete renderer snapshot, not a search for a substring in logs.
     static bool parse(const std::string &text, bool *active)
@@ -63,13 +65,18 @@ public:
         if (!parse(text, &active)) { unavailable(); return; }
         if (revision == revision_) return;
         revision_ = revision;
+        dcsm2_link_ = dcsm2_link_from_status(text);
         if (active) { paused_ = true; clear_count_ = 0; return; }
         if (!paused_) return;
         if (!clear_count_) clear_since_ = now;
         ++clear_count_;
         if (clear_count_ >= 2 && now - clear_since_ >= 750) { paused_ = false; clear_count_ = 0; }
     }
-    void unavailable() { clear_count_ = 0; } // never interpret absence/malformed data as "off"
+    void unavailable()
+    {
+        clear_count_ = 0; // never interpret missing Turn View data as "off"
+        dcsm2_link_ = Dcsm2Link::Unknown;
+    }
     void poll(long long now)
     {
         if (last_poll_ >= 0 && now - last_poll_ < 250) return;
@@ -102,6 +109,7 @@ public:
 private:
     bool requested_, paused_ = false;
     std::string file_, revision_;
+    Dcsm2Link dcsm2_link_ = Dcsm2Link::Unknown;
     unsigned clear_count_ = 0;
     long long clear_since_ = 0, last_poll_ = -1;
 };

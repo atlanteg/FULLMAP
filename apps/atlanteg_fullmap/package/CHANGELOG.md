@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 3.1.18
+
+- A fresh install starts in Standard. View changes that need a different layer take effect after restart.
+- Fullscreen waits for Dcsm2. If the link resets while FULLMAP is presenting the fullscreen map, it releases its layers and records a fullscreen lock for the next start.
+- The map service has a three-start limit per minute. The fullscreen lock is included in the diagnostic archive.
+- Corrected Celsius tyre temperature readings.
+
 ## 3.1.17
 
 - «Больше карты» меняет контур существующего полноэкранного слоя. Если выбранному виду нужен другой слой, настройка применяется при следующем запуске карты на приборке.
