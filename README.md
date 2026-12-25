@@ -18,6 +18,12 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.17
+
+- More map changes the edge of the existing fullscreen layer. A view that
+  needs a different layer takes effect the next time the cluster map starts.
+- The fullscreen Trip card shows the car's total mileage (ODO) when available.
+
 ### What's new in 3.1.16
 
 - FULLMAP shows a restart warning when the installed map engine is waiting
@@ -276,6 +282,14 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.17
+
+- «Больше карты» меняет контур существующего полноэкранного слоя. Если для
+  выбранного вида нужен другой слой, он включится при следующем запуске
+  карты на приборке.
+- В полноэкранной карточке БК «Поездка» отображается общий пробег (ODO),
+  если машина передаёт его значение.
 
 ### Что изменено в 3.1.16
 

@@ -937,7 +937,8 @@ class WazeClusterControl extends EventEmitter {
         }
         const car = s.fullview_car && s.fullview_car !== 'unknown' ? s.fullview_car : t('not recognised');
         const compat = t(FULLVIEW_COMPAT_WORDS[s.fullview_compatibility] || FULLVIEW_COMPAT_WORDS.unknown);
-        const warn = s.fullview_warning ? ` — ${s.fullview_warning}` : '';
+        const warn = s.fullview_pending ? afterRestart(true)
+            : s.fullview_warning ? ` — ${s.fullview_warning}` : '';
         return t('Car: {0} ({1}){2}', car, compat, warn);
     }
 

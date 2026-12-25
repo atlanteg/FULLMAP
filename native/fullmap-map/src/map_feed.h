@@ -154,6 +154,7 @@ struct FeedStatus {
     bool fullview_retain_cluster_elements = true;
     bool fullview_experimental = false;
     std::string fullview_warning;
+    bool fullview_pending = false;
     int fullview_scale_pct = 100;   /* 50-300, around the profile's map area */
     unsigned fullview_panel_scale_pct = 100;
     int fullview_offset_x = 0, fullview_offset_y = 0;   /* scene pixels */
@@ -248,6 +249,10 @@ public:
      * nothing while the numbers are unchanged. Call once a second. */
     void refresh_alert(int64_t now_ms);
     void set_speed_limit_shade(bool shade);
+    bool set_panel_fullview(const FullViewEngine &fullview);
+    const FullViewEngine &fullview() const { return cfg_.fullview; }
+    bool has_map_layer() const { return layer_ != 0; }
+    bool has_live_panel_edge() const { return layer_ && live_panel_edge_; }
     /* Until poll() has work: a scaled frame to take, or the next one due
      * (-1: none). */
     int64_t wake_in_ms(int64_t now_ms) const;
@@ -298,7 +303,7 @@ public:
 
 private:
     void make_layer();
-    void apply_speed_limit_shade();
+    void apply_panel_edge(const FullViewPlan &plan);
     /* Plan 1: old-iOS fallback applies only on the regular "map" target. */
     bool old_ios_fallback() const
     {
@@ -392,6 +397,7 @@ private:
     StockVideoClient client_;
     cr::Host host_;   /* the feed's target's host, from the renderer's events */
     uint32_t layer_ = 0;
+    bool live_panel_edge_ = false;
     bool extension_selected_ = false;
     /* The rim values last pushed to the renderer, to avoid a round trip on
      * every tick while the reading is unchanged. alert_capable_ is fixed at

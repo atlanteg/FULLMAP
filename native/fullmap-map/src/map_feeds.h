@@ -134,6 +134,7 @@ private:
     uint32_t frame_w_ = 0, frame_h_ = 0;
     bool phone_cards_off_ = false;
     bool live_ = false, frozen_ = false;
+    bool fullview_deferred_ = false;
     Picture picture_ = Picture::None;
     bool hud_test_ = false;   /* the test picture on the HUD */
     /* Where the cards sit, kept for a cluster feed made later. */

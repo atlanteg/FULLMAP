@@ -64,6 +64,7 @@ function createStateMachine(initialPage, onEmit) {
     var state = {
         page: PAGES.indexOf(initialPage) >= 0 ? initialPage : 'trip',
         trip_km_x10: -1,
+        odometer_km: -1,
         drive_min: -1,
         fuel_x10: -1,
         inst_fuel_x10: -1,
@@ -100,6 +101,7 @@ function createStateMachine(initialPage, onEmit) {
         return {
             page: state.page,
             trip_km_x10: state.trip_km_x10,
+            odometer_km: state.odometer_km,
             drive_min: state.drive_min,
             fuel_x10: state.fuel_x10,
             inst_fuel_x10: state.inst_fuel_x10,
@@ -342,6 +344,11 @@ function parseKombi(field, v) {
               : finiteNum(v.totalRange) ? v.totalRange : null;
         if (r !== null && r >= 0 && r < 10000)
             patch.range_km = Math.round(r);
+        // BMW sends the vehicle total in kilometres, with 0xffffff as unavailable.
+        if (Object.prototype.hasOwnProperty.call(v, 'mileageKilometre')) {
+            var km = v.mileageKilometre;
+            patch.odometer_km = Number.isInteger(km) && km >= 0 && km < 0xffffff ? km : -1;
+        }
     } else if (field === 'displayRangeElectricVehicle') {
         var er = finiteNum(v.displayRangeElectricVehicle) && v.displayRangeElectricVehicle < 4090
                ? v.displayRangeElectricVehicle
@@ -532,6 +539,7 @@ function formatSharedFile(s) {
     var lines = [
         'page=' + s.page,
         'trip_km_x10=' + s.trip_km_x10,
+        'odometer_km=' + s.odometer_km,
         'drive_min=' + s.drive_min,
         'fuel_x10=' + s.fuel_x10,
         'inst_fuel_x10=' + s.inst_fuel_x10,

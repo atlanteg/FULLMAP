@@ -112,6 +112,8 @@ uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOpti
     // RAMSES19 requires a valid texture even for an inactive sampler.
     cr::Client::bind(ref, "u_mask", asset);
     cr::Client::uniform(ref, "u_mask_on", {0});
+    if (edge != crk::PanelEdge::None)
+        cr::Client::uniform(ref, "u_panel_edge", {static_cast<float>(edge)});
     uniforms(ref, v);
     return ref;
 }

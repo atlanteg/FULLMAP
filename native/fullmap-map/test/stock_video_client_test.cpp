@@ -224,7 +224,8 @@ int main() {
     assert(fullscreen);
     p.pump(c, 3000);
     assert(p.last("layer", fullscreen).at("fs") == crk::map_edge_block_shader(crk::PanelEdge::Fullscreen));
-    assert(p.last("layer", fullscreen).at("fs").find("extend_map_edge(") == std::string::npos);
+    assert(p.last("layer", fullscreen).at("fs") == extension_layer.at("fs"));
+    assert(p.last("uniform", fullscreen, "u_panel_edge").at("v") == "1");
     c.drop(fullscreen);
     const uint32_t soft = c.video(extended, v, crk::PanelEdge::Soft);
     assert(soft);
@@ -232,7 +233,8 @@ int main() {
     const std::string soft_shader = p.last("layer", soft).at("fs");
     assert(soft_shader == crk::map_edge_block_shader(crk::PanelEdge::Soft));
     assert(soft_shader.find("speedometer_clearance") != std::string::npos);
-    assert(soft_shader.find("panel_edge_alpha") == std::string::npos);
+    assert(soft_shader == extension_layer.at("fs"));
+    assert(p.last("uniform", soft, "u_panel_edge").at("v") == "2");
     c.drop(soft);
     stable_right_padding();
     std::puts("stock_video_client: protocol, orientation/crop, shape, bounds, stall/repeat, reconnect and cleanup PASS");

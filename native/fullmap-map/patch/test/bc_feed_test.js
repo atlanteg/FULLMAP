@@ -120,6 +120,17 @@ function ok(name, cond) {
     var k5 = bc.parseKombi('displayRangeElectricVehicle', { range: 48 });
     ok('KombiIF consumption & range parsed',
         k2.fuel_x10 === 84 && k3.elec_x10 === 162 && k4.range_km === 420 && k5.ev_range_km === 48);
+    var tank = bc.parseKombi('statusRangeTankStatus', { range: 420, mileageKilometre: 168235 });
+    var invalid = bc.parseKombi('statusRangeTankStatus', { range: 420, mileageKilometre: 0xffffff });
+    var sm = bc.createStateMachine('trip');
+    sm.updateData(tank, 1000);
+    ok('KombiIF total mileage is separate from trip distance and fuel range',
+        tank.odometer_km === 168235 && tank.range_km === 420 && sm.state().trip_km_x10 === -1 &&
+        bc.formatSharedFile(sm.state()).indexOf('odometer_km=168235\n') >= 0);
+    sm.updateData(invalid, 1200);
+    ok('BMW unavailable mileage clears the odometer without clearing fuel range',
+        sm.state().odometer_km === -1 && sm.state().range_km === 420);
+    sm.dispose();
 
     var t1 = bc.parseTpms('statusTargetTyrePressure', [2.4, 2.4, 2.4, 2.4]);
     var t2 = bc.parseTpms('statusTyrePressure', [240, 240, 175, 245], t1.tpms_target);

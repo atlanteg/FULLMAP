@@ -431,6 +431,7 @@ static crk::QuadRect resize_hud_map(crk::QuadRect q, unsigned pct)
 void MapFeed::make_layer()
 {
     alert_capable_ = false;
+    live_panel_edge_ = extension_selected_ = false;
     /* A re-made map gets a re-made overlay: the asset has to go after the
      * layer that samples it, or the service keeps it. */
     if (mask_layer_) {
@@ -559,31 +560,41 @@ void MapFeed::make_layer()
      * decides whether the parametric clip is sent at all. A mask that cannot
      * be read leaves the tuned parametric shape in place, so a bad path
      * degrades to today's look instead of a hard rectangle. */
+    // Load the optional Soft edge mask with the panel, even when the
+    // current edge does not use it. A mode switch only changes uniforms.
+    FullViewPlan mask_plan = fv;
+    const auto &profile = cfg_.fullview.profile();
+    if (fv.refine_panel_edge && profile.shape_mask_overlay) {
+        mask_plan.shape_mask = profile.shape_mask;
+        mask_plan.shape_mask_w = profile.shape_mask_w;
+        mask_plan.shape_mask_h = profile.shape_mask_h;
+    }
     bool masked = false;
-    if (cfg_.target != "hud" && fv.enabled && fv.target == "panel" && !fv.shape_mask.empty()) {
+    if (cfg_.target != "hud" && fv.enabled && fv.target == "panel" && !mask_plan.shape_mask.empty()) {
         /* The file, its size and the speed window are the cache's key: a
          * profile that changes any of them must not be handed the bytes read
          * for the other one, which the renderer would refuse or read past. */
-        std::string key = fv.shape_mask + "@" + std::to_string(fv.shape_mask_w) + "x" +
-                          std::to_string(fv.shape_mask_h);
+        std::string key = mask_plan.shape_mask + "@" + std::to_string(mask_plan.shape_mask_w) + "x" +
+                          std::to_string(mask_plan.shape_mask_h);
         if (fv.speed_window.set())
             key += "#" + std::to_string(fv.speed_window.x) + "," + std::to_string(fv.speed_window.y) + "," +
                    std::to_string(fv.speed_window.w) + "," + std::to_string(fv.speed_window.h) +
                    "," + std::to_string(fv.speed_window_skew) + "," + std::to_string(fv.speed_window_feather);
         if (mask_px_.empty() || key != mask_key_) {
             std::string why;
-            mask_px_ = read_mask(fv.shape_mask, (size_t)fv.shape_mask_w * (size_t)fv.shape_mask_h, &why);
+            mask_px_ = read_mask(mask_plan.shape_mask,
+                                 (size_t)mask_plan.shape_mask_w * mask_plan.shape_mask_h, &why);
             mask_key_ = mask_px_.empty() ? std::string() : key;
             if (mask_px_.empty())
                 log_warn("render: silhouette mask unusable (%s); the map keeps the parametric shape",
                          why.c_str());
             else
-                mask_speed_window(&mask_px_, fv.shape_mask_w, fv.shape_mask_h, fv.speed_window, fv.speed_window_skew,
-                                  fv.speed_window_feather);
+                mask_speed_window(&mask_px_, mask_plan.shape_mask_w, mask_plan.shape_mask_h, fv.speed_window,
+                                  fv.speed_window_skew, fv.speed_window_feather);
         }
         masked = !mask_px_.empty();
     }
-    const bool has_silhouette = masked && !fv.shape_mask_overlay;
+    const bool has_silhouette = masked && !fv.shape_mask.empty() && !fv.shape_mask_overlay;
     if (cfg_.target != "hud") {
         /* Panel modes draw inside the cluster's own silhouette: broad top
          * shoulders, tight bottom corners, flat edges (shape_mask.h). A
@@ -843,8 +854,11 @@ void MapFeed::make_layer()
             edge = crk::PanelEdge::Soft;
     }
     layer_ = client_.video(lo_, vo, edge, panel_zoom_);
-    extension_selected_ = edge == crk::PanelEdge::Extended;
-    apply_speed_limit_shade();
+    live_panel_edge_ = layer_ && edge != crk::PanelEdge::None;
+    if (layer_ && masked)
+        make_mask(q, mask_plan);
+    if (live_panel_edge_)
+        apply_panel_edge(fv);
     layer_packed_ = vo.always_packed;
     if (hosted())
         target_size(client_.targets, host_.into, &tw, &th);
@@ -886,10 +900,6 @@ void MapFeed::make_layer()
                held_new_ && !scaling_ && !elsewhere_) {
         send_newest();
     }
-    /* The stock silhouette, when the profile ships one. */
-    if (layer_ && masked)
-        make_mask(q, fv);
-
     /* The road bands: strips of the phone's frame on the black bezel beside
      * the quad. They share this connection and get cut-down atlases, so they
      * cost no second decode and no second full-frame upload. Their guide_hold
@@ -2306,13 +2316,39 @@ void MapFeed::refresh_alert(int64_t now_ms)
 void MapFeed::set_speed_limit_shade(bool shade)
 {
     cfg_.fullview.set_speed_limit_shade(shade);
-    apply_speed_limit_shade();
+    if (has_live_panel_edge())
+        apply_panel_edge(cfg_.fullview.plan(1920, 720, cfg_.video.w, cfg_.video.h));
 }
 
-void MapFeed::apply_speed_limit_shade()
+bool MapFeed::set_panel_fullview(const FullViewEngine &fullview)
 {
-    if (layer_ && extension_selected_)
+    if (!has_live_panel_edge())
+        return false;
+    const FullViewPlan plan = fullview.plan(1920, 720, cfg_.video.w, cfg_.video.h);
+    const auto &old = cfg_.fullview.settings();
+    const auto &next = fullview.settings();
+    if (!plan.refine_panel_edge || fullview.profile().car_code != cfg_.fullview.profile().car_code ||
+        next.panel_scale_pct != old.panel_scale_pct || next.keep_aspect != old.keep_aspect ||
+        next.transparent != old.transparent || next.offset_x != old.offset_x || next.offset_y != old.offset_y)
+        return false;
+    cfg_.fullview = fullview;
+    apply_panel_edge(plan);
+    log_info("fullview: %s, updated the existing panel layer", fullview.status_text().c_str());
+    return true;
+}
+
+void MapFeed::apply_panel_edge(const FullViewPlan &plan)
+{
+    const auto edge = plan.extend_map_edge ? crk::PanelEdge::Extended
+        : cfg_.fullview.resolved_mode() == FullViewMode::PanelSoft ? crk::PanelEdge::Soft
+        : crk::PanelEdge::Fullscreen;
+    extension_selected_ = edge == crk::PanelEdge::Extended;
+    client_.uniform(layer_, "u_fade", {(float)plan.shape.fade_top, (float)plan.shape.fade_bottom,
+                                      (float)plan.shape.feather_top, plan.shape.fade_black ? 1.f : 0.f});
+    client_.uniform(layer_, "u_mask_on", {mask_asset_ && !plan.shape_mask.empty() ? 1.f : 0.f});
+    if (extension_selected_)
         client_.uniform(layer_, "u_remove_sign_shade", {cfg_.fullview.settings().speed_limit_shade ? 0.f : 1.f});
+    client_.uniform(layer_, "u_panel_edge", {static_cast<float>(edge)});
 }
 
 void MapFeed::poll(int64_t now_ms)

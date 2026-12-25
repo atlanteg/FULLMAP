@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 3.1.17
+
+- «Больше карты» меняет контур существующего полноэкранного слоя. Если выбранному виду нужен другой слой, настройка применяется при следующем запуске карты на приборке.
+- В полноэкранной карточке БК «Поездка» появился общий пробег автомобиля (ODO).
+- More map updates the existing fullscreen layer. If the selected view needs a different layer, it takes effect the next time the cluster map starts.
+- The fullscreen Trip card now shows the car's total mileage (ODO).
+
 ## 3.1.16
 
 - Show a restart warning when the installed map engine takes effect at the next head-unit start.

@@ -1756,6 +1756,11 @@ static void id7_guidance_visibility_and_crop()
     const auto resumed = snapshot("panel", bc);
     ok("widgets: after BC Off, Trip comes back with newly painted content",
        bc && bc->params.visible && !resumed.empty() && resumed != previous);
+    onboard.odometer_km = 168235;
+    BcStore::instance().set(onboard);
+    pump(550, false);
+    ok("widgets: the fullscreen Trip card redraws when only the odometer changes",
+       bc && bc->params.visible && !resumed.empty() && snapshot("panel", bc) != resumed);
     BcStore::instance().set(BcData());
 
     const auto hud_content_at = [&](int x, int y, uint32_t w, uint32_t h) {
@@ -1799,6 +1804,16 @@ static void id7_guidance_visibility_and_crop()
         return nullptr;
     };
     const uint32_t hud_ref = content(2) ? content(2)->id() : 0;
+    const uint32_t panel_ref = content(1) ? content(1)->id() : 0;
+    const int initial_socket = feeds.cluster()->fd();
+    FullViewEngine soft = feeds.fullview();
+    ok("id7 e2e: select Soft edge from the running panel",
+       soft.set_mode("panel-soft", &err) && feeds.set_fullview(soft, &err));
+    pump(700, false);
+    ok("id7 e2e: Soft edge keeps the panel layer and connection",
+       panel_ref && content(1) && content(1)->id() == panel_ref &&
+       feeds.cluster()->fd() == initial_socket &&
+       has_uniform(b.gpu.graph("panel"), content(1), "u_panel_edge", {2}));
     FullViewEngine more = feeds.fullview();
     ok("id7 e2e: select More map from a running fullscreen map",
        more.set_mode("panel-extended", &err) && feeds.set_fullview(more, &err));
@@ -1808,7 +1823,9 @@ static void id7_guidance_visibility_and_crop()
     const int panel_socket = feeds.cluster()->fd();
     std::string reason;
     ok("id7 e2e: More map shows the retained frame and keeps the same HUD layer",
-       shaded_ref && b.svc->compositor().state(shaded_ref, &reason) == crs::LayerState::Shown &&
+       shaded_ref && shaded_ref == panel_ref && panel_socket == initial_socket &&
+       b.svc->compositor().state(shaded_ref, &reason) == crs::LayerState::Shown &&
+       has_uniform(b.gpu.graph("panel"), panel, "u_panel_edge", {3}) &&
        has_uniform(b.gpu.graph("panel"), panel, "u_remove_sign_shade", {0}) &&
        hud_ref && content(2) && content(2)->id() == hud_ref);
     const auto presentation = feeds.cluster()->presentation();
@@ -1856,7 +1873,16 @@ static void id7_guidance_visibility_and_crop()
     feeds.set_hud_width(0);
     feeds.set_hud(false);
 
-    ok("id7 e2e: switch to stock map", feeds.set_fullview(fv_stock, &err));
+    ok("id7 e2e: keep the live panel when selecting the stock map",
+       feeds.set_fullview(fv_stock, &err) && feeds.status("decode").fullview_pending);
+    pump(450, false);
+    ok("id7 e2e: pending stock mode retains More map until the next start",
+       feeds.status("decode").fullview_pending && feeds.cluster()->presentation().extended);
+    feeds.set_cluster(false);
+    feeds.set_cluster(true);
+    ok("id7 e2e: the next cluster map start takes the saved stock mode",
+       !feeds.status("decode").fullview_pending);
+    pump(300, true);
     /* Stationary stream (repeat only) AND moving stream must both show turn & trip cards. */
     pump(1400, false);
     const crs::Layer *m_turn = find_layer(0, "video", 416, 128);
@@ -1870,6 +1896,15 @@ static void id7_guidance_visibility_and_crop()
     ok("id7 e2e: stock bottom-aligned crop-zoom scales frames cleanly",
        feeds.cluster() && feeds.cluster()->scaled_frames() > 0 &&
        m_turn && m_turn->params.visible && m_trip && m_trip->params.visible);
+    const std::string stock_target = feeds.cluster()->presentation().target;
+    const uint32_t stock_ref = feeds.cluster()->presentation().layer;
+    const int stock_socket = feeds.cluster()->fd();
+    ok("id7 e2e: choosing More map from stock saves it without replacing the stock layer",
+       feeds.set_fullview(more, &err) && feeds.status("decode").fullview_pending);
+    pump(500, true);
+    ok("id7 e2e: stock layer and socket stay live until the next map start",
+       stock_ref && feeds.cluster()->presentation().layer == stock_ref &&
+       feeds.cluster()->presentation().target == stock_target && feeds.cluster()->fd() == stock_socket);
 
     GuidanceStore::instance().set_test(-1);
 }

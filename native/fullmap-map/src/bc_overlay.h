@@ -36,6 +36,7 @@ struct BcData {
 
     /* Trip / Range */
     int trip_km_x10 = -1;
+    int odometer_km = -1;
     int drive_min = -1;
     int fuel_x10 = -1;     /* L/100km * 10 */
     int inst_fuel_x10 = -1;/* instantaneous L/100km * 10 */

@@ -108,6 +108,7 @@ void MapFeeds::follow()
          * KOMBI shows its own content again */
         if (cluster_on_) {
             cluster_.reset(new MapFeed(base_));
+            fullview_deferred_ = false;
             cluster_->set_frame_size(frame_w_, frame_h_);
             cluster_->set_phone_cards(phone_cards_off_);
             cluster_->set_pod_shift(shift_, map_shift_);
@@ -134,6 +135,7 @@ bool MapFeeds::set_target(const std::string &name)
     std::string fv_err;
     base_.fullview.set_mode("off", &fv_err);
     base_.target = t;
+    fullview_deferred_ = false;
     follow();
     return true;
 }
@@ -169,6 +171,29 @@ bool MapFeeds::set_fullview(const FullViewEngine &fullview, std::string *err)
         !(base_.fullview.enabled() != fullview.enabled() && has_hud_card);
     base_.fullview = fullview;
     base_.target = t;
+    if (!changed && fullview_deferred_)
+        return true;
+    if (changed && cluster_) {
+        const auto &active = cluster_->fullview();
+        if (cluster_->set_panel_fullview(fullview) ||
+            (fullview_deferred_ && active.status_text() == fullview.status_text() &&
+             active.settings().transparent == fullview.settings().transparent)) {
+            fullview_deferred_ = false;
+            return true;
+        }
+        const auto active_mode = active.settings().mode;
+        const auto requested_mode = fullview.settings().mode;
+        const bool switching_extension = active_mode != requested_mode &&
+            (active_mode == FullViewMode::PanelExtended || requested_mode == FullViewMode::PanelExtended);
+        if (cluster_->has_map_layer() && (fullview_deferred_ || switching_extension)) {
+            // A live layer belongs to one renderer target. Keep that scene
+            // until the map next starts when a uniform update can't do it.
+            fullview_deferred_ = true;
+            log_info("fullview: %s, saved for the next cluster map start", fullview.status_text().c_str());
+            return true;
+        }
+    }
+    fullview_deferred_ = false;
     std::vector<uint8_t> saved;
     const bool had_latest = changed && cluster_ && cluster_->latest(&saved);
     if (changed && cluster_) {
@@ -293,7 +318,8 @@ void MapFeeds::set_speed_limit_shade(bool shade)
     if (base_.fullview.settings().speed_limit_shade == shade)
         return;
     base_.fullview.set_speed_limit_shade(shade);
-    if (base_.fullview.resolved_mode() == FullViewMode::PanelSoft)
+    if (cluster_ && !fullview_deferred_ && !cluster_->has_live_panel_edge() &&
+        base_.fullview.resolved_mode() == FullViewMode::PanelSoft)
         rebuild_cluster();
     else if (cluster_)
         cluster_->set_speed_limit_shade(shade);
@@ -431,6 +457,15 @@ FeedStatus MapFeeds::status(const std::string &decode, const std::string &stream
         s.guide_hold = base_.guide_hold;
     }
     s.speed_limit_shade = base_.fullview.settings().speed_limit_shade;
+    s.fullview_pending = fullview_deferred_ && cluster_;
+    if (s.fullview_pending) {
+        s.fullview_mode = base_.fullview.mode_name();
+        const auto &requested = base_.fullview.settings();
+        s.fullview_scale_pct = requested.scale_pct;
+        s.fullview_panel_scale_pct = requested.panel_scale_pct;
+        s.fullview_offset_x = requested.offset_x;
+        s.fullview_offset_y = requested.offset_y;
+    }
     s.cluster = cluster_on_;
     s.hud = hud_on_;
     if (!hud_) {

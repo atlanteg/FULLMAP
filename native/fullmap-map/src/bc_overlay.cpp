@@ -169,7 +169,7 @@ void draw_trip_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
     const uint32_t top_y = std::max<uint32_t>(42u, h * 19 / 100);
     const uint32_t bot_y = h - std::max<uint32_t>(10u, h / 22);
     const uint32_t area_h = bot_y > top_y ? bot_y - top_y : h / 2;
-    const uint32_t row_h = area_h / 4;
+    const uint32_t row_h = area_h / 5;
     const uint32_t lbl_cap = std::max<uint32_t>(12u, std::min<uint32_t>(14u, row_h * 34 / 100));
     const uint32_t val_cap = std::max<uint32_t>(18u, std::min<uint32_t>(26u, row_h * 58 / 100));
 
@@ -199,11 +199,14 @@ void draw_trip_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
     else if (d.ev_range_km >= 0)
         std::snprintf(v_range, sizeof v_range, "%d km", d.ev_range_km);
 
-    const char *labels[4] = {fullmap_text("DIST", "DIST"), fullmap_text("TIME", "TIME"),
-                             fullmap_text("AVG", "AVG"), fullmap_text("RANGE", "RANGE")};
-    const char *vals[4] = {v_dist, v_time, v_cons, v_range};
+    char v_odo[32] = "-- km";
+    if (d.odometer_km >= 0)
+        std::snprintf(v_odo, sizeof v_odo, "%d km", d.odometer_km);
+    const char *labels[] = {fullmap_text("DIST", "DIST"), fullmap_text("TIME", "TIME"),
+                             fullmap_text("AVG", "AVG"), fullmap_text("RANGE", "RANGE"), "ODO"};
+    const char *vals[] = {v_dist, v_time, v_cons, v_range, v_odo};
     const uint32_t right_margin = pad_x + 10;
-    for (int r = 0; r < 4; r++) {
+    for (unsigned r = 0; r < sizeof vals / sizeof vals[0]; r++) {
         const uint32_t ry = top_y + (uint32_t)r * row_h;
         const uint32_t ly = ry + (row_h > lbl_cap ? (row_h - lbl_cap) / 2 : 0);
         const uint32_t vy = ry + (row_h > val_cap ? (row_h - val_cap) / 2 : 0);
@@ -215,7 +218,7 @@ void draw_trip_page(std::vector<uint8_t> *fg, std::vector<uint8_t> *fg_u,
         const uint32_t vw = overlay_text_width(vals[r], vcap);
         const uint32_t vx = w > right_margin + vw ? w - right_margin - vw : pad_x;
         overlay_put_text(fg, w, h, vals[r], vx, vy + (val_cap - vcap) / 2, vcap);
-        if (r < 3 && ry + row_h < h)
+        if (r + 1 < sizeof vals / sizeof vals[0] && row_h && ry + row_h < h)
             fill_rect_alpha(fg, w, h, (int)pad_x, (int)(ry + row_h - 1), (int)(w - pad_x - right_margin), 1, 36);
     }
 }
@@ -903,7 +906,7 @@ void draw_oem_trip_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, cons
     const int full_w = right_x - left_x;
 
     /* Single trip-card-style frosted liquid-glass panel, centered vertically in the right dial. */
-    draw_bc_glass_card(rgba, w, h, f, 32, 136, 324, 294);
+    draw_bc_glass_card(rgba, w, h, f, 32, 136, 324, 352);
 
     rgba_text_bold(rgba, w, h, fullmap_text("Поездка", "Trip computer"), mid_x, f.Y(164), f.cap(21), f.han(21),
                    kColTagGray, kAlignCenter);
@@ -980,6 +983,12 @@ void draw_oem_trip_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, cons
         rgba_text_bold(rgba, w, h, spd_str, right_x, f.Y(390), f.cap(32), f.han(32),
                        kColWhite, kAlignRight);
     }
+    char odo_str[32] = "-- km";
+    if (d.odometer_km >= 0)
+        std::snprintf(odo_str, sizeof odo_str, "%d km", d.odometer_km);
+    rgba_fill_rect(rgba, w, h, left_x, f.Y(424), full_w, 1, {82, 134, 192, 70});
+    rgba_text_bold(rgba, w, h, "ODO", left_x, f.Y(458), f.cap(20), f.han(20), kColTagBlue, kAlignLeft);
+    rgba_text_bold(rgba, w, h, odo_str, right_x, f.Y(458), f.cap(30), f.han(30), kColWhite, kAlignRight);
 }
 
 void draw_oem_energy_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const BcData &d,
@@ -1688,7 +1697,8 @@ int bc_page_parse(const std::string &name)
 
 bool BcData::same(const BcData &o) const
 {
-    if (fullmap_revision != o.fullmap_revision || page != o.page || trip_km_x10 != o.trip_km_x10 || drive_min != o.drive_min ||
+    if (fullmap_revision != o.fullmap_revision || page != o.page || trip_km_x10 != o.trip_km_x10 ||
+        odometer_km != o.odometer_km || drive_min != o.drive_min ||
         fuel_x10 != o.fuel_x10 || inst_fuel_x10 != o.inst_fuel_x10 ||
         elec_x10 != o.elec_x10 || inst_elec_x10 != o.inst_elec_x10 || range_km != o.range_km ||
         ev_range_km != o.ev_range_km || hv_soc != o.hv_soc || batt_c != o.batt_c ||
@@ -1720,7 +1730,8 @@ bool BcData::same_for_render(const BcData &o, bool rgba) const
         // The video overlay renders Trip in the Energy slot.
         // fall through
     case kBcTrip:
-        return trip_km_x10 == o.trip_km_x10 && drive_min == o.drive_min && fuel_x10 == o.fuel_x10 &&
+        return trip_km_x10 == o.trip_km_x10 && odometer_km == o.odometer_km &&
+               drive_min == o.drive_min && fuel_x10 == o.fuel_x10 &&
                elec_x10 == o.elec_x10 && range_km == o.range_km && ev_range_km == o.ev_range_km;
     case kBcTpms:
         for (int i = 0; i < 4; i++)
@@ -1786,6 +1797,7 @@ bool bc_read_shared(BcData *out)
             val[--len] = 0;
         if (!std::strcmp(key, "page")) d.page = bc_page_parse(val);
         else if (!std::strcmp(key, "trip_km_x10")) d.trip_km_x10 = std::atoi(val);
+        else if (!std::strcmp(key, "odometer_km")) d.odometer_km = std::atoi(val);
         else if (!std::strcmp(key, "drive_min")) d.drive_min = std::atoi(val);
         else if (!std::strcmp(key, "fuel_x10")) d.fuel_x10 = std::atoi(val);
         else if (!std::strcmp(key, "inst_fuel_x10")) d.inst_fuel_x10 = std::atoi(val);

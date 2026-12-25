@@ -138,6 +138,7 @@ float panel_edge_alpha(vec2 p, vec3 arc, float mask, float depth) {
 }
 )";
 static const char *const kMapEdge = R"(
+uniform float u_panel_edge;
 uniform float u_remove_sign_shade;
 vec3 edge_sample(vec2 scene) {
     vec2 local = (scene - vec2(144.0, 32.0)) / vec2(1632.0, 608.0);
@@ -182,19 +183,16 @@ const char *map_edge_block_shader(PanelEdge edge)
         "    float clear = panel_badge_clearance(scene) * speedometer_clearance(scene);\n"
         "    mask *= clear;\n    alert *= clear;\n";
     static const std::string common = std::string(kBlockHeader) + kBlockSample + kPanelClearance;
-    static const std::string soft = common + kBlockCoords + kBlockColor + scene + clearance + kBlockOutput;
-    static const std::string panel = common + kPanelEdge + kBlockCoords + kBlockColor + scene +
-        "    mask = panel_edge_alpha(scene, arc, mask, 29.0);\n" + clearance + kBlockOutput;
-    static const std::string extended = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
-        "    mask = panel_edge_alpha(scene, arc, mask, 32.0);\n"
-        "    extend_map_edge(scene, u_remove_sign_shade < 0.5, c, mask);\n" + clearance + kBlockOutput;
-    switch (edge) {
-    case PanelEdge::Fullscreen: return panel.c_str();
-    case PanelEdge::Soft: return soft.c_str();
-    case PanelEdge::Extended: return extended.c_str();
-    case PanelEdge::None: return kBlockFragmentShader;
-    }
-    return kBlockFragmentShader;
+    // Use one program for the three panel edges. The renderer owns the
+    // same scene and texture while the map changes the edge uniforms.
+    static const std::string panel = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
+        "    if (u_panel_edge > 2.5) {\n"
+        "        mask = panel_edge_alpha(scene, arc, mask, 32.0);\n"
+        "        extend_map_edge(scene, u_remove_sign_shade < 0.5, c, mask);\n"
+        "    } else if (u_panel_edge < 1.5) {\n"
+        "        mask = panel_edge_alpha(scene, arc, mask, 29.0);\n"
+        "    }\n" + clearance + kBlockOutput;
+    return edge == PanelEdge::None ? kBlockFragmentShader : panel.c_str();
 }
 
 std::string map_block_shader()

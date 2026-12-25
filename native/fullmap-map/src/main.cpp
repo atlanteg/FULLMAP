@@ -124,6 +124,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
             * car/compat line from fullview_car. Only the y offset used to be
             * published here, so the whole section sat disabled on the unit. */
            ",\"fullview_mode\":" + json_escape(s.fullview_mode) +
+           ",\"fullview_pending\":" + (s.fullview_pending ? "1" : "0") +
            ",\"fullview_soft_edge\":" + (s.fullview_soft_edge ? "1" : "0") +
            ",\"fullview_map_extension\":" + (s.fullview_map_extension ? "1" : "0") +
            ",\"speed_limit_shade\":" + (s.speed_limit_shade ? "1" : "0") +
