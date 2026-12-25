@@ -54,6 +54,8 @@ public:
              PanelAccess panel_access = PanelAccess::Ready);
     bool update_panel_access(Dcsm2Link link, bool live);
     PanelAccess panel_access() const;
+    void allow_panel_retry();
+    void lock_panel();
 
     /* Where the cluster's map goes ("map", "sail", "panel"); false (nothing
      * changed) for a target the renderer has not got. The HUD's feed goes

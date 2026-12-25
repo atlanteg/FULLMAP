@@ -889,6 +889,12 @@ over a file of its own build. **Never `systemctl stop` or `restart` aapd.**
   across restarts. Standard and Classic are still available. The diagnostic
   archive includes the lock record when present. The map service has a
   separate limit of three starts per minute if its process keeps failing.
+- When protection has locked fullscreen, select a fullscreen view for the
+  cluster and choose **Retry fullscreen**. FULLMAP saves a one-time request
+  for the next head-unit boot. The request is consumed before the renderer
+  is allowed to start fullscreen. A renewed loss of the cluster link or an
+  interrupted attempt keeps the lock. Thirty seconds of stable fullscreen
+  presentation clear it.
 - Every head-unit variant runs, HIGH F included (0.8.2 refused it).
   Nothing of ours runs only where the variant cannot be read: a kernel
   command line with no `hwvariant=`, or two that disagree (PATCH.md

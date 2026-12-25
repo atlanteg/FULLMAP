@@ -53,6 +53,7 @@
 #include "block_pack.h"
 #include "map_feed.h"
 #include "map_feeds.h"
+#include "fullscreen_retry.h"
 #include "turnview_yield.h"
 #include "map_geometry.h"
 #include "map_state.h"
@@ -100,7 +101,7 @@ volatile sig_atomic_t g_stop;
 void on_signal(int) { g_stop = 1; }
 
 std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_card, bool turnview_paused,
-                        bool overspeed_alert)
+                        bool overspeed_alert, const FullscreenRetry &retry, bool retry_allowed)
 {
     return "{\"ev\":\"status\",\"state\":" + json_escape(s.state) + ",\"target\":" + json_escape(s.target) +
            ",\"page\":" + json_escape(s.page) + ",\"reason\":" + json_escape(s.reason) +
@@ -109,6 +110,8 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"fullmap_language\":" + json_escape(fullmap_mode()) +
            ",\"fullmap_effective_language\":" + json_escape(fullmap_language()) +
            ",\"overspeed_alert\":" + (overspeed_alert ? "1" : "0") +
+           ",\"fullscreen_retry\":" + json_escape(retry.status()) +
+           ",\"fullscreen_retry_allowed\":" + (retry_allowed ? "1" : "0") +
            ",\"hide_bmw_guidance\":" + (s.guide_hold ? "1" : "0") +
            ",\"guide_disabled\":" + (s.guide_disabled ? "1" : "0") +
            ",\"phone_layout\":" + (phone_layout ? "1" : "0") +
@@ -254,9 +257,10 @@ class Server : public Control::Handler {
 public:
     Server(MapFeeds *feeds, GuideSetting *guide, PodLayout *layout, bool *phone_turn_card,
            const std::string &phone_card_path, TurnViewYield *turnview, const std::string &overspeed_path,
-           MapTransition *transition)
+           MapTransition *transition, FullscreenRetry *retry)
         : feeds_(feeds), guide_(guide), layout_(layout), phone_turn_card_(phone_turn_card),
-          phone_card_path_(phone_card_path), turnview_(turnview), overspeed_path_(overspeed_path), transition_(transition) {}
+          phone_card_path_(phone_card_path), turnview_(turnview), overspeed_path_(overspeed_path),
+          transition_(transition), retry_(retry) {}
     void set_control(Control *c) { control_ = c; }
 
     void apply_map_settings(const Config &saved, bool fullview_profile_loaded)
@@ -323,6 +327,16 @@ public:
                     feeds_->set_overspeed_alert(enabled);
             }
             last_.clear(); // Send the real state even when the write failed.
+        } else if (cmd == "fullscreen-retry") {
+            const bool panel_selected = turnview_->cluster_requested() && feeds_->fullview().target_name() == "panel";
+            std::string why;
+            const bool armed = retry_->arm(panel_selected, &why);
+            if (armed)
+                log_info("fullscreen guard: one retry scheduled for the next MGU boot");
+            else
+                log_warn("fullscreen guard: retry was not scheduled: %s", why.c_str());
+            control_->send(armed ? "{\"ev\":\"fullscreen-retry-reply\",\"ok\":true}"
+                                 : "{\"ev\":\"fullscreen-retry-reply\",\"ok\":false}");
         } else if (cmd == "guide" && hide != msg.end() && guide_->set(hide->second)) {
             log_info("guide: BMW's turn box %s while the map shows", guide_->hide() ? "hidden" : "shown");
             feeds_->set_guide_hold(guide_->hide());
@@ -637,6 +651,7 @@ private:
     TurnViewYield *turnview_;
     std::string overspeed_path_;
     MapTransition *transition_;
+    FullscreenRetry *retry_;
     Control *control_ = nullptr;
     uint64_t log_seq_ = 0;
     std::string last_;
@@ -945,13 +960,13 @@ int serve(Config cfg)
     turnview.poll(now_ms());
     const std::string panel_lock = cfg.str("state_file").empty()
         ? "/var/opt/fullmap-map/state/fullmap-map.state.conf.panel_lock" : cfg.str("state_file") + ".panel_lock";
-    const std::string panel_lock_record = "dcsm2-link-reset\n";
-    std::string panel_saved;
-    const bool panel_locked = read_whole_file(panel_lock, &panel_saved) && panel_saved == panel_lock_record;
-    if (panel_locked)
+    std::string boot_id;
+    std::ifstream("/proc/sys/kernel/random/boot_id") >> boot_id;
+    FullscreenRetry retry(panel_lock, boot_id, cfg.num("cluster") == 1 && fc.fullview.target_name() == "panel");
+    if (retry.locked())
         log_warn("fullscreen guard: using saved lock after loss of the Dcsm2 link");
     MapFeeds feed(fc, turnview.cluster_enabled(), cfg.num("hud") == 1, (unsigned)cfg.num("hud_fps"),
-                  panel_locked ? PanelAccess::Locked : PanelAccess::Waiting);
+                  retry.locked() ? PanelAccess::Locked : PanelAccess::Waiting);
     if (cfg.num("hud_test") == 1)
         feed.set_hud_test(true);
     /* The cards' places, as the profile has them: the layout file and the
@@ -968,10 +983,8 @@ int serve(Config cfg)
     }
     feed.set_phone_cards(phone_turn_card);
     Layouts layouts(vc.output_width(), vc.output_height(), cfg.str("carplay_group"));
-    std::string boot_id;
-    std::ifstream("/proc/sys/kernel/random/boot_id") >> boot_id;
     MapTransition transition(WOC_VERSION, boot_id);
-    Server server(&feed, &guide, &layout, &phone_turn_card, phone_card_path, &turnview, overspeed_path, &transition);
+    Server server(&feed, &guide, &layout, &phone_turn_card, phone_card_path, &turnview, overspeed_path, &transition, &retry);
     Control control(&server);
     server.set_control(&control);
     if (!control.listen(cfg.str("socket_path"), (unsigned)std::strtoul(cfg.str("socket_mode").c_str(), nullptr, 8),
@@ -1163,10 +1176,25 @@ int serve(Config cfg)
             alt_read_ms = now;
         }
         const bool live = liveness.live(alt_state, producer.last_frame_ms(), now);
-        if (feed.update_panel_access(turnview.dcsm2_link(), live)) {
+        const bool panel_selected = turnview.cluster_requested() && feed.fullview().target_name() == "panel";
+        const auto link = turnview.dcsm2_link();
+        if (retry.locked()) {
+            const auto map = feed.cluster() ? feed.cluster()->presentation() : MapPresentation{};
+            const auto result = retry.observe(now, link, panel_selected && turnview.cluster_enabled(), live, map);
+            if (result == FullscreenRetry::Action::Start) {
+                feed.allow_panel_retry();
+                log_info("fullscreen guard: starting the scheduled retry");
+            } else if (result == FullscreenRetry::Action::Relock) {
+                feed.lock_panel();
+                log_warn("fullscreen guard: retry ended before confirmation; fullscreen locked");
+            } else if (result == FullscreenRetry::Action::Confirm) {
+                log_info("fullscreen guard: retry confirmed after stable fullscreen presentation");
+            }
+        }
+        if (!retry.trying() && feed.update_panel_access(link, live)) {
             log_warn("fullscreen guard: Dcsm2 link reset with a live panel; released FULLMAP display layers");
             std::string why;
-            if (!write_request(panel_lock, panel_lock_record, &why))
+            if (!retry.record_lock(&why))
                 log_warn("fullscreen guard: could not save the lock: %s", why.c_str());
         }
         producer.set_live(live, now);
@@ -1188,7 +1216,8 @@ int serve(Config cfg)
             fs.state = "idle";
             fs.reason = fullmap_text("Ожидание связи с приборкой", "Waiting for the instrument cluster");
         }
-        const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(), feed.overspeed_alert());
+        const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(),
+                                               feed.overspeed_alert(), retry, retry.can_arm(panel_selected));
         /* The frame rate changes the status every second; the log keeps
          * to its state, reason and target, so the app's last lines are not
          * all status. */

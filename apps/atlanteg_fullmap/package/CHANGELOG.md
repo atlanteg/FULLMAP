@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.1.19
+
+- **Retry fullscreen** schedules one protected attempt for the next head-unit boot. A lost cluster link locks fullscreen again.
+
 ## 3.1.18
 
 - A fresh install starts in Standard. View changes that need a different layer take effect after restart.

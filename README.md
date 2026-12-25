@@ -18,6 +18,12 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.19
+
+- If fullscreen was blocked, select a fullscreen view and use **Retry fullscreen**
+  under **View & settings**. Restart the head unit to allow one attempt. A
+  renewed loss of the cluster connection locks fullscreen again.
+
 ### What's new in 3.1.18
 
 - Fresh installations start in Standard view. A change such as Classic to
@@ -292,6 +298,13 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.19
+
+- Если защита заблокировала полный экран, выберите полноэкранный вид и нажмите
+  **«Повторить запуск полного экрана»** в разделе **«Вид и настройки»**.
+  Перезапустите МГУ для одной попытки. Если связь с приборкой снова пропадёт,
+  защита повторно заблокирует полный экран.
 
 ### Что изменено в 3.1.18
 

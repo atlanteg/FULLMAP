@@ -331,7 +331,8 @@ function checkShippedLayout() {
     const menu = {
         1: ['wocTitle', 'wocHeadGeneral', 'wocShowOn', 'wocFullmapLanguage', 'wocOverspeedAlert',
             'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocModeImmersive', 'wocModeSoftEdge',
-            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocMapScale', 'wocSpeedLimitShade', 'wocNavCards', 'wocNavHud',
+            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocFullscreenRetry', 'wocFullscreenRetryHint',
+            'wocMapScale', 'wocSpeedLimitShade', 'wocNavCards', 'wocNavHud',
             'wocLogs', 'wocNavAbout'],
         2: ['wocLogsTitle', 'wocHeadCarPlay', 'wocFullviewCar', 'wocStatus', 'wocWifi', 'wocWifiHint',
             'wocProfile', 'wocRestart', 'wocRestartStatus', 'wocCapture', 'wocCaptureStatus', 'wocLogsSave',
@@ -426,7 +427,7 @@ async function main() {
         assert(!logs.some((l) => /^error/.test(l)), logs.filter((l) => /^error/.test(l)).join('\n'));
         const bound = logs.filter((l) => l.startsWith('info: BIND OK: ')).map((l) => l.split(' ')[3]).sort();
         assert.deepStrictEqual(bound, ['wocCapture', 'wocCardBc', 'wocCardDown', 'wocCardLeft', 'wocCardReset',
-            'wocCardRight', 'wocCardSpeed', 'wocCardTrip', 'wocCardTurn', 'wocCardUp', 'wocGuide', 'wocHudCentre',
+            'wocCardRight', 'wocCardSpeed', 'wocCardTrip', 'wocCardTurn', 'wocCardUp', 'wocFullscreenRetry', 'wocGuide', 'wocHudCentre',
             'wocHudDown', 'wocHudKeep', 'wocHudLeft', 'wocHudRight', 'wocHudUp', 'wocLogs', 'wocLogsSave',
             'wocLogsUsb', 'wocModeClassic', 'wocModeImmersive', 'wocModeMapExtension', 'wocModeSoftEdge', 'wocModeStandard',
             'wocNavAbout', 'wocNavCards', 'wocNavHud', 'wocOverspeedAlert', 'wocProfile', 'wocRestart', 'wocSpeedLimitShade'],
@@ -455,6 +456,37 @@ async function main() {
         await until('warning cleared after activation', () => restartStatus.visible === false);
         assert(updater.received.every((msg) => JSON.stringify(msg) === '{"op":"status"}'));
         console.log('ok   installed FULLMAP waits for restart: warning, Russian text, reconnect and clearing');
+        const retry = byName.wocFullscreenRetry, retryHint = byName.wocFullscreenRetryHint;
+        assert.strictEqual(retry.visible, false, 'older or unlocked renderer does not expose retry');
+        const retryStatus = (phase, allowed) => render._broadcast(Object.assign(render._status(), {
+            fullview_mode: allowed ? 'panel-safe' : 'stock', fullscreen_retry: phase, fullscreen_retry_allowed: allowed ? 1 : 0
+        }));
+        retryStatus('locked', false);
+        await until('retry requires a selected fullscreen view', () => retry.visible && !retry.enabled &&
+            retryHint.text === 'Select a fullscreen view on the cluster first');
+        const requests = () => render.received.filter((msg) => msg.cmd === 'fullscreen-retry').length;
+        const beforeRetry = requests();
+        OnlineApp.instance._control.retryFullscreen();
+        await sleep(30);
+        assert.strictEqual(requests(), beforeRetry);
+        displayLanguage('RUSSISCH');
+        retryStatus('locked', true);
+        await until('retry button in Russian', () => retry.enabled && retry.text === 'Повторить запуск полного экрана');
+        retry.emit('action');
+        await until('retry sent to the map engine', () => requests() === beforeRetry + 1);
+        render._broadcast({ ev: 'fullscreen-retry-reply', ok: false });
+        await until('retry refusal shown', () => retryHint.text === 'Не удалось назначить попытку');
+        retryStatus('armed', false);
+        await until('single retry needs manual reboot', () => !retry.enabled &&
+            retryHint.text === 'Перезапустите МГУ для одной попытки');
+        assert.strictEqual(byName.wocRestart.visible, false);
+        retry.emit('action');
+        await sleep(30);
+        assert.strictEqual(requests(), beforeRetry + 1, 'armed request cannot be queued again');
+        retryStatus('off', false);
+        displayLanguage('ENGLISCH__US');
+        await until('retry hidden when protection clears', () => !retry.visible && !retryHint.visible);
+        console.log('ok   fullscreen retry is gated, localised, and waits for a manual restart');
         const colours = byName.wocMapColours;
         patch._broadcast(Object.assign(patch._status(), { carplay_view: { supported: true, colours: 'auto' } }));
         await until('map colours enabled', () => colours.enabled && colours.shown() === 'Cluster map colours: Auto');
@@ -800,7 +832,8 @@ async function main() {
         console.log('ok   CarPlay Wi-Fi: 5 GHz alone, 2.4 GHz with the line under it; neither while the band is unknown');
 
         assert.deepStrictEqual([...shownOrHidden].filter((name) => !/^wocLogs/.test(name)).sort(),
-            ['wocCapture', 'wocCaptureStatus', 'wocMapScale', 'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocWifi', 'wocWifiHint'],
+            ['wocCapture', 'wocCaptureStatus', 'wocFullscreenRetry', 'wocFullscreenRetryHint', 'wocMapScale',
+                'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocWifi', 'wocWifiHint'],
             'only status rows and controls that depend on renderer support can change visibility');
         ['wocGuide', 'wocShowOn', 'wocProfile', 'wocHudSize', 'wocHudLeft', 'wocHudCentre', 'wocHudKeep']
             .forEach((n) => assert.deepStrictEqual([...byName[n].enabledSeen].sort(), [false, true], `${n} greyed and enabled in place`));

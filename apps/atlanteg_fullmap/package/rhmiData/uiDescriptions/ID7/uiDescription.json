@@ -347,6 +347,50 @@
             }
           ]
         },
+        "415": {
+          "type": "button",
+          "name": "wocFullscreenRetry",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Retry fullscreen",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "416": {
+          "type": "label",
+          "name": "wocFullscreenRetryHint",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
         "413": {
           "type": "dropDownMenu",
           "name": "wocMapScale",

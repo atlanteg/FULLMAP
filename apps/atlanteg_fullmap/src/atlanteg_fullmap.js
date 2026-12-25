@@ -88,6 +88,8 @@ const HUD_POS_NAME = 'wocHudPos';
 const HUD_MOVE_NAMES = { left: 'wocHudLeft', right: 'wocHudRight', up: 'wocHudUp', down: 'wocHudDown' };
 const HUD_CENTRE_NAME = 'wocHudCentre';
 const HEAD_FULLVIEW_NAME = 'wocHeadFullview';
+const FULLSCREEN_RETRY_NAME = 'wocFullscreenRetry';
+const FULLSCREEN_RETRY_HINT = 'wocFullscreenRetryHint';
 const SPEED_LIMIT_SHADE_NAME = 'wocSpeedLimitShade';
 const FULLVIEW_CAR_NAME = 'wocFullviewCar';
 const HEAD_CARDS_NAME = 'wocHeadCards';
@@ -263,7 +265,8 @@ class WazeClusterApp extends OnlineApp {
         }
         const names = [STATUS_NAME, RESTART_STATUS_NAME, WIFI_NAME, WIFI_HINT_NAME, RESTART_NAME, GUIDE_NAME,
             HEAD_GENERAL_NAME, HEAD_HUD_NAME, HEAD_CARPLAY_NAME, SHOW_ON_NAME, FULLMAP_LANGUAGE_NAME, OVERSPEED_ALERT_NAME, PROFILE_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME,
-            HEAD_FULLVIEW_NAME, SPEED_LIMIT_SHADE_NAME, FULLVIEW_CAR_NAME, HEAD_CARDS_NAME, CARD_PRESET_NAME, CARD_WHICH_NAME, CARD_AT_NAME,
+            HEAD_FULLVIEW_NAME, FULLSCREEN_RETRY_NAME, FULLSCREEN_RETRY_HINT, SPEED_LIMIT_SHADE_NAME, FULLVIEW_CAR_NAME,
+            HEAD_CARDS_NAME, CARD_PRESET_NAME, CARD_WHICH_NAME, CARD_AT_NAME,
             CARD_RESET_NAME, MAP_SCALE_NAME]
             .concat(Object.values(HUD_MOVE_NAMES),
                 Object.values(MODE_BUTTONS),
@@ -280,6 +283,7 @@ class WazeClusterApp extends OnlineApp {
             return Promise.reject(new Error(`uiDescription lacks ${missing.join(', ')}`));
         }
         this._bind(RESTART_NAME, () => this._control.requestRestart());
+        this._bind(FULLSCREEN_RETRY_NAME, () => this._control.retryFullscreen());
         this._bind(OVERSPEED_ALERT_NAME, () => {
             delete this._written[`selected:${OVERSPEED_ALERT_NAME}`];
             if (!this._control.toggleOverspeedAlert()) this._render();
@@ -769,6 +773,12 @@ class WazeClusterApp extends OnlineApp {
             this._write(name, t(MODE_WORDS[mode]));
             this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== c.fullviewMode());
         });
+        this._write(FULLSCREEN_RETRY_NAME, t('Retry fullscreen'));
+        this._setVisibleComp(FULLSCREEN_RETRY_NAME, c.fullscreenRetryState() !== 'off');
+        this._setEnabled(FULLSCREEN_RETRY_NAME, c.canRetryFullscreen());
+        const retryHint = c.fullscreenRetryHint();
+        this._write(FULLSCREEN_RETRY_HINT, retryHint);
+        this._setVisibleComp(FULLSCREEN_RETRY_HINT, retryHint !== '');
         const scale = c.mapZoom();
         const showScale = mapMode && scale !== null;
         const selectedScale = Math.max(0, Math.min(MAP_ZOOM_LEVELS.length - 1, Math.round((scale - 100) / 20)));

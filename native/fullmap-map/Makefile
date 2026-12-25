@@ -51,7 +51,7 @@ VERSION := $(shell sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' component.json)
 # The capture, decode and map feed (own files), the kit's atlas, packing and
 # geometry, and the shared renderer's client.
 WOC_SRC = src/main.cpp src/refused.cpp src/video_producer.cpp src/freeze_watch.cpp src/alt_screen.cpp src/map_feed.cpp src/stock_video_client.cpp src/map_feeds.cpp src/atlas_scale.cpp src/control.cpp src/map_transition.cpp src/h264_source.cpp \
-          src/fullview.cpp src/pod_layout.cpp src/guide_setting.cpp src/map_state.cpp src/speed_overlay.cpp src/bc_overlay.cpp \
+          src/fullview.cpp src/fullscreen_retry.cpp src/pod_layout.cpp src/guide_setting.cpp src/map_state.cpp src/speed_overlay.cpp src/bc_overlay.cpp \
           src/udp_source.cpp src/avb_source.cpp src/framing_probe.cpp src/rtp_h264.cpp src/sps_info.cpp \
           src/decoder_msdk.cpp src/nal_reader.cpp src/stream_health.cpp src/keyframe_ask.cpp src/layout_state.cpp $(KIT)/map_geometry.cpp $(KIT)/yuv_atlas.cpp \
           $(KIT)/block_pack.cpp
@@ -408,10 +408,15 @@ $(BUILD)/host/atlas_scale_test: test/atlas_scale_test.cpp src/atlas_scale.cpp sr
 	$(CXX) $(CXXFLAGS) -Isrc -I$(KIT) -o $@ test/atlas_scale_test.cpp src/atlas_scale.cpp $(KIT)/yuv_atlas.cpp -lpthread
 
 .PHONY: test-fullmap
-test-fullmap: $(BUILD)/host/fullmap_speed_test $(BUILD)/host/stock_video_client_test $(BUILD)/host/turnview_yield_test
+test-fullmap: $(BUILD)/host/fullmap_speed_test $(BUILD)/host/stock_video_client_test $(BUILD)/host/turnview_yield_test $(BUILD)/host/fullscreen_retry_test
 	$(BUILD)/host/fullmap_speed_test
 	$(BUILD)/host/stock_video_client_test
 	$(BUILD)/host/turnview_yield_test
+	$(BUILD)/host/fullscreen_retry_test
+
+$(BUILD)/host/fullscreen_retry_test: test/fullscreen_retry_test.cpp src/fullscreen_retry.cpp src/fullscreen_retry.h src/keyframe_ask.cpp src/keyframe_ask.h src/dcsm2_link.h src/map_transition.h
+	mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -Isrc -o $@ test/fullscreen_retry_test.cpp src/fullscreen_retry.cpp src/keyframe_ask.cpp
 
 $(BUILD)/host/stock_video_client_test: test/stock_video_client_test.cpp src/stock_video_client.cpp src/stock_video_client.h src/right_padding.h $(CR_SRC) $(KIT)/block_pack.cpp $(CR)/src/log.cpp
 	mkdir -p $(@D)

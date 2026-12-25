@@ -130,6 +130,18 @@ PanelAccess MapFeeds::panel_access() const
     return cluster_on_ && base_.target == "panel" ? panel_access_ : PanelAccess::Ready;
 }
 
+void MapFeeds::allow_panel_retry()
+{
+    panel_access_ = PanelAccess::Ready;
+    follow();
+}
+
+void MapFeeds::lock_panel()
+{
+    panel_access_ = PanelAccess::Locked;
+    follow();
+}
+
 bool MapFeeds::update_panel_access(Dcsm2Link link, bool live)
 {
     if (panel_access_ == PanelAccess::Locked)

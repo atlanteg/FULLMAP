@@ -395,6 +395,7 @@ class WazeClusterControl extends EventEmitter {
         /* a new connection's status decides: an asked change it never answered is dropped */
         const reset = () => {
             this.renderStatus = null;
+            this._fullscreenRetryError = false;
             this._askedShownOn = null;
             this._clearAskedHud();
             this._clearAskedFullview();
@@ -954,6 +955,35 @@ class WazeClusterControl extends EventEmitter {
         return this.canChangeFullview() &&
             (mode !== 'panel-soft' || this.renderStatus.fullview_soft_edge === 1) &&
             (mode !== 'panel-extended' || this.renderStatus.fullview_map_extension === 1);
+    }
+
+    fullscreenRetryState() {
+        return this.renderStatus && this.renderStatus.fullscreen_retry || 'off';
+    }
+
+    canRetryFullscreen() {
+        return this.canChangeFullview() && this.fullscreenRetryState() === 'locked' &&
+            this.renderStatus.fullscreen_retry_allowed === 1;
+    }
+
+    retryFullscreen() {
+        if (this.canRetryFullscreen()) {
+            this._fullscreenRetryError = false;
+            this.render.send({ cmd: 'fullscreen-retry' });
+            this.emit('change');
+        }
+    }
+
+    fullscreenRetryHint() {
+        switch (this.fullscreenRetryState()) {
+        case 'armed': return t('Restart the head unit for one fullscreen retry');
+        case 'waiting': return t('Fullscreen retry is waiting for the map and cluster');
+        case 'trying': return t('Checking fullscreen');
+        case 'locked':
+            if (this._fullscreenRetryError) return t('Could not schedule the fullscreen retry');
+            return this.renderStatus.fullscreen_retry_allowed === 1 ? '' : t('Select a fullscreen view on the cluster first');
+        default: return '';
+        }
     }
 
     /* A mode goes to the render at once and patchd saves it; the mode's own
@@ -1524,7 +1554,14 @@ class WazeClusterControl extends EventEmitter {
     }
 
     _onRender(msg) {
+        if (msg.ev === 'fullscreen-retry-reply') {
+            this._fullscreenRetryError = msg.ok !== true;
+            this.emit('change');
+            return;
+        }
         if (msg.ev === 'status') {
+            if (msg.fullscreen_retry !== this.fullscreenRetryState())
+                this._fullscreenRetryError = false;
             this.renderStatus = msg;
             if (this._askedShownOn && this._askedShownOn === shownOnOf(msg)) {
                 this._askedShownOn = null;
