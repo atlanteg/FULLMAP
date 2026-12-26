@@ -7,9 +7,9 @@ Requires=fullmap-map.socket
 # A repeatedly crashing map process must stop reacquiring display layers.
 StartLimitIntervalSec=60
 StartLimitBurst=3
-# The shared cluster renderer draws the map; its socket starts it at the first
-# connection.
-Wants=cluster-render.socket
+# Fullscreen waits for the renderer's Dcsm2 status before connecting. Start
+# the shared renderer even when there is no other client to activate it.
+Wants=cluster-render.socket cluster-render.service
 After=local-fs.target fullmap-map.socket cluster-render.socket
 # The AVB bridge joins BMW's media bus once it is up: ufipc_daemon holds the
 # UFIPC channel (IASMediaBus) the bridge opens, avbstreamhandler sets up the

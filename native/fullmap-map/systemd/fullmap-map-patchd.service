@@ -13,6 +13,8 @@ ExecStartPre=/usr/bin/node /var/opt/fullmap-map/current/namespace_guard.js runti
 # change per PATCH.md "Activation" (SIGKILL+start only where recmgr allows
 # it, otherwise at the next head-unit start). It applies no patch on its own.
 ExecStart=/usr/bin/node /var/opt/fullmap-map/current/patchd.js
+RuntimeDirectory=fullmap-map-patchd
+RuntimeDirectoryMode=0755
 Restart=always
 RestartSec=5
 StandardOutput=journal

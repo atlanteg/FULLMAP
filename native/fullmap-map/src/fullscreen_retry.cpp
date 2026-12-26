@@ -34,7 +34,7 @@ std::string read_record(const std::string &path)
     const int fd = open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0)
         return {};
-    char bytes[64];
+    char bytes[80];
     const ssize_t n = read(fd, bytes, sizeof bytes);
     close(fd);
     return n > 0 && n < static_cast<ssize_t>(sizeof bytes) ? std::string(bytes, n) : std::string();
@@ -78,18 +78,32 @@ FullscreenRetry::FullscreenRetry(const std::string &lock_path, const std::string
       locked_(read_record(lock_path_) == kLockRecord)
 {
     const std::string record = read_record(request_path_);
-    if (!valid_boot(boot_id_) || record.size() != 37 || record.back() != '\n')
+    if (!valid_boot(boot_id_) || (record.size() != 37 && record.size() != 74) ||
+        record[36] != '\n' || record.back() != '\n')
         return;
     const std::string previous_boot = record.substr(0, 36);
     if (!valid_boot(previous_boot))
         return;
-    if (locked_ && previous_boot == boot_id_) {
+    if (record.size() == 37 && locked_ && previous_boot == boot_id_) {
         phase_ = Phase::Armed;
         return;
     }
     std::string err;
-    // Consume before allowing any display request, including across daemon restarts.
-    if (remove_record(request_path_, &err) && locked_ && selected)
+    // Bind the grant to this boot, so a daemon restart can still wait for the
+    // shared renderer but another boot cannot replay the trial.
+    if (record.size() == 74) {
+        if (locked_ && selected && previous_boot != boot_id_ && record.compare(37, 36, boot_id_) == 0)
+            phase_ = Phase::Waiting;
+        else
+            remove_record(request_path_, &err);
+        return;
+    }
+    if (!locked_ || !selected) {
+        remove_record(request_path_, &err);
+        return;
+    }
+    if (write_request(request_path_, record + boot_id_ + '\n', &err) &&
+        sync_path(request_path_, 0, &err) && sync_parent(request_path_, &err))
         phase_ = Phase::Waiting;
 }
 
@@ -137,9 +151,15 @@ const char *FullscreenRetry::status() const
 }
 
 FullscreenRetry::Action FullscreenRetry::observe(int64_t now, Dcsm2Link link, bool selected, bool live,
-                                                const MapPresentation &map)
+                                                const MapPresentation &map, bool renderer_held)
 {
-    if (phase_ == Phase::Waiting && selected && live && link == Dcsm2Link::Ready) {
+    if (phase_ == Phase::Waiting && selected && live && link == Dcsm2Link::Ready && !renderer_held) {
+        std::string err;
+        // Consume durably before the first display request, also across daemon restarts.
+        if (!remove_record(request_path_, &err)) {
+            phase_ = Phase::Idle;
+            return Action::Relock;
+        }
         phase_ = Phase::Trying;
         started_at_ = now;
         shown_since_ = -1;
@@ -150,14 +170,27 @@ FullscreenRetry::Action FullscreenRetry::observe(int64_t now, Dcsm2Link link, bo
     if (phase_ != Phase::Trying)
         return Action::None;
     if (!selected || !live || link == Dcsm2Link::Lost || link == Dcsm2Link::Starting ||
-        now - started_at_ >= kTryMs || (connected_ && !map.connected) || (layer_ && map.layer != layer_)) {
+        (connected_ && !map.connected) || (layer_ && map.layer != layer_)) {
+        phase_ = Phase::Idle;
+        return Action::Relock;
+    }
+    // The common renderer can block us between a clear status snapshot and our hello.
+    // While it has never admitted this connection, its wait uses no time from our attempt.
+    if (renderer_held && !connected_ && !map.connected) {
+        started_at_ = now;
+        return Action::None;
+    }
+    if (now - started_at_ >= kTryMs) {
         phase_ = Phase::Idle;
         return Action::Relock;
     }
     if (map.target == "panel" && map.layer)
         layer_ = map.layer;
     connected_ |= map.connected;
-    if (link != Dcsm2Link::Ready || !layer_ || map.layer_state != "shown" || !map.frame_submitted) {
+    // Old renderers omit the field. Some displays cannot report subscriptions.
+    const bool scene_ready = map.rendering.empty() || map.rendering == "verified" || map.rendering == "unobservable";
+    if (renderer_held || link != Dcsm2Link::Ready || !layer_ || map.layer_state != "shown" ||
+        !map.frame_submitted || !scene_ready) {
         shown_since_ = -1;
         return Action::None;
     }

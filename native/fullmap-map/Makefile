@@ -103,6 +103,7 @@ test-node:
 	umask 077 && $(NODE) patch/test/patchd_layout_test.js
 	umask 077 && $(NODE) patch/test/patchd_profile_test.js
 	umask 077 && $(NODE) patch/test/patchd_dlt_test.js
+	umask 077 && $(NODE) patch/test/patchd_store_status_test.js
 	umask 077 && $(NODE) patch/test/patchd_reboot_test.js
 	umask 077 && $(NODE) patch/test/patchd_wifi_test.js
 	umask 077 && $(NODE) patch/test/wifi_band_test.js
@@ -330,6 +331,8 @@ test-preload:
 		make -s BUILD=$(BUILD)/x86 CR=/cr test-preload-in-docker
 
 test-preload-in-docker: $(BUILD)/preload/libwocpatch.so $(BUILD)/preload/libwocpatch-crash.so
+	gcc -std=gnu99 -O2 -Wall -Wextra -Werror -o $(BUILD)/preload/view_state preload/test/view_state.c -Wl,--wrap=write $(PRELOAD_LIBS)
+	$(BUILD)/preload/view_state
 	gcc -std=gnu99 -O2 -fPIE -pie -Wl,--build-id -o $(BUILD)/preload/target preload/test/target.c
 	gcc -std=gnu99 -O2 -fPIC -shared -o $(BUILD)/preload/libthread.so preload/test/thread.c -lpthread
 	gcc -std=gnu99 -O2 -fPIC -shared -o $(BUILD)/preload/libfstatfail.so preload/test/fstatfail.c -ldl

@@ -37,12 +37,18 @@ int main()
 
     FullscreenRetry next_boot(lock, second, true);
     assert(next_boot.locked() && std::string(next_boot.status()) == "waiting");
-    assert(access(request.c_str(), F_OK) != 0);
+    assert(access(request.c_str(), F_OK) == 0);
+    assert(next_boot.observe(1000, Dcsm2Link::Ready, true, true, blank, true) == Action::None);
+    assert(next_boot.waiting() && access(request.c_str(), F_OK) == 0);
+
+    FullscreenRetry resumed(lock, second, true);
+    assert(resumed.waiting());
+    assert(resumed.observe(2000, Dcsm2Link::Ready, true, true, blank, true) == Action::None);
     assert(next_boot.observe(2000, Dcsm2Link::Starting, true, true, blank) == Action::None);
     assert(next_boot.observe(3000, Dcsm2Link::Ready, false, true, blank) == Action::None);
     assert(next_boot.observe(4000, Dcsm2Link::Ready, true, false, blank) == Action::None);
     assert(next_boot.observe(5000, Dcsm2Link::Ready, true, true, blank) == Action::Start);
-    assert(next_boot.trying() && access(lock.c_str(), F_OK) == 0);
+    assert(next_boot.trying() && access(lock.c_str(), F_OK) == 0 && access(request.c_str(), F_OK) != 0);
 
     FullscreenRetry interrupted(lock, second, true);
     assert(interrupted.locked() && std::string(interrupted.status()) == "locked");
@@ -67,6 +73,38 @@ int main()
     assert(!success.locked() && access(lock.c_str(), F_OK) != 0);
 
     assert(success.record_lock(&err) && success.arm(true, &err));
+    FullscreenRetry verifying(lock, first, true);
+    assert(verifying.observe(1000, Dcsm2Link::Ready, true, true, blank) == Action::Start);
+    // A global guard can intervene between the clear snapshot and our hello.
+    assert(verifying.observe(93000, Dcsm2Link::Ready, true, true, blank, true) == Action::None);
+    assert(verifying.trying());
+    shown.rendering = "checking";
+    assert(verifying.observe(94000, Dcsm2Link::Ready, true, true, shown) == Action::None);
+    assert(verifying.observe(124001, Dcsm2Link::Ready, true, true, shown) == Action::None);
+    shown.rendering = "verified";
+    assert(verifying.observe(125000, Dcsm2Link::Ready, true, true, shown) == Action::None);
+    assert(verifying.observe(155000, Dcsm2Link::Ready, true, true, shown) == Action::Confirm);
+
+    assert(verifying.record_lock(&err) && verifying.arm(true, &err));
+    FullscreenRetry unobservable(lock, second, true);
+    assert(unobservable.observe(0, Dcsm2Link::Ready, true, true, blank) == Action::Start);
+    shown.rendering = "unobservable";
+    assert(unobservable.observe(1000, Dcsm2Link::Ready, true, true, shown) == Action::None);
+    assert(unobservable.observe(31000, Dcsm2Link::Ready, true, true, shown) == Action::Confirm);
+
+    assert(unobservable.record_lock(&err) && unobservable.arm(true, &err));
+    FullscreenRetry held(lock, third, true);
+    assert(held.waiting());
+    FullscreenRetry following_boot(lock, first, true);
+    assert(following_boot.locked() && !following_boot.waiting() && access(request.c_str(), F_OK) != 0);
+
+    assert(following_boot.arm(true, &err));
+    FullscreenRetry waiting_without_grant(lock, second, true);
+    assert(waiting_without_grant.waiting() && unlink(request.c_str()) == 0);
+    assert(waiting_without_grant.observe(0, Dcsm2Link::Ready, true, true, blank) == Action::Relock);
+    assert(waiting_without_grant.locked());
+
+    assert(waiting_without_grant.arm(true, &err));
     FullscreenRetry standard(lock, first, false);
     assert(standard.locked() && access(request.c_str(), F_OK) != 0);
     assert(standard.observe(0, Dcsm2Link::Ready, true, true, blank) == Action::None);

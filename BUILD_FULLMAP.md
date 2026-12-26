@@ -29,10 +29,12 @@ be replaced by legacy AuraMap IDs. `fullmap-map` requires the external official
 `cluster-render` ≥0.11.0 from `robertnisipeanu/idrive-apps` (Releases). Its version
 is independent and must not be rewritten to the FULLMAP version.
 
-Publish the two versioned `.tgz` assets in `vX.Y.Z`. Assemble the Store catalog
-with `node tools/store_catalog.js release/out/catalog.json release/store/catalog.json`
-after creating `release/store/`. This keeps the separately published Telebimmer
-release in the source. Publish the assembled `catalog.json` in the
+Publish the two versioned `.tgz` assets in `vX.Y.Z`. Download the current
+published Store catalog before assembly. Run
+`node tools/store_catalog.js release/store/catalog-before.json release/out/catalog.json release/store/catalog.json`
+to replace the two FULLMAP entries and retain the other published entries.
+Compare the published digest with the downloaded catalog again immediately
+before uploading. Publish the assembled `catalog.json` in the
 non-prerelease release `catalog`. Upload versioned packages first,
 validate GitHub asset digests and anonymously fetch the update catalog before
 announcing it. Store performs normal update checks; the user installs with

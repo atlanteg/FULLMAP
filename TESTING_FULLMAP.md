@@ -18,6 +18,46 @@
   drops, correlate DKOMBI diagnostics with the renderer and
   FULLMAP journals using the boot ID and monotonic timestamps where available.
 
+## Firmware references for the iDrive 7 renderer
+
+`FULLMAP-MGU-vsomeip-RAMSES-001-036.zip` contains ELF libraries and
+`vsomeip_gen.json` extracted from the supplied MGU framework and networking
+packages (`SWFL_000056E5` and `SWFL_000056E7`). The archive passed CRC and
+SHA-256 verification. `readelf -dW` gives these library names:
+
+| MGU component version | RAMSES SONAME suffix | vsomeip SONAME in the extract |
+| --- | --- | --- |
+| `001_032_079` | `.so.18.1` | `libvsomeip.so.2` |
+| `036_010_004` | `.so.19.0` | `libvsomeip3.so.3` |
+
+The manifest-verified `cluster-render-idrive7` from `cluster-render` 0.11.0
+requires RAMSES `.so.19.0` and `libvsomeip3.so.3` directly. `readelf --dyn-syms -W`
+found all 209 RAMSES imports and the one direct vsomeip v3 import in the
+`036_010_004` extract. The renderer's `dcsm/tools/abi.py vtable` matched all
+52 checked `vsomeip::application` slots against `libvsomeip3.so.3.1.37`.
+Through RAMSES, the renderer also requires `libvsomeip.so.2` and the
+Distributed Rendering proxy and stub. A full loader check needs the
+installed library set. The `001_032_079` extract lacks both direct dependencies.
+Check the installed renderer and libraries before determining support for
+a car with an older MGU component version.
+
+Both supplied DKOMBI GSS binaries (`SWFL_00005C58` builds `020_007_005` and
+`160_099_003`) contain the `DCSM.Dcsm2` and `SEMFetch_Types` identifiers. A
+separate live MGU `someip-interfaces.json` matches the service `0xB05F`,
+instance `1`, interface `1.0`, six method IDs, three event IDs in event group
+`1`, reliable transport and the ordered request and event fields documented
+in `dcsm/DCSM.md`. The extracted `vsomeip_gen.json` files have no `0xB05F`
+entry. Wire compatibility for each DKOMBI build and the cause of the display
+resets remain unverified. The supplied `SWFK_00005CCA` HMI packages were
+identified by component version. The library checks above use the separate
+framework and networking extracts.
+
+The archive summary reports renderer loader failures for RAMSES and both
+vsomeip library versions from the captured service journal. Compare those lines
+with the Dcsm2 availability and heartbeat events in the same boot. Confirm
+display recovery and mode switching on the actual MGU/DKOMBI combination
+before claiming vehicle compatibility.
+
 ## Renderer and package checks for 3.0.0
 
 FULLMAP uses the official renderer's protocol 1 effect and texture APIs.

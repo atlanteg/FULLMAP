@@ -369,6 +369,28 @@
             }
           ]
         },
+        "417": {
+          "type": "label",
+          "name": "wocClusterStatus",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
         "416": {
           "type": "label",
           "name": "wocFullscreenRetryHint",

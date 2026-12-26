@@ -101,10 +101,27 @@ volatile sig_atomic_t g_stop;
 void on_signal(int) { g_stop = 1; }
 
 std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_card, bool turnview_paused,
-                        bool overspeed_alert, const FullscreenRetry &retry, bool retry_allowed)
+                        bool overspeed_alert, const FullscreenRetry &retry, bool retry_allowed,
+                        const char *cluster_phase, Dcsm2Link link, bool live, bool renderer_recovering)
 {
+    const char *link_state = "unknown";
+    switch (link) {
+    case Dcsm2Link::Unknown: break;
+    case Dcsm2Link::Starting: link_state = "starting"; break;
+    case Dcsm2Link::Ready: link_state = "ready"; break;
+    case Dcsm2Link::Lost: link_state = "lost"; break;
+    }
     return "{\"ev\":\"status\",\"state\":" + json_escape(s.state) + ",\"target\":" + json_escape(s.target) +
            ",\"page\":" + json_escape(s.page) + ",\"reason\":" + json_escape(s.reason) +
+           ",\"cluster_phase\":" + json_escape(cluster_phase) +
+           ",\"dcsm2_link\":" + json_escape(link_state) +
+           ",\"renderer_recovering\":" + (renderer_recovering ? "1" : "0") +
+           ",\"renderer_quarantine\":" + json_escape(s.presentation.renderer_quarantine.substr(0, 512)) +
+           ",\"target_state\":" + json_escape(s.presentation.target_state.substr(0, 64)) +
+           ",\"target_reason\":" + json_escape(s.presentation.target_reason.substr(0, 256)) +
+           ",\"target_rendering\":" + json_escape(s.presentation.rendering.substr(0, 32)) +
+           ",\"target_retry_in_ms\":" + json_escape(s.presentation.retry_in_ms.substr(0, 16)) +
+           ",\"phone_stream_active\":" + (live ? "1" : "0") +
            ",\"upload_cap_kb_per_s\":" + std::to_string(s.upload_cap_kb) +
            ",\"upload_reason\":" + json_escape(s.upload_reason) +
            ",\"fullmap_language\":" + json_escape(fullmap_mode()) +
@@ -118,6 +135,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"phone_turn_card\":" + (phone_turn_card ? "1" : "0") +
            ",\"cluster\":" + (s.cluster ? "1" : "0") +
            ",\"turnview_paused\":" + (turnview_paused ? "1" : "0") + ",\"hud\":" + (s.hud ? "1" : "0") + ",\"hud_state\":" + json_escape(s.hud_state) +
+           ",\"hud_waiting_for_display\":" + (s.hud_waiting_for_display ? "1" : "0") +
            ",\"hud_width_pct\":" + std::to_string(s.hud_width_pct) +
            ",\"hud_standard_width_pct\":" + std::to_string(s.hud_standard_width_pct) +
            ",\"hud_x\":" + std::to_string(s.hud_offset_x) + ",\"hud_y\":" + std::to_string(s.hud_offset_y) +
@@ -1178,9 +1196,13 @@ int serve(Config cfg)
         const bool live = liveness.live(alt_state, producer.last_frame_ms(), now);
         const bool panel_selected = turnview.cluster_requested() && feed.fullview().target_name() == "panel";
         const auto link = turnview.dcsm2_link();
+        const bool renderer_recovering = turnview.renderer_recovering();
         if (retry.locked()) {
             const auto map = feed.cluster() ? feed.cluster()->presentation() : MapPresentation{};
-            const auto result = retry.observe(now, link, panel_selected && turnview.cluster_enabled(), live, map);
+            const bool renderer_held = renderer_recovering || !turnview.renderer_quarantine().empty() ||
+                !feed.renderer_quarantine().empty();
+            const auto result = retry.observe(now, link, panel_selected && turnview.cluster_enabled(), live, map,
+                                              renderer_held);
             if (result == FullscreenRetry::Action::Start) {
                 feed.allow_panel_retry();
                 log_info("fullscreen guard: starting the scheduled retry");
@@ -1199,33 +1221,56 @@ int serve(Config cfg)
         }
         producer.set_live(live, now);
         producer.set_pictures(feed.wants_frames());
-        feed.set_stream(live, producer.frozen(now), producer.picture(now));
+        const Picture picture = producer.picture(now);
+        feed.set_stream(live, producer.frozen(now), picture);
         feed.poll(now);
         producer.retry_sources(now);
         FeedStatus fs = feed.status(producer.decode_status(), producer.stream_reason());
         fs.cluster = turnview.cluster_requested();
-        if (turnview.paused() && fs.cluster) {
+        fs.presentation.renderer_quarantine = feed.renderer_quarantine();
+        if (fs.presentation.renderer_quarantine.empty())
+            fs.presentation.renderer_quarantine = turnview.renderer_quarantine();
+        const char *cluster_phase = "";
+        if (fs.cluster && !fs.presentation.renderer_quarantine.empty()) {
+            cluster_phase = "renderer-quarantined";
+            fs.state = "quarantined";
+            fs.reason = fs.presentation.renderer_quarantine;
+        } else if (turnview.paused() && fs.cluster) {
+            cluster_phase = "turn-view";
             fs.state = "idle";
             fs.reason = fullmap_text("Turn View на приборке — FULLMAP приостановлен", "Turn View on cluster; FULLMAP paused");
-        }
-        if (feed.panel_access() == PanelAccess::Locked) {
+        } else if (fs.cluster && renderer_recovering && fs.state != "showing" &&
+                   (retry.waiting() || retry.trying() || !fs.presentation.connected)) {
+            cluster_phase = "renderer-recovering";
+            fs.state = "starting";
+            fs.reason = "waiting for the cluster renderer's recovery";
+        } else if (feed.panel_access() == PanelAccess::Locked) {
+            cluster_phase = "fullscreen-locked";
             fs.state = "idle";
-            fs.reason = fullmap_text("Полный экран отключён защитой. Выберите стандартный вид и перезапустите МГУ",
-                                     "Fullscreen stopped by protection. Select Standard view and restart the MGU");
+            fs.reason = "fullscreen protection is active";
         } else if (feed.panel_access() == PanelAccess::Waiting) {
+            cluster_phase = "cluster-starting";
             fs.state = "idle";
-            fs.reason = fullmap_text("Ожидание связи с приборкой", "Waiting for the instrument cluster");
+            fs.reason = "waiting for Dcsm2";
+        } else if (fs.cluster && fs.waiting_for_display) {
+            cluster_phase = "awaiting-display";
+        } else if (fs.state == "idle" && live && picture != Picture::Shown) {
+            cluster_phase = "awaiting-frame";
+        }
+        if (fs.hud && !fs.presentation.renderer_quarantine.empty()) {
+            fs.hud_state = "quarantined";
+            fs.hud_waiting_for_display = false;
         }
         const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(),
-                                               feed.overspeed_alert(), retry, retry.can_arm(panel_selected));
+                                               feed.overspeed_alert(), retry, retry.can_arm(panel_selected),
+                                               cluster_phase, link, live, renderer_recovering);
         /* The frame rate changes the status every second; the log keeps
          * to its state, reason and target, so the app's last lines are not
          * all status. */
         if (status_log.due(fs, now))
             log_info("status %s", status.c_str());
         if (transition.active()) {
-            const MapPresentation map = feed.cluster() ? feed.cluster()->presentation() : MapPresentation{};
-            transition.observe(map, fs.state, now_ms());
+            transition.observe(fs.presentation, fs.state, now_ms());
         }
         server.report(status);
         if (now - last_status_write > 1000) {
@@ -1252,9 +1297,10 @@ int serve(Config cfg)
             }
             producer.track_keyframe_wait(now);
             std::string ask_line;
+            const bool wants_map = feed.wants_frames() && fs.presentation.renderer_quarantine.empty();
             const KeyframeAsk::Ask ask = keyframe_ask.sample(
                 now, producer.stream_lost() || producer.keyframe_stall_ms(now) >= StreamHealth::kLostMs,
-                alt_state == AltScreen::Connected, producer.last_frame_ms(), &ask_line, feed.wants_frames());
+                alt_state == AltScreen::Connected, producer.last_frame_ms(), &ask_line, wants_map);
             if (!ask_line.empty())
                 log_info("%s", ask_line.c_str());
             if (!keyframe_ask.asks())

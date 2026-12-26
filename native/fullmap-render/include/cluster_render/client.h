@@ -229,6 +229,7 @@ public:
 
     int fd() const { return fd_; }
     bool connected() const { return ready_; }
+    const std::string &quarantine_reason() const { return quarantine_; }
     bool wants_write() const;
     /* Connects or reconnects when due, reads events, writes what waits. */
     void poll(int64_t now_ms);
@@ -322,6 +323,11 @@ public:
      * hold following it is disabled; the target's own mapping is disabled
      * (PROTOCOL.md). */
     std::map<std::string, bool> guide_disabled, disabled;
+    struct TargetTiming {
+        std::string rendering;
+        std::string retry_in_ms;
+    };
+    std::map<std::string, TargetTiming> target_timing;
     std::function<void(const std::string &op, uint32_t ref, const std::string &reason)> on_error;
     /* The shared upload cap changed (governor): KB/s now, the ceiling, why. */
     std::function<void(unsigned cap_kb, unsigned max_kb, const std::string &reason)> on_budget;
@@ -392,6 +398,7 @@ private:
     uint32_t add(const Layer &l);
 
     std::string app_, path_;
+    std::string quarantine_;
     int fd_ = -1;
     bool ready_ = false;
     int64_t retry_ms_ = 0;

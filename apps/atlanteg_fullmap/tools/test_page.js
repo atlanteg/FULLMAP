@@ -330,7 +330,7 @@ async function languageScenario() {
 function checkShippedLayout() {
     const menu = {
         1: ['wocTitle', 'wocHeadGeneral', 'wocShowOn', 'wocFullmapLanguage', 'wocOverspeedAlert',
-            'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocModeImmersive', 'wocModeSoftEdge',
+            'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocClusterStatus', 'wocModeImmersive', 'wocModeSoftEdge',
             'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocFullscreenRetry', 'wocFullscreenRetryHint',
             'wocMapScale', 'wocSpeedLimitShade', 'wocNavCards', 'wocNavHud',
             'wocLogs', 'wocNavAbout'],
@@ -378,6 +378,7 @@ function checkShippedLayout() {
     });
     assert.strictEqual(menu[1].find((name) => byName[name].desc.properties.Focusable &&
         byName[name].desc.properties.Focusable.value === 3), 'wocShowOn');
+    assert.strictEqual(byName.wocClusterStatus.desc.properties.Focusable.value, 0);
     const dropdown = 'LT_DropDownMenu_1Row_2Col3070';
     const choices = {
         wocShowOn: ['Cluster', 'HUD (experimental)', 'Cluster + HUD', 'Off'],
@@ -424,6 +425,37 @@ async function main() {
         OnlineApp.instance._profiles._pollMs = 20;
         const status = byName.wocStatus;
         await until('page shows the map', () => status.text === 'Status: Patched');
+        const mapStatus = byName.wocClusterStatus;
+        await until('map showing on entry', () => mapStatus.text === 'Cluster map: Showing');
+        const clusterStatus = (phase, fields) => render._broadcast(Object.assign(render._status(), {
+            state: 'idle', cluster_phase: phase, fullview_mode: 'panel-safe', reason: ''
+        }, fields));
+        clusterStatus('', { phone_stream_active: 0 });
+        await until('map waits for the phone', () => mapStatus.text === 'Cluster map: Waiting for the phone');
+        clusterStatus('cluster-starting');
+        await until('map waits for the cluster', () => mapStatus.text === 'Cluster map: Waiting for the instrument cluster');
+        clusterStatus('awaiting-frame', { phone_stream_active: 1, reason: 'waiting for a keyframe' });
+        await until('map waits for a frame', () => mapStatus.text === 'Cluster map: Waiting for a map frame');
+        clusterStatus('awaiting-display', { state: 'starting', phone_stream_active: 1 });
+        await until('a frame was sent and the map waits for the display',
+            () => mapStatus.text === 'Cluster map: Waiting for the instrument cluster');
+        clusterStatus('turn-view');
+        await until('Turn View pause', () => mapStatus.text === 'Cluster map: Paused while Turn View is on the cluster');
+        clusterStatus('fullscreen-locked', { fullscreen_retry: 'locked', fullscreen_retry_allowed: 1 });
+        await until('protection and fallback', () => mapStatus.text === 'Cluster map: Fullscreen paused by protection' &&
+            byName.wocFullscreenRetryHint.text === 'Select Standard view');
+        clusterStatus('renderer-quarantined', { state: 'quarantined', fullscreen_retry: 'locked',
+            fullscreen_retry_allowed: 1, renderer_quarantine: 'the display service went away' });
+        await until('shared guard is separate from the local fullscreen lock',
+            () => mapStatus.text === 'Cluster map: Paused by the cluster renderer' &&
+                byName.wocFullscreenRetryHint.text !== 'Select Standard view');
+        clusterStatus('renderer-recovering', { state: 'starting', fullscreen_retry: 'waiting' });
+        await until('shared renderer is readmitting clients',
+            () => mapStatus.text === 'Cluster map: Waiting for the instrument cluster');
+        clusterStatus('', { state: 'showing', fullview_mode: 'stock', fullview_pending: 1 });
+        await until('active map and pending mode', () => mapStatus.text === 'Cluster map: Showing' &&
+            byName.wocModeStandard.text === 'Standard view (after restart)');
+        render._broadcast(render._status());
         assert(!logs.some((l) => /^error/.test(l)), logs.filter((l) => /^error/.test(l)).join('\n'));
         const bound = logs.filter((l) => l.startsWith('info: BIND OK: ')).map((l) => l.split(' ')[3]).sort();
         assert.deepStrictEqual(bound, ['wocCapture', 'wocCardBc', 'wocCardDown', 'wocCardLeft', 'wocCardReset',
@@ -617,6 +649,11 @@ async function main() {
         showOn.pick(1);
         await until('the HUD alone', () => render.hud === 1 && render.cluster === 0 && showOn.shown() === 'Show on: HUD mode' &&
             byName.wocHud.text === 'HUD map: Showing' && byName.wocGuide.enabled === false);
+        render._broadcast(Object.assign(render._status(), { hud_state: 'starting', hud_waiting_for_display: 1 }));
+        await until('the HUD frame was sent and waits for the display',
+            () => byName.wocHud.text === 'HUD map: Waiting for the instrument cluster');
+        render.announce(render.state, render.reason);
+        await until('the HUD display confirmed', () => byName.wocHud.text === 'HUD map: Showing');
         await until('the size and position enabled', () => hudRows().every((e) => e === true));
         assert.deepStrictEqual(render.received, [{ cmd: 'hud', on: '1' }, { cmd: 'cluster', on: '0' }], 'the HUD on, then the cluster off');
         await until('saved', () => patch.count('hud') === 1 && patch.count('cluster') === 1);

@@ -74,6 +74,7 @@ public:
     /* A feed takes frames: the cluster's, or the HUD's with its layer made
      * and not disabled. */
     bool wants_frames() const;
+    std::string renderer_quarantine() const;
     /* The HUD map's size and place as asked, kept for a HUD feed made
      * later; the status has the place as far as the HUD's feed puts it. */
     void set_hud_width(unsigned pct);

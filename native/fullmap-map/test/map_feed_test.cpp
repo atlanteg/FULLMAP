@@ -64,10 +64,13 @@
  *   gone, back on its own target. */
 #include <poll.h>
 #include <signal.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <fstream>
 #include <cstdio>
 #include <memory>
@@ -1637,6 +1640,20 @@ static void panel_hud_cards_only_and_bc()
     pump(300, &f1);
     ok("fullscreen protection: link recovery and resuming cluster cannot reopen the panel",
        feeds.panel_access() == PanelAccess::Locked && !find_layer(1, crs::Klass::Content, 0));
+    FullViewEngine stock_on_panel = fv_stock;
+    const std::string panel_slot_conf = conf + ".slot";
+    std::ofstream(panel_slot_conf) << "map_slot_rect = 200,80,640,360\n";
+    std::string fallback_err;
+    ok("fullscreen protection: load a standard map profile with a panel slot",
+       stock_on_panel.load_profile(panel_slot_conf, &fallback_err));
+    ::unlink(panel_slot_conf.c_str());
+    ok("fullscreen protection: a standard map that uses the panel is deferred",
+       feeds.set_fullview(stock_on_panel, &fallback_err) && feeds.fullview_pending() && !feeds.cluster());
+    ok("fullscreen protection: Standard in the native map slot can start without a restart",
+       feeds.set_fullview(fv_stock, &fallback_err) && feeds.cluster() && !feeds.fullview_pending() &&
+       feeds.cluster()->fullview().resolved_mode() == FullViewMode::Stock);
+    ok("fullscreen protection: the fallback keeps the panel locked",
+       feeds.set_fullview(bfc.fullview, &fallback_err) && !feeds.cluster() && feeds.panel_access() == PanelAccess::Locked);
     feeds = MapFeeds(bfc, true, false, 10, PanelAccess::Locked);
     ok("fullscreen protection: the saved lock blocks fullscreen at the next start", !feeds.cluster());
     bfc.fullview = fv_stock;
@@ -2012,10 +2029,80 @@ static void mask_window()
        soft[(size_t)52 * w + 120] == 178 && soft[(size_t)100 * w + 120] == 0);
 }
 
+static void shared_renderer_lifecycle()
+{
+    const std::string path = "/tmp/fullmap-renderer-guard-" + std::to_string(getpid()) + ".sock";
+    const int listener = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (listener < 0) {
+        ok("renderer guard protocol test can open a listener", false);
+        return;
+    }
+    sockaddr_un address{};
+    address.sun_family = AF_UNIX;
+    std::snprintf(address.sun_path, sizeof address.sun_path, "%s", path.c_str());
+    if (bind(listener, reinterpret_cast<sockaddr *>(&address), sizeof address) != 0 || listen(listener, 2) != 0) {
+        ok("renderer guard protocol test can bind and listen", false);
+        close(listener);
+        return;
+    }
+    const auto accept_waiting = [&] {
+        pollfd p = {listener, POLLIN, 0};
+        return poll(&p, 1, 1000) == 1 ? accept(listener, nullptr, nullptr) : -1;
+    };
+    const auto send_event = [](int peer, const char *json) {
+        const std::string event = cr::encode(cr::kJson, json);
+        return write(peer, event.data(), event.size()) == static_cast<ssize_t>(event.size());
+    };
+    cr::Client client("fullmap-map", path);
+    client.poll(0);
+    const int blocked = accept_waiting();
+    ok("renderer guard protocol test accepts the first hello", blocked >= 0);
+    if (blocked >= 0) {
+        char hello[2048];
+        ok("client sends its app identity", recv(blocked, hello, sizeof hello, MSG_DONTWAIT) > 0);
+        ok("shared renderer sends quarantine before hello",
+           send_event(blocked, R"({"ev":"quarantine","reason":"display service went away"})"));
+        client.poll(1);
+        ok("quarantine is distinct from an unresponsive renderer",
+           !client.connected() && client.quarantine_reason() == "display service went away");
+        client.request_status();
+        client.poll(2);
+        ok("a quarantined client leaves the socket open and sends nothing",
+           recv(blocked, hello, sizeof hello, MSG_DONTWAIT) < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) &&
+           !client.wants_write());
+        close(blocked);
+        client.poll(3);
+        client.poll(60000);
+        const int restored = accept_waiting();
+        ok("client reconnects after the renderer releases the guard", restored >= 0);
+        if (restored >= 0) {
+            ok("fresh hello and target verification",
+               send_event(restored, R"({"ev":"hello","backend":"id7","targets":"map:1088x480"})") &&
+               send_event(restored, R"({"ev":"target","target":"map","state":"waiting","reason":"map slot busy","rendering":"checking","retry_in_ms":1500})"));
+            client.poll(60001);
+            auto timing = client.target_timing.find("map");
+            ok("the new session clears quarantine and keeps target evidence",
+               client.connected() && client.quarantine_reason().empty() && timing != client.target_timing.end() &&
+               timing->second.rendering == "checking" && timing->second.retry_in_ms == "1500");
+            ok("older renderer sends target state without verification",
+               send_event(restored, R"({"ev":"target","target":"map","state":"shown"})"));
+            client.poll(60002);
+            timing = client.target_timing.find("map");
+            ok("a target event without verification drops the previous sample",
+               timing != client.target_timing.end() && timing->second.rendering.empty() &&
+                   timing->second.retry_in_ms.empty());
+            close(restored);
+        }
+    }
+    close(listener);
+    unlink(path.c_str());
+}
+
 int main()
 {
     signal(SIGPIPE, SIG_IGN);
     setvbuf(stdout, nullptr, _IONBF, 0);
+    shared_renderer_lifecycle();
     hosting();
     Rig r;
     r.pump(100);
@@ -2366,14 +2453,24 @@ int main()
                 on = on || (kv.second.f == crs::TexFormat::R8 && kv.second.px == px);
         return on;
     };
+    b.port.grant_ms = 3000;
     bpump(1500, &f1);
+    ok("map frame sent while the cluster waits for the scene",
+       feeds.status("decode").waiting_for_display && feeds.cluster()->presentation().frame_submitted);
+    bpump(3000, &f1);
     ok("HUD off (the default): the map on the cluster, no HUD feed, layer or request",
        layer_on(0) && shown_r8("map", f1) && !feeds.hud_feed() && !layer_on(2) && !hud_asked &&
-           feeds.status("decode").state == "showing" && feeds.status("decode").hud_state == "off" && !feeds.status("decode").hud);
+           feeds.status("decode").state == "showing" && !feeds.status("decode").waiting_for_display &&
+           feeds.status("decode").hud_state == "off" && !feeds.status("decode").hud);
     ok("HUD off: no hud scene ever published", !b.gpu.graph("hud"));
 
     feeds.set_hud(true);
     bpump(1500, &f1);
+    ok("HUD scene waiting is reported independently of the shown cluster map",
+       feeds.status("decode").state == "showing" && feeds.status("decode").hud_waiting_for_display &&
+           feeds.hud_feed()->presentation().frame_submitted);
+    bpump(3000, &f1);
+    b.port.grant_ms = 50;
     /* the HUD shows the map smaller: its frame is scaled on the head unit */
     AtlasScaler ref;
     std::vector<uint8_t> f1_hud;
@@ -2384,7 +2481,8 @@ int main()
     const crs::Layer *bh = layer_on(2);
     ok("HUD on: a layer on each target, the frame on the cluster whole and on the HUD scaled to 452x200, showing",
        layer_on(0) && bh && shown_r8("map", f1) && shown_r8("hud", f1_hud) && feeds.status("decode").state == "showing" &&
-           feeds.status("decode").hud_state == "showing" && feeds.status("decode").target == "map");
+           feeds.status("decode").hud_state == "showing" && !feeds.status("decode").hud_waiting_for_display &&
+           feeds.status("decode").target == "map");
     ok("HUD on: its map fitted inside its 800x480 scene",
        bh && bh->params.rect.w <= 800 && bh->params.rect.h <= 480 && bh->params.rect.x + bh->params.rect.w <= 800);
     {

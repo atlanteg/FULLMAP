@@ -605,10 +605,12 @@ class WazeClusterControl extends EventEmitter {
             return t('Disabled after errors');
         }
         switch (this.renderStatus.hud_state) {
+        case 'quarantined':
+            return t('Paused by the cluster renderer');
         case 'showing':
             return t('Showing');
         case 'starting':
-            return t('Starting…');
+            return this.renderStatus.hud_waiting_for_display === 1 ? t('Waiting for the instrument cluster') : t('Starting…');
         case 'error':
             return t('Error');
         case 'frozen':
@@ -957,6 +959,10 @@ class WazeClusterControl extends EventEmitter {
             (mode !== 'panel-extended' || this.renderStatus.fullview_map_extension === 1);
     }
 
+    fullviewPending() {
+        return !!this.renderStatus && this.renderStatus.fullview_pending === 1;
+    }
+
     fullscreenRetryState() {
         return this.renderStatus && this.renderStatus.fullscreen_retry || 'off';
     }
@@ -981,7 +987,8 @@ class WazeClusterControl extends EventEmitter {
         case 'trying': return t('Checking fullscreen');
         case 'locked':
             if (this._fullscreenRetryError) return t('Could not schedule the fullscreen retry');
-            return this.renderStatus.fullscreen_retry_allowed === 1 ? '' : t('Select a fullscreen view on the cluster first');
+            if (this.renderStatus.fullscreen_retry_allowed !== 1) return t('Select a fullscreen view on the cluster first');
+            return this.renderStatus.cluster_phase === 'fullscreen-locked' ? t('Select Standard view') : '';
         default: return '';
         }
     }
@@ -1164,10 +1171,7 @@ class WazeClusterControl extends EventEmitter {
         return ps.state === 'original' ? t('Not patched') : t('Partly patched');
     }
 
-    /* The cluster map row: the shared render's map, while CarPlay's or
-     * Android Auto's patch is in effect: on disk with nothing pending, as
-     * the last status outside a change said (a running or failed change
-     * keeps it). */
+    /* What the cluster displays, independent of the patch status in Logs. */
     mapText() {
         return t('Cluster map: {0}', this._mapState());
     }
@@ -1180,11 +1184,20 @@ class WazeClusterControl extends EventEmitter {
             return t('Unavailable');
         }
         const rs = this.renderStatus;
+        switch (rs && rs.cluster_phase) {
+        case 'cluster-starting': return t('Waiting for the instrument cluster');
+        case 'renderer-recovering': return t('Waiting for the instrument cluster');
+        case 'awaiting-display': return t('Waiting for the instrument cluster');
+        case 'renderer-quarantined': return t('Paused by the cluster renderer');
+        case 'awaiting-frame': return t('Waiting for a map frame');
+        case 'fullscreen-locked': return t('Fullscreen paused by protection');
+        case 'turn-view': return t('Paused while Turn View is on the cluster');
+        }
         switch (rs && rs.state) {
         case 'starting':
             return t('Starting…');
         case 'showing':
-            return t('Showing {0}', rs.page || t('Waze map')) + (rs.reason ? ` — ${rs.reason}` : '');
+            return t('Showing');
         case 'error':
             return t('Error');
         case 'frozen':
@@ -1192,6 +1205,7 @@ class WazeClusterControl extends EventEmitter {
         case 'unsupported':
             return t('Unavailable');
         default:
+            if (rs && rs.phone_stream_active === 1) return t('Starting…');
             return (rs && rs.reason) || t('Waiting for the phone');
         }
     }

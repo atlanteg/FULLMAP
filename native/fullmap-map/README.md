@@ -511,6 +511,20 @@ uptime, `wifi.txt`: CarPlay's Wi-Fi band (below), each P2P interface's
 the P2P interfaces (from the journal, else `dmesg`), and what a start the
 head unit reset needs explained (`patch/logs_extra.js`):
 
+- `0-summary.txt` gives the installed versions, firmware, map and renderer
+  state, and recent map transitions or renderer failures. A recorded Store
+  origin is included when present. Missing readings stay unknown.
+- `processes.txt` is sampled once when saving the archive, before reading or
+  compressing the logs. It reports each selected process's share of all CPU
+  cores over about one second, resident memory and swap, with an app label
+  from its registered UID or a service label from its cgroup. It contains no
+  process arguments. `wifi-power.txt` lists up to 40 recognised kernel Wi-Fi
+  or P2P failures and 12 ConnMan P2P failures by timestamp and event type,
+  without the source log's network names, addresses or credentials.
+- `run-fullmap-map-status.json` records the map phase reported to the FULLMAP
+  menu, the last observed Dcsm2 link state and whether the phone stream was
+  active. This distinguishes waiting for the first map picture from waiting
+  for the cluster or an active fullscreen lock.
 - `patch-record-carplay.json`, `patch-record-aapd.json`: the patchers'
   records (`*.fullmap-patch.json`); `aa-boot-recovery.json`: the aapd boot
   recovery's counter;
@@ -884,8 +898,10 @@ over a file of its own build. **Never `systemctl stop` or `restart` aapd.**
 - A fresh installation uses the Standard view. Selecting a view that needs
   a different live scene saves the choice for the next FULLMAP start.
   Fullscreen waits for two seconds of Dcsm2 availability reported by the
-  shared renderer. If the link drops or resets during an active fullscreen
-  stream, FULLMAP releases its display layers and records a fullscreen lock
+  shared renderer. FULLMAP starts that service at boot so the status is
+  available even when no display client has connected yet. If the link drops
+  or resets during an active fullscreen stream, FULLMAP releases its display
+  layers and records a fullscreen lock
   across restarts. Standard and Classic are still available. The diagnostic
   archive includes the lock record when present. The map service has a
   separate limit of three starts per minute if its process keeps failing.

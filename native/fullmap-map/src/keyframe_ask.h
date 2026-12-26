@@ -20,7 +20,8 @@
  * request also sends the cluster display's ShowUI again (the URL carplay
  * gave it), at most kShowUiMax times an episode, kShowUiGapMs apart. Nothing
  * is asked while a picture decodes or the stream is not CarPlay's; the
- * episode ends there. An episode that starts within kSettleMs of the last
+ * episode ends there. While no active display needs the map, requests pause.
+ * An episode that starts within kSettleMs of the last
  * one ending with a picture carries on with that one's spacing and counts
  * (a picture that keeps breaking up does not restart the requests at
  * once), and logs nothing at its start or end. Not thread-safe. */
@@ -47,10 +48,10 @@ public:
      * CarPlay's cluster stream is connected, and when the last frame
      * decoded (-1: none; the same clock as now_ms). What to ask now; *line,
      * when not empty, is a line to log (an episode's first request, a
-     * ShowUI, the episode's end after a request). */
-    // Retry starting the map only while an output needs the first frame.
+     * ShowUI, the episode's end after a request). wants_map enables requests
+     * while a cluster or HUD output needs pictures. */
     Ask sample(int64_t now_ms, bool lost, bool carplay, int64_t last_frame_ms, std::string *line,
-               bool wants_map = false);
+               bool wants_map);
     /* Requests made this episode (with the one it carries on); 0 outside
      * one. */
     unsigned asks() const { return episode_ ? asks_ : 0; }

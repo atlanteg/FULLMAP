@@ -208,7 +208,12 @@ bool MapFeeds::set_fullview(const FullViewEngine &fullview, std::string *err)
         fullview.settings().mode != base_.fullview.settings().mode ||
         fullview.resolved_mode() != base_.fullview.resolved_mode();
     const bool running_map = cluster_ ? cluster_->has_map_layer() : live_;
-    if (pending_fullview_ || (changing_view && running_map)) {
+    // There is no live layer to replace when protection has stopped both feeds.
+    // A profile can also draw its standard map on the panel, so check the actual plan.
+    const bool standard_fallback = panel_access() == PanelAccess::Locked && !cluster_ && !hud_ &&
+        t == "map" && fullview.resolved_mode() == FullViewMode::Stock &&
+        fullview.plan(0, 0, frame_w_, frame_h_).target == "map";
+    if (!standard_fallback && (pending_fullview_ || (changing_view && running_map))) {
         // Keep the active layout even if Turn View temporarily takes the cluster.
         // The saved setting becomes active when FULLMAP starts again.
         pending_fullview_ = std::make_unique<FullViewEngine>(fullview);
@@ -309,6 +314,13 @@ void MapFeeds::set_hud(bool on)
 bool MapFeeds::wants_frames() const
 {
     return cluster_ || (hud_ && hud_->takes_frames());
+}
+
+std::string MapFeeds::renderer_quarantine() const
+{
+    if (cluster_ && !cluster_->renderer_quarantine().empty())
+        return cluster_->renderer_quarantine();
+    return hud_ ? hud_->renderer_quarantine() : std::string{};
 }
 
 void MapFeeds::set_hud_width(unsigned pct)
@@ -521,6 +533,7 @@ FeedStatus MapFeeds::status(const std::string &decode, const std::string &stream
     } else {
         const FeedStatus h = hud_->status(decode, stream);
         s.hud_state = h.disabled ? "disabled" : h.state;
+        s.hud_waiting_for_display = hud_on_ && !h.disabled && h.waiting_for_display;
         s.hud_standard_width_pct = h.hud_standard_width_pct;
         if (!cluster_) {
             s.upload_cap_kb = h.upload_cap_kb;

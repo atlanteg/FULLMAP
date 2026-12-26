@@ -70,6 +70,7 @@ const logger = logging.getSDKLogger();
 
 const STATE_NAME = 'ST_OnlineApps_Fullmap';
 const STATUS_NAME = 'wocStatus';
+const CLUSTER_STATUS_NAME = 'wocClusterStatus';
 const RESTART_NAME = 'wocRestart';
 const RESTART_STATUS_NAME = 'wocRestartStatus';
 const WIFI_NAME = 'wocWifi';
@@ -263,7 +264,7 @@ class WazeClusterApp extends OnlineApp {
         if (!this._state || !this._cardsState || !this._hudState || !this._logsState || !this._aboutState) {
             return Promise.reject(new Error(`uiDescription lacks one of ${STATE_NAME}, ${CARDS_STATE}, ${HUD_STATE}, ${LOGS_STATE}, ${ABOUT_STATE}`));
         }
-        const names = [STATUS_NAME, RESTART_STATUS_NAME, WIFI_NAME, WIFI_HINT_NAME, RESTART_NAME, GUIDE_NAME,
+        const names = [STATUS_NAME, CLUSTER_STATUS_NAME, RESTART_STATUS_NAME, WIFI_NAME, WIFI_HINT_NAME, RESTART_NAME, GUIDE_NAME,
             HEAD_GENERAL_NAME, HEAD_HUD_NAME, HEAD_CARPLAY_NAME, SHOW_ON_NAME, FULLMAP_LANGUAGE_NAME, OVERSPEED_ALERT_NAME, PROFILE_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME,
             HEAD_FULLVIEW_NAME, FULLSCREEN_RETRY_NAME, FULLSCREEN_RETRY_HINT, SPEED_LIMIT_SHADE_NAME, FULLVIEW_CAR_NAME,
             HEAD_CARDS_NAME, CARD_PRESET_NAME, CARD_WHICH_NAME, CARD_AT_NAME,
@@ -702,6 +703,7 @@ class WazeClusterApp extends OnlineApp {
             [CARD_RESET_NAME, t('Reset card')],
             [RESTART_NAME, t('Restart head unit')]].forEach(([name, text]) => this._write(name, text));
         this._write(STATUS_NAME, c.statusText());
+        this._write(CLUSTER_STATUS_NAME, c.mapText());
         this._setVisibleComp(CAPTURE_NAME, false);
         this._setVisibleComp(CAPTURE_STATUS, false);
         [[RESTART_NAME, c.canRestart()]]
@@ -768,10 +770,12 @@ class WazeClusterApp extends OnlineApp {
         this._setVisibleComp(SPEED_LIMIT_SHADE_NAME, limitShade !== null);
         this._setSelected(SPEED_LIMIT_SHADE_NAME, limitShade === true);
         this._setEnabled(SPEED_LIMIT_SHADE_NAME, c.canSetSpeedLimitShade());
+        const selectedMode = c.fullviewMode();
         Object.keys(MODE_BUTTONS).forEach((mode) => {
             const name = MODE_BUTTONS[mode];
-            this._write(name, t(MODE_WORDS[mode]));
-            this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== c.fullviewMode());
+            const pending = mode === selectedMode && c.fullviewPending();
+            this._write(name, t(MODE_WORDS[mode]) + (pending ? ` ${t('(after restart)')}` : ''));
+            this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== selectedMode);
         });
         this._write(FULLSCREEN_RETRY_NAME, t('Retry fullscreen'));
         this._setVisibleComp(FULLSCREEN_RETRY_NAME, c.fullscreenRetryState() !== 'off');

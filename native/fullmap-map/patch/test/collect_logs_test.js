@@ -19,13 +19,26 @@ var bin = path.join(dir, 'bin');
 fs.mkdirSync(bin);
 fs.symlinkSync(process.execPath, path.join(bin, 'node'));
 var DEV = path.join(dir, 'net-dev'), BAND = path.join(dir, 'wifi-band.json');
-var KERNEL = path.join(dir, 'journal-kernel'), DMESG = path.join(dir, 'dmesg-out');
+var KERNEL = path.join(dir, 'journal-kernel'), DMESG = path.join(dir, 'dmesg-out'), CONNMAN = path.join(dir, 'connman-out');
+var RENDERER = path.join(dir, 'journal-renderer');
+var missingLibrary = ': cannot open shared object file: No such file or directory';
+var rendererJournal = [
+    '[   10.100000] cluster-render-idrive7: error while loading shared libraries: libramses-shared-lib-wayland-ivi-egl-es-3-0.so.19.0' + missingLibrary,
+    '[   10.200000] cluster-render-idrive7: error while loading shared libraries: libvsomeip3.so.3' + missingLibrary,
+    '[   10.300000] cluster-render-idrive7: error while loading shared libraries: libvsomeip.so.2' + missingLibrary,
+    '[   10.400000] cluster-render-idrive7: error while loading shared libraries: libother.so.1' + missingLibrary,
+    '[   12.400000] cluster-render: dcsm: no heartbeat reply',
+    '[   13.500000] cluster-render: target panel: the display accepted scene 0x10004f8 and has not mapped it for 3000 ms',
+    '[   14.000000] cluster-render: dcsm: event 0x8008 (40 bytes) not decoded: 00 00',
+].join('\n') + '\n';
+fs.writeFileSync(RENDERER, rendererJournal);
 
 /* Other journal queries have no records in this fixture. */
 fs.writeFileSync(path.join(bin, 'journalctl'), '#!/bin/sh\ncase " $* " in\n*" -k "*) cat ' + KERNEL + ' 2>/dev/null ;;\n' +
+    '*" -u connman "*) cat ' + CONNMAN + ' 2>/dev/null ;;\n' +
     '*" -u fullmap-map-bc-feed "*) printf "%s\\n" "[bc_feed] page=media reason=init scope=personal" ;;\n' +
     '*" -b -o short-monotonic --no-pager -u fullmap-map-speed "*) printf "%s\\n" "[   12.500000] speed reader: state=waiting_provider stage=reading_speed" ;;\n' +
-    '*" -o short-monotonic "*" -n 300 -u cluster-render "*) printf "%s\\n" "[   12.400000] cluster-render: dcsm: no heartbeat reply" ;;\nesac\nexit 0\n', { mode: 0o755 });
+    '*" -o short-monotonic "*" -n 300 -u cluster-render "*) cat ' + RENDERER + ' ;;\nesac\nexit 0\n', { mode: 0o755 });
 fs.writeFileSync(path.join(bin, 'dmesg'), '#!/bin/sh\ncat ' + DMESG + ' 2>/dev/null\n', { mode: 0o755 });
 
 var ENV = Object.assign({}, process.env, { PATH: bin + ':' + process.env.PATH, WOC_PROC_NET_DEV: DEV, WOC_WIFI_FILE: BAND });
@@ -145,6 +158,46 @@ fs.writeFileSync(path.join(bin, 'sqlite3'), '#!/bin/sh\nprintf "%s\\n" "$@" > ' 
     'printf "CrashKey|Timestamp|Name|CrashID|LC\\n2|2026-11-05 06:53:00|carplay|WBA8E9C50GK123456-7|41\\n1|2026-11-05 06:51:00|carplay|c1|40\\n"\n', { mode: 0o755 });
 
 var XENV = Object.assign({}, ENV, { WOC_LOGS_ROOT: U, WOC_LOGS_SNAPSHOT: SNAP, WOC_BOOT_ID: path.join(U, 'boot_id') });
+mk('etc/os-release-id-dlt', 'BMW MGU P18_23w44.2-1-3 mgu-high\n' + SECRETS[0] + '\n');
+mk('var/opt/cluster-render/log/cluster-render.log.1',
+    '2026-12-07 15:45:57.664 W target hud: the display accepted scene 0x1000400 and has not mapped it for 3000 ms\n');
+mk('var/opt/cluster-render/log/cluster-render.log',
+    '2026-12-07 19:26:39.668 W target hud: the display accepted scene 0x1000400 and has not mapped it for 3000 ms\n' +
+    '2026-12-07 19:26:40.670 W target panel: the display accepted scene 0x10004f8 and has not mapped it for 3000 ms\n');
+mk('var/opt/mgu-updater/state/origins.json', JSON.stringify({
+    'cluster-render': { source: 'robertnisipeanu/idrive-apps', token: SECRETS[0] },
+    'fullmap-map': { source: 'https://user:' + SECRETS[1] + '@example.com' }
+}));
+var mapStatus = { state: 'idle', target: 'map', target_state: 'waiting', target_rendering: 'checking',
+    cluster_phase: 'renderer-quarantined', dcsm2_link: 'ready', phone_stream_active: 1,
+    hud_state: 'starting', hud_waiting_for_display: 1,
+    renderer_quarantine: 'repeated display loss', renderer_recovering: 0, fullscreen_retry: 'locked' };
+mk('run/fullmap-map/status.json', JSON.stringify(mapStatus) + '\n');
+mk('proc/stat', 'cpu 100 0 50 700 10 0 0 0 0 0\n');
+mk('proc/meminfo', 'MemTotal: 4096000 kB\nMemAvailable: 2300000 kB\n');
+function processStat(pid, name, ticks, born) {
+    var fields = new Array(22).fill('0');
+    fields[0] = 'S';
+    fields[11] = String(ticks);
+    fields[19] = String(born);
+    return pid + ' (' + name + ') ' + fields.join(' ') + '\n';
+}
+function mockProc(pid, name, uid, service, ticks, born) {
+    mk('proc/' + pid + '/stat', processStat(pid, name, ticks, born));
+    mk('proc/' + pid + '/status', 'Uid:\t' + uid + '\t' + uid + '\nVmRSS:\t2560 kB\nVmSwap:\t44 kB\n');
+    mk('proc/' + pid + '/cgroup', '4:cpu:/system.slice/' + service + '.service\n');
+    mk('proc/' + pid + '/cmdline', 'node\0--token=' + SECRETS[0] + '\0--psk=' + SECRETS[1] + '\0');
+}
+mockProc(12, 'node', 12001, 'oapcontroller', 100, 1);
+mockProc(13, 'fullmap-map', 5000, 'fullmap-map', 120, 2);
+mockProc(14, 'cluster-render-', 5000, 'cluster-render', 100, 3);
+fs.writeFileSync(KERNEL, new Array(45).fill(0).map(function (_, n) {
+    return '[ ' + (50 + n) + '.500000] mgu kernel: Event HANG sent up, SSID=' + SECRETS[1] + ' client=22:aa:bb:cc:dd:ee';
+}).join('\n') + '\n[  95.800000] mgu kernel: p2p-wlan0-2: P2P-GROUP-FORMATION-FAILURE ssid=' + SECRETS[0] + '\n' +
+    '[  96.000000] mgu kernel: other event that should stay out\n');
+fs.writeFileSync(CONNMAN, '[  97.000000] mgu connmand[35]: gsupplicant/supplicant.c:listen_p2p_group() P2P group add failure ' + SECRETS[1] +
+    '\n[  98.000000] mgu connmand[35]: gsupplicant/supplicant.c:set_p2p() Unable to set P2P Device configuration ' + SECRETS[0] +
+    '\n[  99.000000] mgu connmand[35]: network found with name ' + SECRETS[1] + '\n');
 var speedStatus = '{"state":"waiting_provider","stage":"reading_speed","reason":"no_fresh_speed","restarts":1}\n';
 mk('run/fullmap-map-speed/status.json', speedStatus);
 mk('run/fullmap-map-speed/sample', '12500 12\n');
@@ -171,14 +224,44 @@ var A = path.join(out, path.basename(archive).replace(/\.tar\.gz$/, ''));
 function get(n) { return fs.readFileSync(path.join(A, n), 'utf8'); }
 
 assert.strictEqual(get('fullscreen-protection.txt'), 'dcsm2-link-reset\n');
+assert.deepStrictEqual(JSON.parse(get('run-fullmap-map-status.json')), mapStatus);
 
 var trace = get('map-transitions.jsonl').trim().split('\n').map(function (line) { return JSON.parse(line); });
 assert.strictEqual(trace.length, 96, 'the newest records across the two log files');
 assert.strictEqual(trace[0].monotonic_ms, 12003);
 assert.deepStrictEqual(trace[95], recovered, 'wall clock jumps do not reorder the trace');
-assert.strictEqual(get('journal-cluster-render-monotonic.txt'), '[   12.400000] cluster-render: dcsm: no heartbeat reply\n');
+assert.strictEqual(get('journal-cluster-render-monotonic.txt'), rendererJournal);
 assert.strictEqual(get('journal-fullmap-map-bc-feed.txt'), '[bc_feed] page=media reason=init scope=personal\n');
 console.log('ok   map transitions archive: rotates, caps and keeps monotonic renderer evidence across a wall clock jump');
+var summary = get('0-summary.txt');
+assert(summary.indexOf('Firmware: BMW MGU P18_23w44.2-1-3 mgu-high') >= 0, summary);
+assert(summary.indexOf('Cluster renderer: 0.4.3\nCluster renderer Store origin record: robertnisipeanu/idrive-apps') >= 0, summary);
+assert(summary.indexOf('Map phase: renderer-quarantined') >= 0 && summary.indexOf('Renderer quarantine: active') >= 0 &&
+    summary.indexOf('Phone stream active: yes') >= 0 && summary.indexOf('Dcsm2 link: ready') >= 0, summary);
+assert(summary.indexOf('12600 ms in recorded boot: dcsm / available') >= 0 && summary.indexOf('12.400000 s this boot: Dcsm2 heartbeat missing') >= 0, summary);
+assert(summary.indexOf('10.100000 s this boot: renderer loader could not find RAMSES') >= 0, summary);
+assert(summary.indexOf('10.200000 s this boot: renderer loader could not find libvsomeip3.so.3') >= 0, summary);
+assert(summary.indexOf('10.300000 s this boot: renderer loader could not find libvsomeip.so.2') >= 0, summary);
+assert(summary.indexOf('10.400000 s this boot:') < 0, summary);
+assert(summary.indexOf('13.500000 s this boot: cluster scene accepted, display did not map it') >= 0, summary);
+assert(summary.indexOf('14.000000 s this boot: Dcsm2 event could not be decoded') >= 0, summary);
+assert(summary.indexOf('Saved renderer log (MGU clock, boot unknown):\n  2026-12-07 19:26:39.668: HUD scene accepted, display did not map it') >= 0, summary);
+assert(summary.indexOf('15:45:57.664') < 0 && summary.indexOf('19:26:40.670') < 0, summary);
+assert(summary.indexOf('HUD state: starting\nHUD waiting for display: yes') >= 0, summary);
+var power = get('wifi-power.txt').trim().split('\n');
+assert.strictEqual(power.length, 44, power.join('\n'));
+assert.strictEqual(power[1], '[56.500000] Wi-Fi driver hang');
+assert.strictEqual(power[40], '[95.800000] P2P operation failed (p2p-wlan0-2)');
+assert.strictEqual(power[42], '[97.000000] ConnMan P2P group start failed');
+assert.strictEqual(power[43], '[98.000000] ConnMan P2P configuration failed');
+assert(power.join('\n').indexOf('22:aa:bb:cc:dd:ee') < 0, 'only approved diagnostic labels');
+console.log('ok   summary records installed versions, Store origin, current map and bounded recent Wi-Fi/Dcsm2 events');
+var proc = get('processes.txt');
+assert(proc.indexOf('RAM total / available kB: 4096000 / 2300000') >= 0, proc);
+assert(/12\t\?\t2560\t44\tnode\trobertn_store/m.test(proc), proc);
+assert(/13\t\?\t2560\t44\tfullmap-map\tfullmap-map.service/.test(proc), proc);
+assert(/14\t\?\t2560\t44\tcluster-render-\tcluster-render.service/.test(proc), proc);
+console.log('ok   one-shot process snapshot maps app UID and service cgroup; unavailable CPU delta stays unknown');
 assert.strictEqual(get('journal-fullmap-map-speed.txt'), '[   12.500000] speed reader: state=waiting_provider stage=reading_speed\n');
 assert.strictEqual(get('run-fullmap-map-speed-status.json'), speedStatus);
 assert(!fs.readdirSync(A).some(function (name) { return /speed.*sample/.test(name); }), 'live speed reading is not exported');
@@ -247,3 +330,38 @@ cp.execFileSync(process.execPath, [path.join(CUR, 'logs_extra.js'), 'snapshot', 
 assert.deepStrictEqual(fs.readdirSync(snap3).sort(), ['core-dumps.txt', 'restartInfo-crashhandler.xml']);
 assert(fs.readFileSync(path.join(snap3, 'core-dumps.txt'), 'utf8').indexOf('kerneldump') < 0);
 console.log('ok   a hung sqlite3 is killed at 2 s; what is absent is left out');
+
+/* Change the counters within the same event loop after the first snapshot.
+ * A reused PID and a disappearing process must not appear in the results. */
+var extra = path.join(CUR, 'logs_extra.js'), procOut = path.join(dir, 'proc-out');
+fs.mkdirSync(procOut);
+cp.execFileSync(process.execPath, ['-e',
+    'var fs = require("fs"); var fixturePath = process.env.WOC_LOGS_ROOT; require(process.argv[1]).processes(process.argv[2]);' +
+    'setTimeout(function () {' +
+    'fs.writeFileSync(fixturePath + "/proc/stat", "cpu 110 0 55 785 10 0 0 0 0 0\\n");' +
+    'fs.writeFileSync(fixturePath + "/proc/13/stat", ' + JSON.stringify(processStat(13, 'fullmap-map', 132, 2)) + ');' +
+    'fs.writeFileSync(fixturePath + "/proc/14/stat", ' + JSON.stringify(processStat(14, 'cluster-render-', 112, 8)) + ');' +
+    'fs.unlinkSync(fixturePath + "/proc/12/status");' +
+    '}, 100);', extra, procOut], { env: XENV });
+proc = fs.readFileSync(path.join(procOut, 'processes.txt'), 'utf8');
+assert(/13\t12\.0\t2560\t44\tfullmap-map\tfullmap-map.service/.test(proc), proc);
+assert(!/^(12|14)\t/m.test(proc), proc);
+console.log('ok   process snapshot measures CPU between its two reads and ignores exited or reused PIDs');
+
+/* Missing evidence leaves the corresponding fields unknown, and dmesg is
+ * the fallback if the journal has no matching driver failures. */
+fs.unlinkSync(KERNEL);
+fs.unlinkSync(CONNMAN);
+fs.unlinkSync(path.join(U, 'var/opt/mgu-updater/state/origins.json'));
+fs.unlinkSync(path.join(U, 'etc/os-release-id-dlt'));
+fs.writeFileSync(DMESG, '[  110.000000] p2p_ifdel failed MAC=22:aa:bb:cc:dd:ee\n');
+var missing = path.join(dir, 'missing-report');
+fs.mkdirSync(missing);
+cp.execFileSync(process.execPath, [extra, 'report', missing], { env: XENV });
+summary = fs.readFileSync(path.join(missing, '0-summary.txt'), 'utf8');
+assert(/Firmware: unknown/.test(summary) && /Renderer quarantine: unknown/.test(summary), summary);
+assert(!/Store origin/.test(summary), summary);
+assert.strictEqual(fs.readFileSync(path.join(missing, 'wifi-power.txt'), 'utf8'),
+    'Recognised Wi-Fi/P2P failures (at most 40, source: dmesg)\n[110.000000] P2P operation failed\n' +
+    'ConnMan P2P failures (at most 12)\n(none found in the readable sample)\n');
+console.log('ok   missing diagnostics stay unknown, Wi-Fi failure details fall back to dmesg');

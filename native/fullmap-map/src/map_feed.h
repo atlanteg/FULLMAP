@@ -132,7 +132,9 @@ struct FeedStatus {
     bool hosted = false;          /* inside another app's scene (MapFeed, "Hosted") */
     std::string page;
     std::string reason;
+    MapPresentation presentation;
     bool stream_reason = false;   /* the reason is the stream's (MapFeed::status) */
+    bool waiting_for_display = false;  /* a picture was sent and confirmation is pending */
     unsigned upload_cap_kb = 0;   /* 0 until the renderer reports it */
     std::string upload_reason;
     bool guide_hold = true;
@@ -141,6 +143,7 @@ struct FeedStatus {
     bool cluster = true;           /* the cluster setting (MapFeeds) */
     bool hud = false;              /* the HUD setting (MapFeeds) */
     std::string hud_state = "off";   /* off, disabled, or the HUD feed's state */
+    bool hud_waiting_for_display = false;
     unsigned hud_width_pct = 0;   /* the HUD map's size setting (0: the default) */
     unsigned hud_standard_width_pct = 0;
     int hud_offset_x = 0, hud_offset_y = 0;   /* and where it is moved to from the centre */
@@ -296,6 +299,7 @@ public:
      * the line and stream why the picture is not whole (empty: it is). */
     FeedStatus status(const std::string &decode, const std::string &stream = std::string()) const;
     MapPresentation presentation() const;
+    const std::string &renderer_quarantine() const { return client_.quarantine_reason(); }
     /* The renderer's own status text (targets, layers, the upload cap),
      * asked for again once the last request is answered. */
     void request_report();
@@ -605,7 +609,7 @@ private:
     bool live_ = false, frozen_ = false;
     Picture picture_ = Picture::None;
     const char *stream_line_ = nullptr;   /* the stream's state as last logged */
-    std::string layer_state_ = "stalled", layer_reason_;
+    std::string layer_state_ = "stalled", layer_reason_, target_reason_;
     std::string target_state_, holder_;
     /* the HUD map's offset as quad() last placed it; as asked until then */
     mutable int placed_x_ = 0, placed_y_ = 0;

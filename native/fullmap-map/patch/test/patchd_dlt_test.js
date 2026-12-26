@@ -46,6 +46,8 @@ process.on('exit', function () {
 });
 
 var MODE = path.join(dir, 'mode');
+var READER_PID = path.join(dir, 'reader.pid');
+var DEFAULT_CAPTURE = path.join(dir, 'default-capture.sock');
 function setMode(m) { fs.writeFileSync(MODE, m); }
 
 /* The fake dlt-receive. What a start does comes from the mode file:
@@ -68,6 +70,7 @@ fs.writeFileSync(path.join(dir, 'refuse-stderr'), 'x'.repeat(3000) + '\nconnect:
 fs.writeFileSync(path.join(dir, 'dlt-stream.js'), [
     "var fs = require('fs');",
     "var MODE = " + JSON.stringify(MODE) + ";",
+    "fs.writeFileSync(" + JSON.stringify(READER_PID) + ", String(process.pid));",
     "function mode() { try { return fs.readFileSync(MODE, 'utf8'); } catch (e) { return 'quit'; } }",
     "var m = mode();",
     "if (m === 'stream' || m === 'hold') {",
@@ -104,6 +107,7 @@ function startPatchd(name, dltReceive, extraEnv) {
         WOC_DLT_RECEIVE: dltReceive,
         WOC_DLT_RETRY_MS: String(RETRY_MS),
         WOC_DLT_RETRY_MAX_MS: String(RETRY_MS),
+        WOC_CAPTURE_SOCK: DEFAULT_CAPTURE,
     }, extraEnv || {});
     var child = cp.spawn(process.execPath, [PATCHD], { env: env, stdio: ['ignore', 'ignore', 'inherit'] });
     patchds.push(child);
@@ -277,11 +281,73 @@ async function capturePolls() {
     fake.server.close();
 }
 
+async function captureLifecycle() {
+    var sock = path.join(dir, 'lifecycle.sock'), fake = fakeCapture(sock);
+    var p = startPatchd('f', FAKE, { WOC_CAPTURE_SOCK: sock });
+    setMode('hold');
+    await waitFor(p, 'the closed capture service to answer', function () { return fake.statuses > 0; });
+    await sleep(350);
+    var r = await logs(p);
+    ok('closed capture: the reader never starts', r.dlt.runs === 0 && r.dlt.state === 'idle', JSON.stringify(r.dlt));
+
+    var c = await client(p);
+    c.c.write('{"cmd":"capture-start"}\n');
+    await waitFor(p, 'capture opening', function () { return fake.state === 'opening'; });
+    r = await logs(p);
+    ok('opening capture: the reader waits until tracing is open', r.dlt.runs === 0);
+    fake.state = 'open';
+    r = await waitFor(p, 'first reader started', function (r) { return r.dlt.runs === 1 && r.dlt.run; });
+
+    // A Stop received while the helper is changing state may still answer open.
+    c.c.write('{"cmd":"capture-stop"}\n');
+    r = await waitFor(p, 'reader closed after stop', function (r) { return r.dlt.last_exit && !r.dlt.run; });
+    await sleep(350);
+    r = await logs(p);
+    ok('stop: a helper status still saying open does not start another reader',
+        r.dlt.runs === 1 && r.dlt.state === 'idle' && r.dlt.last_exit.stopped && r.dlt.failed_runs === 0, JSON.stringify(r.dlt));
+    fake.state = 'closed';
+    c.c.write('{"cmd":"capture-start"}\n');
+    await waitFor(p, 'new capture opening', function () { return fake.state === 'opening'; });
+    fake.state = 'open';
+    r = await waitFor(p, 'second reader started', function (r) { return r.dlt.runs === 2 && r.dlt.run; });
+
+    // An open reader may fail before the window closes. The pending retry
+    // must be cancelled as soon as the capture service reports closed.
+    setMode('refuse');
+    await waitFor(p, 'the open capture to lose its reader', function (r) { return r.dlt.failed_runs >= 1 || r.dlt.runs > 2; });
+    fake.state = 'closed';
+    r = await waitFor(p, 'the reader to stop with the closed capture', function (r) { return r.dlt.state === 'idle' && !r.dlt.run; });
+    var runs = r.dlt.runs;
+    await sleep(350);
+    r = await logs(p);
+    ok('closed capture: no automatic reader respawn', r.dlt.runs === runs);
+
+    setMode('hold');
+    var oldPid = fs.existsSync(READER_PID) ? fs.readFileSync(READER_PID, 'utf8') : '';
+    c.c.write('{"cmd":"capture-start"}\n');
+    await waitFor(p, 'capture requested before shutdown', function () { return fake.state === 'opening'; });
+    fake.state = 'open';
+    await waitFor(p, 'reader PID recorded before shutdown', function () {
+        return fs.existsSync(READER_PID) && fs.readFileSync(READER_PID, 'utf8') !== oldPid;
+    });
+    var pid = Number(fs.readFileSync(READER_PID, 'utf8')), alive = true;
+    c.c.destroy();
+    p.child.kill('SIGTERM');
+    for (var i = 0; i < 80 && alive; i++) {
+        try { process.kill(pid, 0); } catch (e) { alive = e.code !== 'ESRCH'; }
+        if (alive) await sleep(25);
+    }
+    ok('shutdown: the open capture reader exits with patchd', !alive, pid);
+    fake.server.close();
+}
+
 async function main() {
     /* The fault runs are separate processes with their own directories:
      * they run alongside the cases below, and end before the backoff case,
      * whose timing runs with nothing else in parallel. */
     var faultRuns = FAULT ? null : ['early', 'late', 'uncaught'].map(faultRun);
+    var defaultCapture = fakeCapture(DEFAULT_CAPTURE);
+    defaultCapture.state = 'open';
     setMode('refuse');
     var p = startPatchd('a', FAKE);
     if (FAULT === 'early') throw new Error('injected early fault');
@@ -379,6 +445,8 @@ async function main() {
     b.child.kill('SIGTERM');
 
     await capturePolls();
+    await captureLifecycle();
+    defaultCapture.server.close();
 
     /* A run that fails before patchd answers, after, or with an uncaught
      * exception still reports the failure and leaves no patchd behind. */

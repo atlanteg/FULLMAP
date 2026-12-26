@@ -31,6 +31,8 @@ public:
     bool cluster_enabled() const { return requested_ && !paused_; }
     bool paused() const { return paused_; }
     Dcsm2Link dcsm2_link() const { return dcsm2_link_; }
+    const std::string &renderer_quarantine() const { return renderer_quarantine_; }
+    bool renderer_recovering() const { return renderer_recovering_; }
 
     // A complete renderer snapshot, not a search for a substring in logs.
     static bool parse(const std::string &text, bool *active)
@@ -66,6 +68,17 @@ public:
         if (revision == revision_) return;
         revision_ = revision;
         dcsm2_link_ = dcsm2_link_from_status(text);
+        // A retry waits behind the renderer's own protection even before it opens a map connection.
+        const std::string quarantine = "\nloss guard: fullmap-map quarantined until the next ignition cycle: ";
+        const size_t guard = text.find(quarantine);
+        if (guard != std::string::npos) {
+            const size_t reason = guard + quarantine.size();
+            renderer_quarantine_ = text.substr(reason, text.find('\n', reason) - reason);
+        } else {
+            renderer_quarantine_.clear();
+        }
+        renderer_recovering_ =
+            text.find("\nloss guard: the apps let back one at a time") != std::string::npos;
         if (active) { paused_ = true; clear_count_ = 0; return; }
         if (!paused_) return;
         if (!clear_count_) clear_since_ = now;
@@ -109,6 +122,8 @@ public:
 private:
     bool requested_, paused_ = false;
     std::string file_, revision_;
+    std::string renderer_quarantine_;
+    bool renderer_recovering_ = false;
     Dcsm2Link dcsm2_link_ = Dcsm2Link::Unknown;
     unsigned clear_count_ = 0;
     long long clear_since_ = 0, last_poll_ = -1;

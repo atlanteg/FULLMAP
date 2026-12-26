@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 3.1.20
+
+- Pause CarPlay recovery requests while neither the cluster nor HUD needs the map.
+- Show separate statuses for waiting for the phone and waiting for the display.
+- Keep the shared renderer's protection in effect during a fullscreen retry and
+  offer Standard view where the instrument cluster provides a standard map slot.
+- Include renderer loader failures, scene timeouts and undecoded Dcsm2 events
+  in the diagnostic summary. Retain renderer events from the saved file log
+  when the current-boot journal has no matching entry.
+
 ## 3.1.19
 
 - **Retry fullscreen** schedules one protected attempt for the next head-unit boot. A lost cluster link locks fullscreen again.

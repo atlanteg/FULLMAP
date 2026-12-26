@@ -19,7 +19,8 @@
 # edits and backups, and the cluster coding), and what logs_extra.js reads:
 # the patch records, the aapd boot recovery's state, the restart records the
 # boot step kept, the cluster coding's
-# KI_KOMBI_VARIANT, the deploy tool's versions and state, and BMW's restart
+# KI_KOMBI_VARIANT, the deploy tool's versions and state, a short summary,
+# a one-off CPU/memory snapshot, recognised Wi-Fi failures, and BMW's restart
 # records, recmgr's crash table and the list of kept core dumps (root's to
 # read: the logs service gets them from the snapshot its firewall unit takes
 # as root, in SNAPSHOT; run by root, it takes them itself). Anything missing
@@ -50,6 +51,13 @@ trap 'exit 1' INT TERM
 DIR=$STAGE/$NAME
 mkdir -p "$DIR"
 
+HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+NODE=$(command -v node || echo /usr/bin/node)
+# Sample before the log reads, probes and compression can affect the load.
+if [ -f "$HERE/logs_extra.js" ]; then
+    "$NODE" "$HERE/logs_extra.js" processes "$DIR" > /dev/null 2>&1
+fi
+
 # copy SRC DEST_NAME: a regular file (never a link), silently skipped otherwise
 copy() {
     if [ -f "$1" ] && [ ! -L "$1" ]; then
@@ -59,7 +67,7 @@ copy() {
 
 for tool in cluster-render fullmap-map; do
     for f in "$tool.log" "$tool.log.1"; do
-        copy "/var/opt/$tool/log/$f" "$f"
+        copy "${WOC_LOGS_ROOT:-}/var/opt/$tool/log/$f" "$f"
     done
     copy "/var/opt/$tool/$tool.local.conf" "$tool.local.conf"
 done
@@ -70,11 +78,11 @@ copy /var/opt/fullmap-map/boot-recovery.json boot-recovery.json
 copy /var/opt/fullmap-map/shutdown boot-recovery-shutdown
 copy "${WOC_LOGS_ROOT:-}/var/opt/fullmap-map/state/fullmap-map.state.conf.panel_lock" fullscreen-protection.txt
 
-for f in /run/cluster-render/*; do
+for f in "${WOC_LOGS_ROOT:-}"/run/cluster-render/*; do
     copy "$f" "run-cluster-render-${f##*/}"
 done
 for f in status.json probe.txt; do
-    copy "/run/fullmap-map/$f" "run-fullmap-map-$f"
+    copy "${WOC_LOGS_ROOT:-}/run/fullmap-map/$f" "run-fullmap-map-$f"
 done
 copy "${WOC_LOGS_ROOT:-}/run/fullmap-map-speed/status.json" run-fullmap-map-speed-status.json
 
@@ -102,8 +110,6 @@ MAP_LOG=${WOC_LOGS_ROOT:-}/var/opt/fullmap-map/log/fullmap-map.log
     done
 } | tail -n 96 > "$DIR/map-transitions.jsonl"
 
-HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
-NODE=$(command -v node || echo /usr/bin/node)
 if [ -f "$HERE/carplay_patch.js" ]; then
     "$NODE" "$HERE/carplay_patch.js" probe > "$DIR/carplay-probe.txt" 2>&1
 fi
@@ -111,7 +117,6 @@ if [ -f "$HERE/aapd_patch.js" ]; then
     "$NODE" "$HERE/aapd_patch.js" status > "$DIR/aapd-status.txt" 2>&1
 fi
 if [ -f "$HERE/logs_extra.js" ]; then
-    "$NODE" "$HERE/logs_extra.js" report "$DIR" > /dev/null 2>&1
     if [ "$(id -u 2>/dev/null)" = 0 ]; then
         "$NODE" "$HERE/logs_extra.js" snapshot "$DIR" > /dev/null 2>&1
     else
@@ -142,6 +147,10 @@ P2P_LINES='(802_1X|DHCP)\[p2p-'
     echo "utc: $(date -u 2>/dev/null)"
     echo "uptime: $(uptime 2>/dev/null)"
 } > "$DIR/time.txt"
+
+if [ -f "$HERE/logs_extra.js" ]; then
+    "$NODE" "$HERE/logs_extra.js" report "$DIR" > /dev/null 2>&1
+fi
 
 if ! tar -cf "$STAGE/$NAME.tar" -C "$STAGE" "$NAME" 2>/dev/null || ! gzip -c "$STAGE/$NAME.tar" > "$PART" ||
         ! mv "$PART" "$OUT"; then

@@ -106,6 +106,8 @@ var capture = unit('fullmap-map.service');
 assert.deepStrictEqual(capture.Restart, ['on-failure']);
 assert.deepStrictEqual(capture.User, ['hmi_5000']);
 console.log('ok   fullmap-map.service: restarted on a failure only, as hmi_5000');
+assert(list(capture, 'Wants').includes('cluster-render.service'),
+    'fullscreen must be able to read Dcsm2 status before any renderer client connects');
 
 /* The capture waits for BMW's media bus by ordering alone: a requirement on
  * a head-unit unit could start or stop it, and a Before= of ours on the bus

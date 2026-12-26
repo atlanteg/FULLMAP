@@ -111,6 +111,8 @@ void Client::disconnect(int64_t now_ms)
         close(fd_);
     fd_ = -1;
     ready_ = false;
+    quarantine_.clear();
+    target_timing.clear();
     in_.clear();
     hosts.clear();
     /* The newest frame each video layer was given stays its last: the one
@@ -142,7 +144,7 @@ void Client::disconnect(int64_t now_ms)
 
 bool Client::wants_write() const
 {
-    if (fd_ < 0)
+    if (fd_ < 0 || !quarantine_.empty())
         return false;
     if (!cur_.empty() || !ctl_.empty() || !frames_.empty() || !repeats_due_.empty() || !shm_due_.empty())
         return true;
@@ -197,7 +199,10 @@ void Client::read_events()
         if (type != kJson || !parse_json(std::string(body, n), &j))
             continue;
         const std::string ev = j["ev"];
-        if (ev == "hello") {
+        if (ev == "quarantine") {
+            ready_ = false;
+            quarantine_ = j["reason"].empty() ? "quarantined" : j["reason"];
+        } else if (ev == "hello" && quarantine_.empty()) {
             backend = j["backend"];
             targets = j["targets"];
             repeats_ = j["repeat"] == "1";
@@ -220,6 +225,7 @@ void Client::read_events()
         } else if (ev == "target") {
             guide_disabled[j["target"]] = j["guide_disabled"] == "1";
             disabled[j["target"]] = j["disabled"] == "1";
+            target_timing[j["target"]] = {j["rendering"], j["retry_in_ms"]};
             if (on_target)
                 on_target(j["target"], j["state"], j["holder"], j["reason"]);
         } else if (ev == "error") {
@@ -266,6 +272,8 @@ void Client::read_events()
 
 void Client::write_out()
 {
+    if (!quarantine_.empty())
+        return;
     for (;;) {
         if (cur_off_ >= cur_.size() + cur_px_.size()) {
             cur_.clear();
@@ -358,14 +366,14 @@ void Client::write_out()
 
 void Client::queue(const std::string &json)
 {
-    if (fd_ < 0)
+    if (fd_ < 0 || !quarantine_.empty())
         return;
     ctl_.push_back(encode(kJson, json));
 }
 
 void Client::queue_message(const std::string &msg)
 {
-    if (fd_ >= 0)
+    if (fd_ >= 0 && quarantine_.empty())
         ctl_.push_back(msg);
 }
 

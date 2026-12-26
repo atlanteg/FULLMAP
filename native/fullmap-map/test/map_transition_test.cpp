@@ -20,11 +20,15 @@ int main()
     map.target = "panel";
     map.extended = true;
     map.layer_state = "waiting";
+    map.target_reason = "map slot busy";
+    map.rendering = "checking";
+    map.retry_in_ms = "1500";
     trace.observe(map, "starting", 70020);
     trace.observe_renderer("upload: ok\ndcsm: Dcsm2 available for 4 s", 70020);
     map.frame_submitted = true;
     trace.observe(map, "starting", 70030);
     map.layer_state = "shown";
+    map.rendering = "verified";
     for (int i = 0; i < 300; i++)
         trace.observe(map, "showing", 70040 + i);
     trace.observe_renderer("upload: ok\ndcsm: Dcsm2 not available for 0 s", 71000);
@@ -44,6 +48,8 @@ int main()
     const std::string id = lines.front().substr(0, lines.front().find(',', prefix.size()) + 1);
     assert(count(id) == 10 && count("\"boot_id\":\"test-boot\",\"version\":\"test-version\"") == 10);
     assert(count("\"event\":\"first_frame_submitted\"") == 1);
+    assert(count("\"target_reason\":\"map slot busy\",\"target_rendering\":\"checking\",\"target_retry_in_ms\":\"1500\"") == 1);
+    assert(count("\"target_rendering\":\"verified\"") == 1);
     assert(count("\"monotonic_ms\":70030,\"elapsed_ms\":30") == 1);
     assert(count("\"availability\":\"unknown\"") == 1);
     assert(count("\"availability\":\"available\"") == 2);

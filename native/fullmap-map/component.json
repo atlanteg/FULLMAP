@@ -1,7 +1,7 @@
 {
   "id": "fullmap-map",
   "kind": "tool",
-  "version": "3.1.19",
+  "version": "3.1.20",
   "license": "GPL-3.0-or-later",
   "title": "FULLMAP",
   "description": "FULLMAP fullscreen cluster maps, based on AuraMap. Multilingual cluster widgets.",

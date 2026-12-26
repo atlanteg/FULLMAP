@@ -14,11 +14,13 @@ public:
     FullscreenRetry(const std::string &lock_path, const std::string &boot_id, bool selected);
     bool locked() const { return locked_; }
     bool trying() const { return phase_ == Phase::Trying; }
+    bool waiting() const { return phase_ == Phase::Waiting; }
     bool can_arm(bool selected) const;
     bool arm(bool selected, std::string *err);
     bool record_lock(std::string *err);
     const char *status() const;
-    Action observe(int64_t now, Dcsm2Link link, bool selected, bool live, const MapPresentation &map);
+    Action observe(int64_t now, Dcsm2Link link, bool selected, bool live, const MapPresentation &map,
+                   bool renderer_held = false);
 
 private:
     enum class Phase { Idle, Armed, Waiting, Trying };

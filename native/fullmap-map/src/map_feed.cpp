@@ -308,11 +308,12 @@ MapFeed::MapFeed(const FeedConfig &cfg)
         layer_reason_ = reason;
     };
     client_.on_target = [this](const std::string &t, const std::string &state, const std::string &holder,
-                               const std::string &) {
+                               const std::string &reason) {
         if (t != drawn_target())
             return;
         target_state_ = state;
         holder_ = holder;
+        target_reason_ = reason;
     };
     client_.on_host = [this](const cr::Host &h) {
         if (h.target == cfg_.target)
@@ -504,6 +505,7 @@ void MapFeed::make_layer()
     layer_state_ = "stalled";
     layer_reason_.clear();
     target_state_.clear();
+    target_reason_.clear();
     holder_.clear();
     /* Hidden by its host: no layer anywhere, nothing sent. */
     if (hosted() && !host_.shown)
@@ -3107,9 +3109,16 @@ MapPresentation MapFeed::presentation() const
     MapPresentation p;
     p.target = drawn_target();
     p.connected = client_.connected();
+    p.renderer_quarantine = client_.quarantine_reason();
     if (p.connected) {
         p.target_state = target_state_;
+        p.target_reason = target_reason_;
         p.holder = holder_;
+        const auto timing = client_.target_timing.find(p.target);
+        if (timing != client_.target_timing.end()) {
+            p.rendering = timing->second.rendering;
+            p.retry_in_ms = timing->second.retry_in_ms;
+        }
         if (layer_ && refused_.empty()) {
             p.layer = layer_;
             p.layer_state = layer_state_;
@@ -3123,7 +3132,8 @@ MapPresentation MapFeed::presentation() const
 FeedStatus MapFeed::status(const std::string &decode, const std::string &stream) const
 {
     FeedStatus s;
-    s.target = drawn_target();
+    s.presentation = presentation();
+    s.target = s.presentation.target;
     s.hosted = hosted();
     s.fullview_mode = fullview_mode_name(cfg_.fullview.settings().mode);
     s.fullview_soft_edge = cfg_.fullview.supports_soft_edge();
@@ -3153,7 +3163,11 @@ FeedStatus MapFeed::status(const std::string &decode, const std::string &stream)
     char cap[96] = "";
     if (cap_kb_ && cap_kb_ < max_kb_)
         std::snprintf(cap, sizeof cap, ", upload cap %u KB/s", cap_kb_);
-    if (!refused_.empty()) {
+    if (!s.presentation.renderer_quarantine.empty()) {
+        s.state = "quarantined";
+        s.reason = s.presentation.renderer_quarantine;
+        s.page = decode;
+    } else if (!refused_.empty()) {
         s.state = "error";
         s.reason = refused_;
         s.page = decode;
@@ -3179,6 +3193,11 @@ FeedStatus MapFeed::status(const std::string &decode, const std::string &stream)
         s.state = "idle";   /* no layer: nothing sent */
         s.page = decode;
         s.reason = kHostHidden;
+    } else if (layer_state_ == "shown" && s.presentation.rendering == "checking") {
+        s.state = "starting";
+        s.reason = "waiting for the cluster to confirm the scene";
+        s.page = decode;
+        s.waiting_for_display = s.presentation.frame_submitted;
     } else if (layer_state_ == "shown") {
         s.state = "showing";
         char p[400];
@@ -3195,8 +3214,12 @@ FeedStatus MapFeed::status(const std::string &decode, const std::string &stream)
             s.reason = "the stock map holds the slot";
         else if (holder_ == "foreign")
             s.reason = "another app holds the slot";
-        else
-            s.reason = layer_reason_;
+        else {
+            s.reason = s.presentation.target_reason.empty() ? layer_reason_ : s.presentation.target_reason;
+            s.waiting_for_display = s.presentation.frame_submitted &&
+                (s.presentation.target_state == "acquiring" ||
+                 s.presentation.target_reason == "accepted, not mapped" || s.presentation.rendering == "checking");
+        }
     } else if (layer_state_ == "error") {
         s.state = "error";
         s.reason = layer_reason_;

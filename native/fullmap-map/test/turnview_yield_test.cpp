@@ -37,6 +37,20 @@ int main() {
  ok("a fresh renderer snapshot identifies an explicit Dcsm2 loss", link.dcsm2_link() == Dcsm2Link::Lost);
  link.unavailable();
  ok("an unreadable snapshot cannot make a stale link loss authoritative", link.dcsm2_link() == Dcsm2Link::Unknown);
+ TurnViewYield guard(true);
+ guard.observe(snapshot("loss guard: other-fullmap-map quarantined until the next ignition cycle: other app\n"
+                        "loss guard: the apps let back one at a time; let in last: another-app\n"),
+               "queue", 0);
+ ok("readmission is separate from FULLMAP quarantine", guard.renderer_recovering() && guard.renderer_quarantine().empty());
+ guard.observe(snapshot("loss guard: fullmap-map quarantined until the next ignition cycle: repeated restarts\n"),
+               "blocked", 1000);
+ ok("the official guard is visible without a cluster client", !guard.renderer_recovering() &&
+    guard.renderer_quarantine() == "repeated restarts");
+ guard.unavailable();
+ ok("a read error does not clear the shared guard", guard.renderer_quarantine() == "repeated restarts");
+ guard.observe(clear, "free", 2000);
+ ok("a fresh clear snapshot permits recovery including on old renderers", guard.renderer_quarantine().empty() &&
+    !guard.renderer_recovering());
  TurnViewYield y(true);
  ok("no TurnView installed does not prevent normal map startup",y.cluster_enabled());
  y.observe(shown,"a",0);ok("yield immediate, requested switch kept",y.paused()&&y.cluster_requested()&&!y.cluster_enabled());

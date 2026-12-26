@@ -13,6 +13,7 @@ struct MapPresentation {
     bool extended = false;
     bool frame_submitted = false;
     std::string target, target_state, holder, layer_state;
+    std::string target_reason, rendering, retry_in_ms, renderer_quarantine;
 };
 
 class MapTransition {

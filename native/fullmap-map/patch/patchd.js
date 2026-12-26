@@ -13,7 +13,8 @@
  * when recmgr loaded a carplay restart entry this boot and systemd loaded the
  * tool's carplay.service drop-in (restartCarplay), else at the next head-unit
  * start. It applies no patch on its own. Explicit
- * capture commands go to a separately supervised DLT helper; reading logs does
+ * capture commands go to a separately supervised DLT helper; its reader runs
+ * only while a capture is open. Reading logs does
  * not change tracing mode. It also reads which Wi-Fi band wireless CarPlay
  * runs on (wifi_band.js), from wpa_supplicant's D-Bus, which only root may
  * use, and reports it in its status.
@@ -186,7 +187,7 @@ var codingMod = require('./coding.js');
 var inmem = require('./inmem.js');
 
 var HERE = __dirname;
-var PATCHER = path.join(HERE, 'carplay_patch.js');
+var PATCHER = process.env.WOC_CARPLAY_PATCHER || path.join(HERE, 'carplay_patch.js');
 var TARGET = process.env.WOC_CARPLAY || '/usr/bin/carplay';
 var FIFO = process.env.WOC_FIFO || '/run/fullmap-map/alt.h264';
 /* The local UDP sink for udp mode. Must match the render's udp_port
@@ -198,7 +199,7 @@ var SOCK_GROUP = process.env.WOC_PATCH_GROUP || 'tm_oap_app';
 var MOUNT = process.env.WOC_MOUNT || '/bin/mount';
 var PROC_MOUNTS = process.env.WOC_PROC_MOUNTS || '/proc/mounts';
 
-var AA_PATCHER = path.join(HERE, 'aapd_patch.js');
+var AA_PATCHER = process.env.WOC_AAPD_PATCHER || path.join(HERE, 'aapd_patch.js');
 var AAPD = process.env.WOC_AAPD || '/usr/bin/aapd';
 var AAPD_CONF = process.env.WOC_AAPD_CONF || '/etc/aapd.conf';
 var CODING = process.env.WOC_CODING || '/dev/shm/rawcodingdata';
@@ -206,6 +207,8 @@ var aapdConf = require('./aapd_conf.js');
 /* The density the owner chose for Android Auto, and the head-unit restarts
  * asked for, kept across updates. */
 var STATE_DIR = process.env.WOC_STATE_DIR || '/var/opt/fullmap-map';
+var STORE_STATUS = path.join(STATE_DIR, 'status.json');
+var STORE_STATUS_RUN = process.env.WOC_STORE_STATUS_RUN || '/run/fullmap-map-patchd/status.json';
 var AA_DPI_FILE = path.join(STATE_DIR, 'aa-density');
 var AA_CARD_FILE = path.join(STATE_DIR, 'aa-card');
 /* With the turn card hidden, the crop fullmap-map.service passes to the
@@ -969,7 +972,7 @@ function readState(cb) {
                         pending: pending ? pending.action || 'apply' : null, pendingBy: pending ? pending.by : null,
                         conflict: conflict, coding: coding ? Number(coding[1]) : null, binary: binary, known: known, backup: hasBackup, restorable: restorable, proven: proven, recovered: recovered(TARGET),
                         ours: !!(variant || selfstart || resMatch || sinkRedirected), unreadable: !!(err && !text),
-                        complete: !err && /^end:\s+complete$/m.test(text) };
+                        complete: !err && /^end:\s+complete$/m.test(text), probeFailed: failedProbe(err) };
         cb(cachedState);
     });
 }
@@ -1006,7 +1009,7 @@ function readAaState(cb, fresh) {
         var text = (out || '') + '';
         function get(k) { var m = new RegExp('^' + k + ':\\s+(.*)$', 'm').exec(text); return m ? m[1] : ''; }
         var st = { state: 'unknown', reason: null, conflict: null, dpi: null, density: aaDensity(), card: aaCard(), restorable: /^yes$/.test(get('restorable')),
-                   complete: !err && /^end:\s+complete$/m.test(text) };
+                   complete: !err && /^end:\s+complete$/m.test(text), probeFailed: failedProbe(err) };
         if (!/^size:/m.test(text)) {
             var gone = !fs.existsSync(AAPD);
             st.state = gone ? 'absent' : 'unknown';
@@ -1096,9 +1099,95 @@ function restartMsg() {
     return m;
 }
 
+/* Publish only failures of a patch this tool has evidence is enabled. The
+ * ordinary status still covers unsupported cars, user removals and changes
+ * pending the next start. Android Auto uses a disk patch in this tool. */
+function failedProbe(err) { return !!err && !err.killed && !err.signal; }
+function storeProblem(carplay, aa) {
+    if (headUnit.refused()) return '';
+    var problems = [];
+    if (!carplay.pending && !readPending(CP) && !carplay.recovered &&
+        (carplay.probeFailed || inmem.armError('carplay'))) {
+        var cpRec = inmem.current('carplay');
+        if (cpRec) {
+            if (inmem.armError('carplay') && !inmem.armed('carplay', cpRec))
+                problems.push('CarPlay patch could not be prepared for startup');
+            else if (carplay.probeFailed)
+                problems.push('CarPlay patch status check failed');
+        }
+    }
+    if (aa.probeFailed && aa.state !== 'absent' && !aa.pending && !readPending(AA) && !aa.recovered) {
+        var aaRec = record.current(AAPD);
+        if (aaRec && aaRec.patched === true && aaRec.by !== 'recovery')
+            problems.push('Android Auto patch status check failed');
+    }
+    return problems.join(' · ');
+}
+
+/* Store reads the tool's status.json, but patchd owns the live contents in
+ * its systemd RuntimeDirectory. A stopped service or an older version
+ * reached by rollback cannot leave a warning on disk. Keep foreign files
+ * and symlinks in STATE_DIR intact. */
+var reportedStoreProblem = '', reportedStoreError = '';
+function publishStoreProblem(problem) {
+    try {
+        var ownLink = false, exists = false;
+        try {
+            var stat = fs.lstatSync(STORE_STATUS);
+            exists = true;
+            ownLink = stat.isSymbolicLink() && fs.readlinkSync(STORE_STATUS) === STORE_STATUS_RUN;
+        } catch (e) { if (e.code !== 'ENOENT') throw e; }
+        if (exists && !ownLink) return;
+        if (!problem) {
+            if (ownLink) fs.unlinkSync(STORE_STATUS);
+            unlinkQuiet(STORE_STATUS_RUN);
+        } else if (problem !== reportedStoreProblem || !ownLink || !fs.existsSync(STORE_STATUS_RUN)) {
+            saveFile(STORE_STATUS_RUN, JSON.stringify({ problem: problem }) + '\n');
+            if (!ownLink) fs.symlinkSync(STORE_STATUS_RUN, STORE_STATUS);
+        }
+        reportedStoreProblem = problem;
+        reportedStoreError = '';
+    } catch (e) {
+        if (reportedStoreError !== e.message) log('Store patch status: ' + e.message);
+        reportedStoreError = e.message;
+    }
+}
+
+var storeProbeKey = null;
+function storeInputs() {
+    var cpPaths = inmem.paths('carplay');
+    // Re-probe after boot recovery or a patch change, without hashing the
+    // vehicle's binaries every time the timer fires.
+    var files = [cpPaths.record, cpPaths.armError, cpPaths.plan, cpPaths.env, cpPaths.runPlan,
+                 record.recordPath(AAPD), TARGET, AAPD, CP.pending, AA.pending];
+    return files.map(function (file) {
+        try {
+            var s = fs.statSync(file);
+            return [s.ino, s.size, s.mtime.getTime()].join('/');
+        } catch (e) { return '-'; }
+    }).join(':');
+}
+
+function refreshStoreProblem() {
+    if (busy || rebooting || quitting || statusInFlight || aaInFlight) return;
+    var key = storeInputs();
+    if (key === storeProbeKey) return;
+    if (fs.existsSync(inmem.paths('carplay').record) || fs.existsSync(record.recordPath(AAPD))) status();
+    else {
+        storeProbeKey = key;
+        publishStoreProblem('');
+    }
+}
+
 function status(extra, aaExtra) {
+    var probeKey = !busy && !rebooting && !quitting && !statusInFlight && !aaInFlight ? storeInputs() : null;
     readState(function (st) {
+        if (aaInFlight) probeKey = null;
         readAaState(function (aa) {
+            if (probeKey !== null && !busy && !rebooting && !quitting && storeInputs() === probeKey) {
+                storeProbeKey = probeKey;
+                publishStoreProblem(storeProblem(st, aa));
+            }
             var cpBusy = busy === 'carplay';
             var msg = { ev: 'status', state: cpBusy ? 'busy' : st.state, panel: st.panel, mode: st.mode, res: st.res, safe: st.safe,
                         desired_res: advertisedRes(true),
@@ -1329,7 +1418,9 @@ var DLT_RETRY_MS = parseInt(process.env.WOC_DLT_RETRY_MS, 10) || 5000;
 var DLT_RETRY_MAX_MS = parseInt(process.env.WOC_DLT_RETRY_MAX_MS, 10) || 60000;
 var DLT_TAIL = 1024;
 var DLT_FAIL_LOG_AFTER = 3;
-var dlt = { state: 'starting', runs: 0, failed_runs: 0, run: null, last_exit: null };
+var dlt = { state: 'idle', runs: 0, failed_runs: 0, run: null, last_exit: null };
+var dltChild = null;
+var dltActive = false;
 var dltEverReceived = false;
 var dltRetryTimer = null;      /* the pending dlt-receive restart */
 var dltStreakLogged = false;   /* a failure streak was logged; log the recovery */
@@ -1356,7 +1447,7 @@ function dltEnded(run, code, signal) {
     run.signal = signal;
     dlt.run = null;
     dlt.last_exit = run;
-    if (run.lines) return;
+    if (run.lines || run.stopped) return;
     dlt.failed_runs++;
     if (dlt.failed_runs === DLT_FAIL_LOG_AFTER) {
         log('dlt-receive: no DLT data from ' + DLT_FAIL_LOG_AFTER + ' starts in a row (last: ' + dltHow(run) +
@@ -1377,25 +1468,27 @@ function dltRetryDelay() {
 }
 
 function followDlt() {
-    var j;
+    if (!dltActive || quitting || dltChild || dltRetryTimer) return;
     var run = { started: Date.now(), first_data: null, last_data: null, lines: 0, messages: '', error: null };
     dlt.runs++;
     dlt.run = run;
     dlt.state = 'starting';
     try {
-        j = cp.spawn(DLT_RECEIVE, ['-a', 'localhost'], { stdio: ['ignore', 'pipe', 'pipe'] });
+        dltChild = cp.spawn(DLT_RECEIVE, ['-a', 'localhost'], { stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) {
         log('dlt-receive spawn failed: ' + e.message + ' (DLT markers unavailable)');
         run.error = e.message;
         dltEnded(run, null, null);
-        dlt.state = 'stopped';
+        retryDlt();
         return;
     }
+    var j = dltChild;
     var buf = '';
     j.stderr.setEncoding('utf8');
     j.stderr.on('data', function (d) { dltMessage(run, d); });
     j.stdout.setEncoding('utf8');
     j.stdout.on('data', function (d) {
+        if (run.stopped) return;
         buf += d;
         if (buf.length > 1 << 20) buf = buf.slice(-(1 << 16)); /* a stuck partial line cannot grow unbounded */
         var now = Date.now();
@@ -1420,15 +1513,44 @@ function followDlt() {
         }
     });
     j.on('close', function (code, signal) {
+        dltChild = null;
         dltEnded(run, code, signal);
-        dlt.state = 'retrying';
-        dltRetryTimer = setTimeout(function () { dltRetryTimer = null; followDlt(); }, dltRetryDelay());
+        if (quitting) { quitWhenIdle(); return; }
+        if (!dltActive) return;
+        if (run.stopped) followDlt(); else retryDlt();
     });
     j.on('error', function (e) {
+        if (run.stopped) return;
         run.error = e.message;
         if (!dltErrorLogged) log('dlt-receive: ' + e.message + ' (DLT markers unavailable)');
         dltErrorLogged = true;
     });
+}
+
+function retryDlt() {
+    if (!dltActive || quitting) return;
+    dlt.state = 'retrying';
+    dltRetryTimer = setTimeout(function () { dltRetryTimer = null; followDlt(); }, dltRetryDelay());
+}
+
+function readDltWhile(open) {
+    if (open === dltActive) return;
+    dltActive = open;
+    if (open) {
+        dlt.failed_runs = 0;
+        dltStreakLogged = false;
+        dltEverReceived = false;
+        dltErrorLogged = false;
+        followDlt();
+        return;
+    }
+    if (dltRetryTimer) clearTimeout(dltRetryTimer);
+    dltRetryTimer = null;
+    if (dltChild) {
+        dlt.run.stopped = true;
+        dltChild.kill('SIGKILL');
+    }
+    dlt.state = 'idle';
 }
 
 var CAPTURE_SOCK = process.env.WOC_CAPTURE_SOCK || '/run/fullmap-dlt-capture/control.sock';
@@ -1436,10 +1558,15 @@ var CAPTURE_SOCK = process.env.WOC_CAPTURE_SOCK || '/run/fullmap-dlt-capture/con
  * so, and after a failed one, until a status says otherwise. A reply to a
  * request sent before the last start or stop does not change it. */
 var captureMayBeOpen = true;
-var captureSent = 0, captureChanged = 0;
+var captureSent = 0, captureChanged = 0, captureApplied = 0;
+var captureStopping = false;
 function captureCommand(command, cb) {
     var socket = net.connect(CAPTURE_SOCK), buf = '', done = false, sent = ++captureSent;
-    if (command === 'start' || command === 'stop') captureChanged = sent;
+    if (command === 'start' || command === 'stop') {
+        captureChanged = sent;
+        captureStopping = command === 'stop';
+        if (captureStopping) readDltWhile(false);
+    }
     var timer = setTimeout(function () { finish(new Error('capture service timed out')); }, 3000);
     function finish(err, result) {
         if (done) return;
@@ -1447,8 +1574,15 @@ function captureCommand(command, cb) {
         clearTimeout(timer);
         socket.destroy();
         var state = err ? { state: 'unavailable', error: err.message } : result;
-        if (sent >= captureChanged) captureMayBeOpen = !!err || state.state === 'opening' || state.state === 'open';
-        if (state.state === 'open') dltRetryNow();
+        if (sent >= captureChanged && sent > captureApplied && !quitting) {
+            captureApplied = sent;
+            var open = state.state === 'open', opening = state.state === 'opening';
+            captureMayBeOpen = !!err || opening || open || state.state === 'closing';
+            // A stop can arrive while the helper is still opening. It must
+            // finish and restore tracing before an old open can start a reader.
+            if (!captureMayBeOpen) captureStopping = false;
+            readDltWhile(open && !captureStopping);
+        }
         cb(state);
     }
     socket.on('connect', function () { socket.write(JSON.stringify({ cmd: command }) + '\n'); });
@@ -1462,20 +1596,16 @@ function captureCommand(command, cb) {
         try { finish(null, JSON.parse(buf.slice(0, i))); } catch (err) { finish(err); }
     });
 }
-function dltRetryNow() {
-    if (!dltRetryTimer || quitting) return;
-    clearTimeout(dltRetryTimer);
-    dltRetryTimer = null;
-    followDlt();
-}
 function quit() {
     if (quitting) return;
     quitting = true;
+    readDltWhile(false);
+    publishStoreProblem('');
     flushMapSettings();
     quitWhenIdle();
 }
 function quitWhenIdle() {
-    if (!quitting || busy) return;
+    if (!quitting || busy || dltChild) return;
     flushMapSettings();
     process.exit(0);
 }
@@ -2417,6 +2547,7 @@ function oneShot(which) {
     var result = {};
     hookDeadline = Date.now() + HOOK_DEADLINE_MS;
     function finish(code) {
+        if (code === 0 && which === 'deactivate') publishStoreProblem('');
         /* Optional phone-rendered trip cards: the adapter asks the phone for
          * the maps:/car/instrumentcluster scene, so the turn card and the
          * arrival time arrive inside the safe area, drawn by the phone.
@@ -2648,10 +2779,11 @@ function main() {
         startLayouts();
         followCarplayJournal();
         followAvbJournal();
-        followDlt();
         wifi = wifiBand.start(log, function () { status(); }, dir);
+        refreshStoreProblem();
+        setInterval(refreshStoreProblem, 30000);
         /* The capture's state each second, to the clients, and while a
-         * capture opens or is open to dltRetryNow; with neither, the state
+         * capture opens or is open, to control the reader. With neither the state
          * goes nowhere and is not asked for. Only a capture-start through
          * this daemon opens one. */
         setInterval(function () {

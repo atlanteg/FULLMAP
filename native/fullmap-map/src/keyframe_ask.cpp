@@ -59,6 +59,9 @@ KeyframeAsk::Ask KeyframeAsk::sample(int64_t now_ms, bool lost, bool carplay, in
 {
     line->clear();
     const Ask startup = first_frame(now_ms, carplay, last_frame_ms, wants_map && !lost, line);
+    // Keep any existing backoff, but let an inactive display use passive capture.
+    if (lost && carplay && !wants_map)
+        return None;
     if (!lost || !carplay) {
         if (episode_) {
             const bool back = last_frame_ms >= episode_ms_;

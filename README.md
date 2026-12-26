@@ -18,6 +18,14 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.20
+
+- FULLMAP pauses CarPlay recovery requests when neither display needs the map.
+- The menu distinguishes waiting for a map frame from waiting for the display
+  to show it. Saved logs identify renderer startup, scene and Dcsm2 failures.
+- Fullscreen recovery honours the shared renderer's protection. Standard view
+  is available after a fullscreen lock when the car has a standard map slot.
+
 ### What's new in 3.1.19
 
 - If fullscreen was blocked, select a fullscreen view and use **Retry fullscreen**
@@ -298,6 +306,15 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.20
+
+- FULLMAP приостанавливает запросы восстановления CarPlay, когда карта не
+  нужна ни приборке, ни HUD.
+- Меню различает ожидание кадра от телефона и ожидание показа на дисплее.
+  В журналах видны сбои запуска рендерера, показа сцены и разбора событий Dcsm2.
+- Повторный запуск полного экрана учитывает защиту общего рендерера. После
+  блокировки доступен «Стандартный вид», если у приборки есть штатный слот карты.
 
 ### Что изменено в 3.1.19
 
