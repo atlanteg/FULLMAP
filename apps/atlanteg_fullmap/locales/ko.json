@@ -6,6 +6,11 @@
     "ko_KR"
   ],
   "words": {
+    "Fullscreen renderer": "전체 화면 렌더링",
+    "Normal": "일반",
+    "Option 2: previous shaders": "옵션 2: 이전 셰이더",
+    "Option 3: no bitmap mask": "옵션 3: 비트맵 마스크 없음",
+    "Applies the next time FULLMAP starts": "다음 FULLMAP 시작 시 적용됩니다",
     "Dim map behind speed limit sign": "속도 제한 표지 뒤 지도 어둡게",
     "About": "앱 정보",
     "Logs": "로그",

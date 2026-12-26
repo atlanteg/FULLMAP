@@ -6,6 +6,11 @@
     "ar_AE"
   ],
   "words": {
+    "Fullscreen renderer": "محرّك عرض ملء الشاشة",
+    "Normal": "عادي",
+    "Option 2: previous shaders": "الخيار 2: برامج التظليل السابقة",
+    "Option 3: no bitmap mask": "الخيار 3: بدون قناع نقطي",
+    "Applies the next time FULLMAP starts": "يُطبّق عند تشغيل FULLMAP في المرة التالية",
     "Dim map behind speed limit sign": "تعتيم الخريطة خلف علامة حد السرعة",
     "About": "حول FULLMAP",
     "Logs": "السجلات",

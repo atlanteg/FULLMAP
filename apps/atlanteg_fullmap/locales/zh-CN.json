@@ -8,6 +8,11 @@
     "zh_yue_Hans_CN"
   ],
   "words": {
+    "Fullscreen renderer": "全屏渲染引擎",
+    "Normal": "常规",
+    "Option 2: previous shaders": "选项 2：旧版着色器",
+    "Option 3: no bitmap mask": "选项 3：不使用位图蒙版",
+    "Applies the next time FULLMAP starts": "下次启动 FULLMAP 时生效",
     "Dim map behind speed limit sign": "调暗限速标志后方的地图",
     "About": "关于应用",
     "Logs": "运行日志与导出",

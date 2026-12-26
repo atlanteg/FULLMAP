@@ -100,9 +100,20 @@ bool whole_number(const std::string &text, long lo, long hi, long *out)
 volatile sig_atomic_t g_stop;
 void on_signal(int) { g_stop = 1; }
 
+const char *id7_panel_renderer_name(Id7PanelRenderer renderer)
+{
+    switch (renderer) {
+    case Id7PanelRenderer::Default: return "default";
+    case Id7PanelRenderer::Compatibility: return "compatibility";
+    case Id7PanelRenderer::AuraMap: return "auramap";
+    }
+    return "default";
+}
+
 std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_card, bool turnview_paused,
                         bool overspeed_alert, const FullscreenRetry &retry, bool retry_allowed,
-                        const char *cluster_phase, Dcsm2Link link, bool live, bool renderer_recovering)
+                        const char *cluster_phase, Dcsm2Link link, bool live, bool renderer_recovering,
+                        bool id7_supported, Id7PanelRenderer id7_active, Id7PanelRenderer id7_requested)
 {
     const char *link_state = "unknown";
     switch (link) {
@@ -147,7 +158,10 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"fullview_mode\":" + json_escape(s.fullview_mode) +
            ",\"fullview_pending\":" + (s.fullview_pending ? "1" : "0") +
            ",\"fullview_soft_edge\":" + (s.fullview_soft_edge ? "1" : "0") +
-           ",\"fullview_map_extension\":" + (s.fullview_map_extension ? "1" : "0") +
+           ",\"fullview_map_extension\":" +
+                (s.fullview_map_extension && !(id7_supported && id7_active == Id7PanelRenderer::AuraMap) ? "1" : "0") +
+           ",\"id7_panel_renderer\":" + json_escape(id7_supported ? id7_panel_renderer_name(id7_active) : "") +
+           ",\"id7_panel_renderer_requested\":" + json_escape(id7_supported ? id7_panel_renderer_name(id7_requested) : "") +
            ",\"speed_limit_shade\":" + (s.speed_limit_shade ? "1" : "0") +
            ",\"fullview_car\":" + json_escape(s.fullview_car) +
            ",\"fullview_compatibility\":" + json_escape(s.fullview_compatibility) +
@@ -695,11 +709,18 @@ static bool read_whole_file(const std::string &path, std::string *out)
 /* Settings are replaced atomically and can change twice in the same second. */
 class SettingsFile {
 public:
-    bool changed(const std::string &path)
+    bool changed(const std::string &path, bool detect_removal = false)
     {
-        struct stat next;
-        if (path.empty() || stat(path.c_str(), &next) != 0)
+        if (path.empty())
             return false;
+        struct stat next;
+        if (stat(path.c_str(), &next) != 0) {
+            if (detect_removal && errno == ENOENT && stamp_.st_ino != 0) {
+                stamp_ = {};
+                return true;
+            }
+            return false;
+        }
         if (next.st_ino == stamp_.st_ino && next.st_mtime == stamp_.st_mtime &&
             next.st_mtim.tv_nsec == stamp_.st_mtim.tv_nsec)
             return false;
@@ -734,12 +755,32 @@ static void apply_driver_display(const std::string &path, GuideSetting *guide, b
         *limit_shade = shade == "1";
 }
 
+static void read_panel_renderer(const std::string &path, Id7PanelRenderer *renderer)
+{
+    *renderer = Id7PanelRenderer::Default;
+    Config saved;
+    saved.define("id7_panel_renderer", "default");
+    std::string err;
+    if (!saved.load(path, &err)) {
+        if (access(path.c_str(), F_OK) == 0 || errno != ENOENT)
+            log_warn("ID7 panel renderer settings: %s", err.c_str());
+        return;
+    }
+    const auto &name = saved.str("id7_panel_renderer");
+    if (name == "compatibility")
+        *renderer = Id7PanelRenderer::Compatibility;
+    else if (name == "auramap")
+        *renderer = Id7PanelRenderer::AuraMap;
+    else if (name != "default")
+        log_warn("ID7 panel renderer settings: invalid id7_panel_renderer");
+}
+
 int serve(Config cfg)
 {
     if (cfg.has("log_file"))
         log_to_file(cfg.str("log_file"), log_file_cap(cfg.num("log_file_kb")), "fullmap-map", WOC_VERSION);
     const Config defaults = cfg;
-    SettingsFile map_file, display_file, layout_file;
+    SettingsFile map_file, display_file, layout_file, panel_renderer_file;
     map_file.changed(cfg.str("map_state_file"));
     load_map_state(&cfg, cfg.str("map_state_file"));
 
@@ -954,6 +995,12 @@ int serve(Config cfg)
         apply_driver_display(cfg.str("driver_display_file"), &guide, &fc.overspeed_alert, &limit_shade);
         fc.fullview.set_speed_limit_shade(limit_shade);
     }
+    const bool id7_supported = fc.fullview.profile().car_code == "ID7" && fc.fullview.profile().shape.arch == 400;
+    const auto &panel_renderer_path = cfg.str("panel_renderer_file");
+    Id7PanelRenderer id7_requested = Id7PanelRenderer::Default;
+    if (id7_supported && panel_renderer_file.changed(panel_renderer_path, true))
+        read_panel_renderer(panel_renderer_path, &id7_requested);
+    fc.id7_panel_renderer = id7_requested;
     fc.guide_hold = guide.hide();
 
     /* Lives at function scope: its address is stored in vc.res_compat /
@@ -1149,6 +1196,9 @@ int serve(Config cfg)
                 if (hide != guide.hide())
                     feed.set_guide_hold(guide.hide());
             }
+            // The saved renderer is reported now, but only a new process uses it.
+            if (id7_supported && panel_renderer_file.changed(panel_renderer_path, true))
+                read_panel_renderer(panel_renderer_path, &id7_requested);
             const std::string &lpath = cfg.str("layout_file");
             if (layout_file.changed(lpath)) {
                 std::string text, lerr;
@@ -1263,7 +1313,8 @@ int serve(Config cfg)
         }
         const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(),
                                                feed.overspeed_alert(), retry, retry.can_arm(panel_selected),
-                                               cluster_phase, link, live, renderer_recovering);
+                                               cluster_phase, link, live, renderer_recovering,
+                                               id7_supported, fc.id7_panel_renderer, id7_requested);
         /* The frame rate changes the status every second; the log keeps
          * to its state, reason and target, so the app's last lines are not
          * all status. */
@@ -1479,6 +1530,7 @@ void define_keys(Config *cfg)
     cfg->define("state_file", "/var/opt/fullmap-map/state/fullmap-map.state.conf");
     cfg->define("map_state_file", "/var/opt/fullmap-map/map.state.conf");
     cfg->define("driver_display_file", "/var/opt/fullmap-map/driver-display.conf");
+    cfg->define("panel_renderer_file", "/var/opt/fullmap-map/panel-renderer.conf");
     /* Where the cards sit on this bezel: `preset = camera` and the six
      * dx,dy keys, read again within a second of a change, so a place is
      * settled on the car without a restart. Empty: the profile alone. */

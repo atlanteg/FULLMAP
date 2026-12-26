@@ -6,6 +6,11 @@
     "hu_HU"
   ],
   "words": {
+    "Fullscreen renderer": "Teljes képernyős megjelenítés",
+    "Normal": "Normál",
+    "Option 2: previous shaders": "2. lehetőség: korábbi shaderek",
+    "Option 3: no bitmap mask": "3. lehetőség: bitképes maszk nélkül",
+    "Applies the next time FULLMAP starts": "A FULLMAP következő indításakor lép életbe",
     "Dim map behind speed limit sign": "Térkép sötétítése a sebességhatár jelzése mögött",
     "About": "Az alkalmazás névjegye",
     "Logs": "Naplók",

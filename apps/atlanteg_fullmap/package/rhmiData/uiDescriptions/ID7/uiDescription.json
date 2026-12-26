@@ -413,6 +413,34 @@
             }
           ]
         },
+        "418": {
+          "type": "dropDownMenu",
+          "name": "wocPanelRenderer",
+          "properties": {
+            "Visible": { "value": 0, "type": "UInt" },
+            "Focusable": { "value": 3, "type": "UInt" }
+          },
+          "cells": {
+            "HeaderText": { "value": "Fullscreen renderer", "type": "Text" },
+            "SelectedItem": { "value": 0, "type": "UInt" }
+          },
+          "rows": [
+            { "ItemText": { "value": "Normal", "type": "Text" } },
+            { "ItemText": { "value": "Option 2: previous shaders", "type": "Text" } },
+            { "ItemText": { "value": "Option 3: no bitmap mask", "type": "Text" } }
+          ]
+        },
+        "419": {
+          "type": "label",
+          "name": "wocPanelRendererHint",
+          "properties": {
+            "Visible": { "value": 0, "type": "UInt" },
+            "Focusable": { "value": 0, "type": "UInt" }
+          },
+          "rows": [
+            { "Text": { "value": "", "type": "Text" } }
+          ]
+        },
         "413": {
           "type": "dropDownMenu",
           "name": "wocMapScale",

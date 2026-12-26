@@ -6,6 +6,11 @@
     "fr_CA"
   ],
   "words": {
+    "Fullscreen renderer": "Moteur de rendu plein écran",
+    "Normal": "Normal",
+    "Option 2: previous shaders": "Option 2 : anciens shaders",
+    "Option 3: no bitmap mask": "Option 3 : sans masque bitmap",
+    "Applies the next time FULLMAP starts": "S’applique au prochain démarrage de FULLMAP",
     "Dim map behind speed limit sign": "Assombrir la carte derrière le panneau de limite de vitesse",
     "About": "À propos de FULLMAP",
     "Logs": "Journaux",

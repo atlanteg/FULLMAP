@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.1.22
+
+- Add an ID7 fullscreen renderer setting with the current renderer by default, the 3.1.15 shaders, and a parametric contour without a bitmap mask. The choice applies the next time FULLMAP starts and preserves fullscreen protection.
+
 ## 3.1.21
 
 - Require the official shared cluster-render 0.11.1 or later for the Dcsm2

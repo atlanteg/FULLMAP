@@ -6,6 +6,11 @@
     "tr_TR"
   ],
   "words": {
+    "Fullscreen renderer": "Tam ekran işleme",
+    "Normal": "Normal",
+    "Option 2: previous shaders": "Seçenek 2: önceki gölgelendiriciler",
+    "Option 3: no bitmap mask": "Seçenek 3: bit eşlem maskesi olmadan",
+    "Applies the next time FULLMAP starts": "FULLMAP bir sonraki açıldığında uygulanır",
     "Dim map behind speed limit sign": "Hız sınırı levhasının arkasındaki haritayı karart",
     "About": "Uygulama hakkında",
     "Logs": "Günlükler",

@@ -138,7 +138,6 @@ float panel_edge_alpha(vec2 p, vec3 arc, float mask, float depth) {
 }
 )";
 static const char *const kMapEdge = R"(
-uniform float u_panel_edge;
 uniform float u_remove_sign_shade;
 vec3 edge_sample(vec2 scene) {
     vec2 local = (scene - vec2(144.0, 32.0)) / vec2(1632.0, 608.0);
@@ -176,23 +175,48 @@ static const char *const kBlockOutput = R"(    /* Both quads must fade identical
 static const std::string kDirectBlockShader = std::string(kBlockHeader) + kBlockSample + kBlockCoords + kBlockColor + kBlockOutput;
 const char *const kBlockFragmentShader = kDirectBlockShader.c_str();
 
-const char *map_edge_block_shader(PanelEdge edge)
+const char *map_edge_block_shader(PanelEdge edge, bool static_edge)
 {
     static const char *const scene = "    vec2 scene = vec2(144.0, 32.0) + v_uv * vec2(1632.0, 608.0);\n";
     static const char *const clearance =
         "    float clear = panel_badge_clearance(scene) * speedometer_clearance(scene);\n"
         "    mask *= clear;\n    alert *= clear;\n";
     static const std::string common = std::string(kBlockHeader) + kBlockSample + kPanelClearance;
-    // Use one program for the three panel edges. The renderer owns the
-    // same scene and texture while the map changes the edge uniforms.
-    static const std::string panel = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
+    if (edge == PanelEdge::None)
+        return kBlockFragmentShader;
+    if (edge == PanelEdge::AuraContour) {
+        // AuraMap 2.1.1's kit/shape_mask.h uses the same cluster_arc field with u_mask_on=0.
+        // The fullscreen arc skips the generic fade, so apply Soft in panel coordinates.
+        static const std::string contour = common + "uniform float u_aura_soft_edge;\n" +
+            kBlockCoords + kBlockColor + scene + clearance +
+            "    float sign_clear = smoothstep(45.0, 51.0, length(scene - vec2(538.0, 621.0)));\n"
+            "    float soft = 1.0 - u_aura_soft_edge * smoothstep(520.0, 601.0, scene.y);\n"
+            "    mask *= sign_clear * soft;\n"
+            "    alert *= sign_clear * soft;\n" + kBlockOutput;
+        return contour.c_str();
+    }
+    if (static_edge) {
+        // Same three programs as 3.1.15 for the ID7 bench comparison.
+        static const std::string soft = common + kBlockCoords + kBlockColor + scene + clearance + kBlockOutput;
+        static const std::string fullscreen = common + kPanelEdge + kBlockCoords + kBlockColor + scene +
+            "    mask = panel_edge_alpha(scene, arc, mask, 29.0);\n" + clearance + kBlockOutput;
+        static const std::string extended = common + kPanelEdge + kMapEdge + kBlockCoords + kBlockColor + scene +
+            "    mask = panel_edge_alpha(scene, arc, mask, 32.0);\n"
+            "    extend_map_edge(scene, u_remove_sign_shade < 0.5, c, mask);\n" + clearance + kBlockOutput;
+        if (edge == PanelEdge::Soft)
+            return soft.c_str();
+        return edge == PanelEdge::Extended ? extended.c_str() : fullscreen.c_str();
+    }
+    // Use one program for live switching between the three panel edges.
+    static const std::string panel = common + kPanelEdge + "\nuniform float u_panel_edge;" + kMapEdge +
+        kBlockCoords + kBlockColor + scene +
         "    if (u_panel_edge > 2.5) {\n"
         "        mask = panel_edge_alpha(scene, arc, mask, 32.0);\n"
         "        extend_map_edge(scene, u_remove_sign_shade < 0.5, c, mask);\n"
         "    } else if (u_panel_edge < 1.5) {\n"
         "        mask = panel_edge_alpha(scene, arc, mask, 29.0);\n"
         "    }\n" + clearance + kBlockOutput;
-    return edge == PanelEdge::None ? kBlockFragmentShader : panel.c_str();
+    return panel.c_str();
 }
 
 std::string map_block_shader()

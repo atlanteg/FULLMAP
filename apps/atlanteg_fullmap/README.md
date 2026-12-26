@@ -30,6 +30,12 @@ TurnView или другим приложениям. Порядок перехо
 - **Полный экран · мягкий край** оставляет читаемой подсказку о предстоящем ограничении.
 - **Полный экран · больше карты** плавно продолжает карту у нижнего края на совместимой
   приборке ID7.
+- **Движок полного экрана** на совместимой ID7 предлагает три варианта. **Обычный**
+  выбран по умолчанию. **Вариант2: прежние шейдеры** использует шейдеры FULLMAP 3.1.15.
+  **Вариант3: без растровой маски** рисует параметрический контур в стиле AuraMap.
+  В третьем варианте доступны обычный и мягкий края. Выбор сохраняется в настройках
+  водителя и применяется при следующем запуске FULLMAP. После блокировки одноразовую
+  попытку назначает отдельная команда **Повторить запуск полного экрана**.
 - В разделе **Вид и настройки** режим **КЛАССИЧЕСКИЙ** использует центральную область.
   Выберите масштаб 100, 120, 140 или 160 %. Классический и полноэкранные
   виды сохраняют свой масштаб в профиле водителя.
@@ -81,6 +87,12 @@ See the [migration instructions](../../README.md#переход-с-обычны�
 - **Fullscreen with soft edge** keeps the upcoming speed-limit warning legible.
 - **Fullscreen with map extension** smoothly extends the map along the bottom
   edge on compatible ID7 clusters.
+- **Fullscreen renderer** offers three choices on supported ID7 clusters.
+  **Normal** is the default. **Option 2: previous shaders** uses the FULLMAP 3.1.15 shaders.
+  **Option 3: no bitmap mask** uses an AuraMap-style parametric contour with the
+  normal and soft edges. The choice is saved with the driver's settings and takes
+  effect the next time FULLMAP starts. After a fullscreen lock, the separate
+  **Retry fullscreen** command schedules a single protected attempt.
 - **Classic** in **View & settings** uses the centre map area. Choose 100,
   120, 140 or 160% zoom. Classic and fullscreen keep separate zoom settings
   in the driver profile.

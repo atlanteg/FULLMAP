@@ -6,6 +6,11 @@
     "sk_SK"
   ],
   "words": {
+    "Fullscreen renderer": "Vykresľovanie na celú obrazovku",
+    "Normal": "Bežné",
+    "Option 2: previous shaders": "Možnosť 2: predchádzajúce shadery",
+    "Option 3: no bitmap mask": "Možnosť 3: bez bitmapovej masky",
+    "Applies the next time FULLMAP starts": "Použije sa pri nasledujúcom spustení FULLMAP",
     "Dim map behind speed limit sign": "Stlmiť mapu pod značkou obmedzenia rýchlosti",
     "About": "O aplikácii",
     "Logs": "Záznamy",

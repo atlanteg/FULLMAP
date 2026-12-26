@@ -6,6 +6,11 @@
     "vi_VN"
   ],
   "words": {
+    "Fullscreen renderer": "Kết xuất toàn màn hình",
+    "Normal": "Bình thường",
+    "Option 2: previous shaders": "Tùy chọn 2: bộ đổ bóng trước đây",
+    "Option 3: no bitmap mask": "Tùy chọn 3: không dùng mặt nạ bitmap",
+    "Applies the next time FULLMAP starts": "Áp dụng vào lần khởi động FULLMAP tiếp theo",
     "Dim map behind speed limit sign": "Làm tối bản đồ phía sau biển giới hạn tốc độ",
     "About": "Giới thiệu ứng dụng",
     "Logs": "Nhật ký",

@@ -10,6 +10,11 @@ module.exports = [
    "ar_AE"
   ],
   "words": {
+   "Fullscreen renderer": "محرّك عرض ملء الشاشة",
+   "Normal": "عادي",
+   "Option 2: previous shaders": "الخيار 2: برامج التظليل السابقة",
+   "Option 3: no bitmap mask": "الخيار 3: بدون قناع نقطي",
+   "Applies the next time FULLMAP starts": "يُطبّق عند تشغيل FULLMAP في المرة التالية",
    "Dim map behind speed limit sign": "تعتيم الخريطة خلف علامة حد السرعة",
    "About": "حول FULLMAP",
    "Logs": "السجلات",
@@ -157,6 +162,11 @@ module.exports = [
    "cs_CZ"
   ],
   "words": {
+   "Fullscreen renderer": "Vykreslování na celou obrazovku",
+   "Normal": "Běžné",
+   "Option 2: previous shaders": "Varianta 2: předchozí shadery",
+   "Option 3: no bitmap mask": "Varianta 3: bez bitmapové masky",
+   "Applies the next time FULLMAP starts": "Použije se při příštím spuštění FULLMAP",
    "Dim map behind speed limit sign": "Ztmavit mapu pod značkou omezení rychlosti",
    "About": "O aplikaci",
    "Logs": "Protokoly",
@@ -304,6 +314,11 @@ module.exports = [
    "da_DK"
   ],
   "words": {
+   "Fullscreen renderer": "Visning i fuld skærm",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Valg 2: tidligere shadere",
+   "Option 3: no bitmap mask": "Valg 3: uden bitmapmaske",
+   "Applies the next time FULLMAP starts": "Anvendes, næste gang FULLMAP starter",
    "Dim map behind speed limit sign": "Dæmp kortet bag fartgrænseskiltet",
    "About": "Om appen",
    "Logs": "Logfiler",
@@ -451,6 +466,11 @@ module.exports = [
    "de_DE"
   ],
   "words": {
+   "Fullscreen renderer": "Vollbild-Rendering",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Option 2: bisherige Shader",
+   "Option 3: no bitmap mask": "Option 3: ohne Bitmap-Maske",
+   "Applies the next time FULLMAP starts": "Wird beim nächsten Start von FULLMAP angewendet",
    "Dim map behind speed limit sign": "Karte hinter Tempolimitschild abdunkeln",
    "About": "Über FULLMAP",
    "Logs": "Protokolle",
@@ -598,6 +618,11 @@ module.exports = [
    "el_GR"
   ],
   "words": {
+   "Fullscreen renderer": "Απόδοση πλήρους οθόνης",
+   "Normal": "Κανονική",
+   "Option 2: previous shaders": "Επιλογή 2: προηγούμενοι shaders",
+   "Option 3: no bitmap mask": "Επιλογή 3: χωρίς μάσκα bitmap",
+   "Applies the next time FULLMAP starts": "Εφαρμόζεται την επόμενη φορά που θα ξεκινήσει το FULLMAP",
    "Dim map behind speed limit sign": "Σκίαση χάρτη πίσω από το σήμα ορίου ταχύτητας",
    "About": "Σχετικά με την εφαρμογή",
    "Logs": "Αρχεία καταγραφής",
@@ -745,6 +770,11 @@ module.exports = [
    "es_MX"
   ],
   "words": {
+   "Fullscreen renderer": "Renderizado en pantalla completa",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Opción 2: sombreadores anteriores",
+   "Option 3: no bitmap mask": "Opción 3: sin máscara de mapa de bits",
+   "Applies the next time FULLMAP starts": "Se aplicará la próxima vez que se inicie FULLMAP",
    "Dim map behind speed limit sign": "Atenuar mapa detrás de la señal de límite de velocidad",
    "About": "Acerca de la aplicación",
    "Logs": "Registros",
@@ -892,6 +922,11 @@ module.exports = [
    "es_ES"
   ],
   "words": {
+   "Fullscreen renderer": "Renderizado a pantalla completa",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Opción 2: sombreadores anteriores",
+   "Option 3: no bitmap mask": "Opción 3: sin máscara de mapa de bits",
+   "Applies the next time FULLMAP starts": "Se aplicará la próxima vez que se inicie FULLMAP",
    "Dim map behind speed limit sign": "Atenuar mapa detrás de la señal de límite de velocidad",
    "About": "Acerca de la aplicación",
    "Logs": "Registros",
@@ -1039,6 +1074,11 @@ module.exports = [
    "fi_FI"
   ],
   "words": {
+   "Fullscreen renderer": "Koko näytön renderöinti",
+   "Normal": "Normaali",
+   "Option 2: previous shaders": "Vaihtoehto 2: aiemmat varjostimet",
+   "Option 3: no bitmap mask": "Vaihtoehto 3: ilman bittikarttamaskia",
+   "Applies the next time FULLMAP starts": "Otetaan käyttöön, kun FULLMAP käynnistyy seuraavan kerran",
    "Dim map behind speed limit sign": "Himmennä karttaa nopeusrajoitusmerkin takaa",
    "About": "Tietoja sovelluksesta",
    "Logs": "Lokit",
@@ -1186,6 +1226,11 @@ module.exports = [
    "fr_CA"
   ],
   "words": {
+   "Fullscreen renderer": "Moteur de rendu plein écran",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Option 2 : anciens shaders",
+   "Option 3: no bitmap mask": "Option 3 : sans masque bitmap",
+   "Applies the next time FULLMAP starts": "S’applique au prochain démarrage de FULLMAP",
    "Dim map behind speed limit sign": "Assombrir la carte derrière le panneau de limite de vitesse",
    "About": "À propos de FULLMAP",
    "Logs": "Journaux",
@@ -1333,6 +1378,11 @@ module.exports = [
    "fr_FR"
   ],
   "words": {
+   "Fullscreen renderer": "Moteur de rendu plein écran",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Option 2 : anciens shaders",
+   "Option 3: no bitmap mask": "Option 3 : sans masque bitmap",
+   "Applies the next time FULLMAP starts": "S’applique au prochain démarrage de FULLMAP",
    "Dim map behind speed limit sign": "Assombrir la carte derrière le panneau de limitation",
    "About": "À propos de FULLMAP",
    "Logs": "Journaux",
@@ -1480,6 +1530,11 @@ module.exports = [
    "he_IL"
   ],
   "words": {
+   "Fullscreen renderer": "מנוע תצוגה במסך מלא",
+   "Normal": "רגיל",
+   "Option 2: previous shaders": "אפשרות 2: השיידרים הקודמים",
+   "Option 3: no bitmap mask": "אפשרות 3: ללא מסכת מפת סיביות",
+   "Applies the next time FULLMAP starts": "יחול בהפעלה הבאה של FULLMAP",
    "Dim map behind speed limit sign": "עמעום המפה מאחורי תמרור הגבלת המהירות",
    "About": "אודות FULLMAP",
    "Logs": "יומני מערכת",
@@ -1623,6 +1678,11 @@ module.exports = [
   "hmiLanguages": [],
   "rhmiTexts": [],
   "words": {
+   "Fullscreen renderer": "फ़ुल स्क्रीन रेंडरिंग",
+   "Normal": "सामान्य",
+   "Option 2: previous shaders": "विकल्प 2: पिछले शेडर",
+   "Option 3: no bitmap mask": "विकल्प 3: बिटमैप मास्क के बिना",
+   "Applies the next time FULLMAP starts": "FULLMAP के अगली बार शुरू होने पर लागू होगा",
    "Dim map behind speed limit sign": "गति सीमा चिह्न के पीछे मानचित्र मंद करें",
    "About": "ऐप के बारे में",
    "Logs": "लॉग",
@@ -1770,6 +1830,11 @@ module.exports = [
    "hu_HU"
   ],
   "words": {
+   "Fullscreen renderer": "Teljes képernyős megjelenítés",
+   "Normal": "Normál",
+   "Option 2: previous shaders": "2. lehetőség: korábbi shaderek",
+   "Option 3: no bitmap mask": "3. lehetőség: bitképes maszk nélkül",
+   "Applies the next time FULLMAP starts": "A FULLMAP következő indításakor lép életbe",
    "Dim map behind speed limit sign": "Térkép sötétítése a sebességhatár jelzése mögött",
    "About": "Az alkalmazás névjegye",
    "Logs": "Naplók",
@@ -1917,6 +1982,11 @@ module.exports = [
    "id_ID"
   ],
   "words": {
+   "Fullscreen renderer": "Perenderan layar penuh",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Opsi 2: shader sebelumnya",
+   "Option 3: no bitmap mask": "Opsi 3: tanpa masker bitmap",
+   "Applies the next time FULLMAP starts": "Berlaku saat FULLMAP dijalankan berikutnya",
    "Dim map behind speed limit sign": "Redupkan peta di belakang rambu batas kecepatan",
    "About": "Tentang aplikasi",
    "Logs": "Log",
@@ -2064,6 +2134,11 @@ module.exports = [
    "it_IT"
   ],
   "words": {
+   "Fullscreen renderer": "Rendering a schermo intero",
+   "Normal": "Normale",
+   "Option 2: previous shaders": "Opzione 2: shader precedenti",
+   "Option 3: no bitmap mask": "Opzione 3: senza maschera bitmap",
+   "Applies the next time FULLMAP starts": "Si applica al prossimo avvio di FULLMAP",
    "Dim map behind speed limit sign": "Oscura la mappa dietro il segnale del limite di velocità",
    "About": "Informazioni sull’app",
    "Logs": "Log",
@@ -2211,6 +2286,11 @@ module.exports = [
    "ja_JP"
   ],
   "words": {
+   "Fullscreen renderer": "全画面レンダリング",
+   "Normal": "通常",
+   "Option 2: previous shaders": "オプション2：以前のシェーダー",
+   "Option 3: no bitmap mask": "オプション3：ビットマップマスクなし",
+   "Applies the next time FULLMAP starts": "次回のFULLMAP起動時に適用されます",
    "Dim map behind speed limit sign": "速度制限標識の背後の地図を暗くする",
    "About": "アプリについて",
    "Logs": "ログ",
@@ -2358,6 +2438,11 @@ module.exports = [
    "ko_KR"
   ],
   "words": {
+   "Fullscreen renderer": "전체 화면 렌더링",
+   "Normal": "일반",
+   "Option 2: previous shaders": "옵션 2: 이전 셰이더",
+   "Option 3: no bitmap mask": "옵션 3: 비트맵 마스크 없음",
+   "Applies the next time FULLMAP starts": "다음 FULLMAP 시작 시 적용됩니다",
    "Dim map behind speed limit sign": "속도 제한 표지 뒤 지도 어둡게",
    "About": "앱 정보",
    "Logs": "로그",
@@ -2501,6 +2586,11 @@ module.exports = [
   "hmiLanguages": [],
   "rhmiTexts": [],
   "words": {
+   "Fullscreen renderer": "Исцртување на цел екран",
+   "Normal": "Нормално",
+   "Option 2: previous shaders": "Опција 2: претходни шејдери",
+   "Option 3: no bitmap mask": "Опција 3: без растерска маска",
+   "Applies the next time FULLMAP starts": "Се применува при следното стартување на FULLMAP",
    "Dim map behind speed limit sign": "Затемни ја картата зад знакот за ограничување на брзината",
    "About": "За апликацијата",
    "Logs": "Дневници",
@@ -2648,6 +2738,11 @@ module.exports = [
    "no_NO"
   ],
   "words": {
+   "Fullscreen renderer": "Gjengivelse i fullskjerm",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Alternativ 2: tidligere shadere",
+   "Option 3: no bitmap mask": "Alternativ 3: uten bitmapmaske",
+   "Applies the next time FULLMAP starts": "Brukes neste gang FULLMAP starter",
    "Dim map behind speed limit sign": "Demp kartet bak fartsgrenseskiltet",
    "About": "Om appen",
    "Logs": "Logger",
@@ -2797,6 +2892,11 @@ module.exports = [
    "nl_BE"
   ],
   "words": {
+   "Fullscreen renderer": "Rendering op volledig scherm",
+   "Normal": "Normaal",
+   "Option 2: previous shaders": "Optie 2: vorige shaders",
+   "Option 3: no bitmap mask": "Optie 3: zonder bitmapmasker",
+   "Applies the next time FULLMAP starts": "Wordt toegepast bij de volgende start van FULLMAP",
    "Dim map behind speed limit sign": "Kaart achter het snelheidsbord dimmen",
    "About": "Over de app",
    "Logs": "Logs",
@@ -2944,6 +3044,11 @@ module.exports = [
    "pl_PL"
   ],
   "words": {
+   "Fullscreen renderer": "Renderowanie pełnoekranowe",
+   "Normal": "Zwykłe",
+   "Option 2: previous shaders": "Opcja 2: poprzednie shadery",
+   "Option 3: no bitmap mask": "Opcja 3: bez maski rastrowej",
+   "Applies the next time FULLMAP starts": "Zostanie zastosowane przy następnym uruchomieniu FULLMAP",
    "Dim map behind speed limit sign": "Przyciemnij mapę za znakiem ograniczenia prędkości",
    "About": "Informacje o aplikacji",
    "Logs": "Logi",
@@ -3091,6 +3196,11 @@ module.exports = [
    "pt_BR"
   ],
   "words": {
+   "Fullscreen renderer": "Renderização em tela cheia",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Opção 2: shaders anteriores",
+   "Option 3: no bitmap mask": "Opção 3: sem máscara de bitmap",
+   "Applies the next time FULLMAP starts": "Será aplicada na próxima vez que o FULLMAP for iniciado",
    "Dim map behind speed limit sign": "Escurecer o mapa atrás da placa de limite de velocidade",
    "About": "Sobre o aplicativo",
    "Logs": "Registros",
@@ -3238,6 +3348,11 @@ module.exports = [
    "pt_PT"
   ],
   "words": {
+   "Fullscreen renderer": "Renderização em ecrã inteiro",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Opção 2: shaders anteriores",
+   "Option 3: no bitmap mask": "Opção 3: sem máscara de mapa de bits",
+   "Applies the next time FULLMAP starts": "É aplicada da próxima vez que o FULLMAP arrancar",
    "Dim map behind speed limit sign": "Escurecer o mapa atrás do sinal de limite de velocidade",
    "About": "Sobre a aplicação",
    "Logs": "Registos",
@@ -3385,6 +3500,11 @@ module.exports = [
    "ro_RO"
   ],
   "words": {
+   "Fullscreen renderer": "Randare pe tot ecranul",
+   "Normal": "Normală",
+   "Option 2: previous shaders": "Opțiunea 2: shaderele anterioare",
+   "Option 3: no bitmap mask": "Opțiunea 3: fără mască bitmap",
+   "Applies the next time FULLMAP starts": "Se aplică la următoarea pornire a aplicației FULLMAP",
    "Dim map behind speed limit sign": "Întunecă harta din spatele indicatorului de limită de viteză",
    "About": "Despre aplicație",
    "Logs": "Jurnale",
@@ -3532,6 +3652,11 @@ module.exports = [
    "ru_RU"
   ],
   "words": {
+   "Fullscreen renderer": "Движок полного экрана",
+   "Normal": "Обычный",
+   "Option 2: previous shaders": "Вариант2: прежние шейдеры",
+   "Option 3: no bitmap mask": "Вариант3: без растровой маски",
+   "Applies the next time FULLMAP starts": "Применится при следующем запуске FULLMAP",
    "Dim map behind speed limit sign": "Затемнение под знаком ограничения",
    "About": "О программе",
    "Logs": "Журналы",
@@ -3679,6 +3804,11 @@ module.exports = [
    "sk_SK"
   ],
   "words": {
+   "Fullscreen renderer": "Vykresľovanie na celú obrazovku",
+   "Normal": "Bežné",
+   "Option 2: previous shaders": "Možnosť 2: predchádzajúce shadery",
+   "Option 3: no bitmap mask": "Možnosť 3: bez bitmapovej masky",
+   "Applies the next time FULLMAP starts": "Použije sa pri nasledujúcom spustení FULLMAP",
    "Dim map behind speed limit sign": "Stlmiť mapu pod značkou obmedzenia rýchlosti",
    "About": "O aplikácii",
    "Logs": "Záznamy",
@@ -3826,6 +3956,11 @@ module.exports = [
    "sl_SI"
   ],
   "words": {
+   "Fullscreen renderer": "Celozaslonsko izrisovanje",
+   "Normal": "Običajno",
+   "Option 2: previous shaders": "Možnost 2: prejšnji senčilniki",
+   "Option 3: no bitmap mask": "Možnost 3: brez maske bitne slike",
+   "Applies the next time FULLMAP starts": "Uporabi se ob naslednjem zagonu aplikacije FULLMAP",
    "Dim map behind speed limit sign": "Zatemni zemljevid za znakom za omejitev hitrosti",
    "About": "O aplikaciji",
    "Logs": "Dnevniki",
@@ -3969,6 +4104,11 @@ module.exports = [
   "hmiLanguages": [],
   "rhmiTexts": [],
   "words": {
+   "Fullscreen renderer": "Исцртавање преко целог екрана",
+   "Normal": "Уобичајено",
+   "Option 2: previous shaders": "Опција 2: претходни шејдери",
+   "Option 3: no bitmap mask": "Опција 3: без растерске маске",
+   "Applies the next time FULLMAP starts": "Примењује се при следећем покретању FULLMAP-а",
    "Dim map behind speed limit sign": "Затамни мапу иза знака ограничења брзине",
    "About": "О апликацији",
    "Logs": "Дневници",
@@ -4116,6 +4256,11 @@ module.exports = [
    "sv_SE"
   ],
   "words": {
+   "Fullscreen renderer": "Rendering i helskärm",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Alternativ 2: tidigare shaders",
+   "Option 3: no bitmap mask": "Alternativ 3: utan bitmappsmask",
+   "Applies the next time FULLMAP starts": "Tillämpas nästa gång FULLMAP startar",
    "Dim map behind speed limit sign": "Tona ned kartan bakom hastighetsskylten",
    "About": "Om appen",
    "Logs": "Loggar",
@@ -4263,6 +4408,11 @@ module.exports = [
    "th_TH"
   ],
   "words": {
+   "Fullscreen renderer": "การเรนเดอร์แบบเต็มหน้าจอ",
+   "Normal": "ปกติ",
+   "Option 2: previous shaders": "ตัวเลือก 2: เชดเดอร์เดิม",
+   "Option 3: no bitmap mask": "ตัวเลือก 3: ไม่มีมาสก์บิตแมป",
+   "Applies the next time FULLMAP starts": "จะใช้เมื่อเปิด FULLMAP ครั้งถัดไป",
    "Dim map behind speed limit sign": "หรี่แผนที่หลังป้ายจำกัดความเร็ว",
    "About": "เกี่ยวกับแอป",
    "Logs": "ล็อก",
@@ -4410,6 +4560,11 @@ module.exports = [
    "tr_TR"
   ],
   "words": {
+   "Fullscreen renderer": "Tam ekran işleme",
+   "Normal": "Normal",
+   "Option 2: previous shaders": "Seçenek 2: önceki gölgelendiriciler",
+   "Option 3: no bitmap mask": "Seçenek 3: bit eşlem maskesi olmadan",
+   "Applies the next time FULLMAP starts": "FULLMAP bir sonraki açıldığında uygulanır",
    "Dim map behind speed limit sign": "Hız sınırı levhasının arkasındaki haritayı karart",
    "About": "Uygulama hakkında",
    "Logs": "Günlükler",
@@ -4557,6 +4712,11 @@ module.exports = [
    "uk_UA"
   ],
   "words": {
+   "Fullscreen renderer": "Рушій повноекранного режиму",
+   "Normal": "Звичайний",
+   "Option 2: previous shaders": "Варіант 2: попередні шейдери",
+   "Option 3: no bitmap mask": "Варіант 3: без растрової маски",
+   "Applies the next time FULLMAP starts": "Застосується під час наступного запуску FULLMAP",
    "Dim map behind speed limit sign": "Затемнення карти під знаком обмеження швидкості",
    "About": "Про програму",
    "Logs": "Журнали",
@@ -4704,6 +4864,11 @@ module.exports = [
    "vi_VN"
   ],
   "words": {
+   "Fullscreen renderer": "Kết xuất toàn màn hình",
+   "Normal": "Bình thường",
+   "Option 2: previous shaders": "Tùy chọn 2: bộ đổ bóng trước đây",
+   "Option 3: no bitmap mask": "Tùy chọn 3: không dùng mặt nạ bitmap",
+   "Applies the next time FULLMAP starts": "Áp dụng vào lần khởi động FULLMAP tiếp theo",
    "Dim map behind speed limit sign": "Làm tối bản đồ phía sau biển giới hạn tốc độ",
    "About": "Giới thiệu ứng dụng",
    "Logs": "Nhật ký",
@@ -4853,6 +5018,11 @@ module.exports = [
    "zh_yue_Hans_CN"
   ],
   "words": {
+   "Fullscreen renderer": "全屏渲染引擎",
+   "Normal": "常规",
+   "Option 2: previous shaders": "选项 2：旧版着色器",
+   "Option 3: no bitmap mask": "选项 3：不使用位图蒙版",
+   "Applies the next time FULLMAP starts": "下次启动 FULLMAP 时生效",
    "Dim map behind speed limit sign": "调暗限速标志后方的地图",
    "About": "关于应用",
    "Logs": "运行日志与导出",
@@ -5002,6 +5172,11 @@ module.exports = [
    "zh_yue_Hant_CN"
   ],
   "words": {
+   "Fullscreen renderer": "全螢幕算繪引擎",
+   "Normal": "一般",
+   "Option 2: previous shaders": "選項 2：舊版著色器",
+   "Option 3: no bitmap mask": "選項 3：不使用點陣圖遮罩",
+   "Applies the next time FULLMAP starts": "下次啟動 FULLMAP 時生效",
    "Dim map behind speed limit sign": "調暗速限標誌後方的地圖",
    "About": "關於應用程式",
    "Logs": "記錄檔",

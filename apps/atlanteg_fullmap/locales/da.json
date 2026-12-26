@@ -6,6 +6,11 @@
     "da_DK"
   ],
   "words": {
+    "Fullscreen renderer": "Visning i fuld skærm",
+    "Normal": "Normal",
+    "Option 2: previous shaders": "Valg 2: tidligere shadere",
+    "Option 3: no bitmap mask": "Valg 3: uden bitmapmaske",
+    "Applies the next time FULLMAP starts": "Anvendes, næste gang FULLMAP starter",
     "Dim map behind speed limit sign": "Dæmp kortet bag fartgrænseskiltet",
     "About": "Om appen",
     "Logs": "Logfiler",

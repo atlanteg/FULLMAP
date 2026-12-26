@@ -331,7 +331,8 @@ function checkShippedLayout() {
     const menu = {
         1: ['wocTitle', 'wocHeadGeneral', 'wocShowOn', 'wocFullmapLanguage', 'wocOverspeedAlert',
             'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocClusterStatus', 'wocModeImmersive', 'wocModeSoftEdge',
-            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocFullscreenRetry', 'wocFullscreenRetryHint',
+            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocPanelRenderer', 'wocPanelRendererHint',
+            'wocFullscreenRetry', 'wocFullscreenRetryHint',
             'wocMapScale', 'wocSpeedLimitShade', 'wocNavCards', 'wocNavHud',
             'wocLogs', 'wocNavAbout'],
         2: ['wocLogsTitle', 'wocHeadCarPlay', 'wocFullviewCar', 'wocStatus', 'wocWifi', 'wocWifiHint',
@@ -383,6 +384,7 @@ function checkShippedLayout() {
     const choices = {
         wocShowOn: ['Cluster', 'HUD (experimental)', 'Cluster + HUD', 'Off'],
         wocMapColours: ['Auto', 'Light', 'Dark'],
+        wocPanelRenderer: ['Normal', 'Option 2: previous shaders', 'Option 3: no bitmap mask'],
         wocMapScale: ['100 %', '120 %', '140 %', '160 %'],
         wocCardPreset: ['No badge', 'M badge', 'Attention camera', 'Both'],
         wocCardWhich: ['Speed card', 'Turn card', 'Trip bar']
@@ -519,6 +521,57 @@ async function main() {
         displayLanguage('ENGLISCH__US');
         await until('retry hidden when protection clears', () => !retry.visible && !retryHint.visible);
         console.log('ok   fullscreen retry is gated, localised, and waits for a manual restart');
+        const panelRenderer = byName.wocPanelRenderer, panelRendererHint = byName.wocPanelRendererHint;
+        assert(!panelRenderer.visible && !panelRendererHint.visible, 'older engines do not offer the renderer choice');
+        const panelStatus = (active, requested) => clusterStatus('fullscreen-locked', {
+            id7_panel_renderer: active, id7_panel_renderer_requested: requested,
+            fullscreen_retry: 'locked', fullscreen_retry_allowed: 1,
+            fullview_map_extension: active === 'auramap' ? 0 : 1, fullview_soft_edge: 1, speed_limit_shade: 1
+        });
+        const panelPicks = () => patch.received.filter((m) => m.cmd === 'driver-display' && m.id7_panel_renderer);
+        const fullscreenActions = () => render.received.filter((m) => m.cmd === 'fullscreen-retry' || m.cmd === 'fullview').length;
+        const reboots = () => patch.received.filter((m) => m.cmd === 'reboot').length;
+        const actionsBefore = fullscreenActions(), rebootsBefore = reboots();
+        displayLanguage('RUSSISCH');
+        panelStatus('default', 'default');
+        await until('ID7 default in Russian', () => panelRenderer.visible && panelRenderer.enabled &&
+            panelRenderer.shown() === 'Движок полного экрана: Обычный');
+        assert.deepStrictEqual([1, 2].map((n) => panelRenderer.cells[`${n}:ItemText`]),
+            ['Вариант2: прежние шейдеры', 'Вариант3: без растровой маски']);
+        assert(!panelRendererHint.visible, 'the default renderer is active');
+        panelRenderer.pick(1);
+        await until('option 2 saved through patchd', () => panelPicks().length === 1);
+        assert.strictEqual(panelPicks()[0].id7_panel_renderer, 'compatibility');
+        panelStatus('default', 'compatibility');
+        await until('option 2 saved and waiting for next start', () => panelRenderer.cells.SelectedItem === 1 &&
+            panelRendererHint.visible && panelRendererHint.text === 'Применится при следующем запуске FULLMAP');
+        assert(retry.visible && retry.enabled && !byName.wocRestart.visible, 'engine choice leaves the protection UI alone');
+        await sleep(450);
+        panelRenderer.pick(2);
+        await until('option 3 saved through patchd', () => panelPicks().length === 2);
+        assert.strictEqual(panelPicks()[1].id7_panel_renderer, 'auramap');
+        panelStatus('default', 'auramap');
+        await until('option 3 saved and waiting for next start', () => panelRenderer.cells.SelectedItem === 2 && panelRendererHint.visible);
+        assert(byName.wocModeMapExtension.visible && byName.wocSpeedLimitShade.visible,
+            'the active renderer still determines the available controls');
+        panelStatus('auramap', 'auramap');
+        await until('option 3 active', () => !panelRendererHint.visible && !byName.wocModeMapExtension.visible &&
+            !byName.wocSpeedLimitShade.visible && byName.wocModeSoftEdge.visible);
+        await sleep(450);
+        panelRenderer.pick(0);
+        await until('normal renderer can be restored', () => panelPicks().length === 3);
+        assert.strictEqual(panelPicks()[2].id7_panel_renderer, 'default');
+        panelStatus('auramap', 'default');
+        await until('normal renderer queued and parametric controls still hidden',
+            () => panelRenderer.cells.SelectedItem === 0 && panelRendererHint.visible && !byName.wocModeMapExtension.visible);
+        panelStatus('default', 'default');
+        await until('normal renderer active again', () => !panelRendererHint.visible && byName.wocModeMapExtension.visible);
+        assert.strictEqual(fullscreenActions(), actionsBefore, 'selection never activates or retries fullscreen');
+        assert.strictEqual(reboots(), rebootsBefore, 'selection never restarts the head unit');
+        displayLanguage('ENGLISCH__US');
+        retryStatus('off', false);
+        await until('older engine status hides the renderer choice again', () => !panelRenderer.visible && !panelRendererHint.visible);
+        console.log('ok   ID7 renderer choices persist, wait for the engine start and preserve fullscreen protection');
         const colours = byName.wocMapColours;
         patch._broadcast(Object.assign(patch._status(), { carplay_view: { supported: true, colours: 'auto' } }));
         await until('map colours enabled', () => colours.enabled && colours.shown() === 'Cluster map colours: Auto');
@@ -870,6 +923,7 @@ async function main() {
 
         assert.deepStrictEqual([...shownOrHidden].filter((name) => !/^wocLogs/.test(name)).sort(),
             ['wocCapture', 'wocCaptureStatus', 'wocFullscreenRetry', 'wocFullscreenRetryHint', 'wocMapScale',
+                'wocModeMapExtension', 'wocPanelRenderer', 'wocPanelRendererHint',
                 'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocWifi', 'wocWifiHint'],
             'only status rows and controls that depend on renderer support can change visibility');
         ['wocGuide', 'wocShowOn', 'wocProfile', 'wocHudSize', 'wocHudLeft', 'wocHudCentre', 'wocHudKeep']

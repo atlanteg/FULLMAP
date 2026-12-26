@@ -470,6 +470,8 @@ function isLayoutOffset(v) {
  * selects its saved page using a derived file name. */
 var PROFILES_FILE = path.join(STATE_DIR, 'profiles.json');
 var DISPLAY_CONF = path.join(STATE_DIR, 'driver-display.conf');
+/* Older engines reject unknown keys in DISPLAY_CONF during rollback. */
+var PANEL_RENDERER_CONF = path.join(STATE_DIR, 'panel-renderer.conf');
 var BC_PROFILE = path.join(STATE_DIR, 'bc.profile');
 var PROFILE_ID = /^[A-Za-z0-9][A-Za-z0-9._:@+={}-]{0,127}$/;
 var MAX_OWN = 16;
@@ -477,8 +479,10 @@ var MAP_DEFAULTS = { cluster: 1, hud: 0, hud_width_pct: 0, hud_offset_x: 0, hud_
     fullview_mode: 'off', fullview_scale_pct: 100, fullview_offset_x: 0, fullview_offset_y: 0, fullview_panel_scale_pct: 100 };
 var LANGUAGES = ['auto', 'ru', 'en', 'mk', 'sr', 'de', 'he', 'ar', 'fr', 'fr-CA', 'zh-CN', 'zh-TW', 'hi', 'es', 'es-US', 'pt', 'pt-BR', 'ja', 'tr'];
 var DISPLAY_KEYS = ['language_mode', 'overspeed_glow', 'hide_guidance', 'speed_limit_shade'];
+var PANEL_RENDERER_KEYS = ['id7_panel_renderer'];
+var ID7_PANEL_RENDERERS = ['default', 'compatibility', 'auramap'];
 var PROFILE_COLOUR = 'map_colours';
-var PROFILE_GROUPS = [MAP_KEYS, LAYOUT_KEYS, DISPLAY_KEYS, [PROFILE_COLOUR]];
+var PROFILE_GROUPS = [MAP_KEYS, LAYOUT_KEYS, DISPLAY_KEYS, PANEL_RENDERER_KEYS, [PROFILE_COLOUR]];
 var PROFILE_KEYS = [].concat.apply([], PROFILE_GROUPS);
 var profiles = null;          /* PROFILES_FILE as read at the start, and changed since */
 var currentProfile;           /* the profile the app last told (null: none; undefined: not told since the start) */
@@ -497,6 +501,7 @@ function profileEntry(p) { return p.active ? p.own[p.active] : p.shared; }
  * and the FullView keys. Default those fields when absent and reject an
  * invalid value that was actually stored. */
 function displayValueOk(k, v) {
+    if (k === 'id7_panel_renderer') return ID7_PANEL_RENDERERS.indexOf(v) >= 0;
     return k === 'language_mode' ? LANGUAGES.indexOf(v) >= 0 :
         k === PROFILE_COLOUR ? VIEW_COLOURS.indexOf(v) >= 0 : v === 0 || v === 1;
 }
@@ -517,6 +522,7 @@ function profileSettings(o, fallback) {
     LAYOUT_KEYS.forEach(function (k) { s[k] = layoutValueOk(k, o[k]) ? o[k] : fallback[k]; });
     DISPLAY_KEYS.concat(PROFILE_COLOUR).forEach(function (k) { s[k] = displayValueOk(k, o[k]) ? o[k] : fallback[k]; });
     if (!displayValueOk('speed_limit_shade', o.speed_limit_shade)) s.speed_limit_shade = 1;
+    s.id7_panel_renderer = displayValueOk('id7_panel_renderer', o.id7_panel_renderer) ? o.id7_panel_renderer : 'default';
     return s;
 }
 /* The settings MAP_STATE holds and what waits to be written there, the
@@ -535,14 +541,18 @@ function displaySettingsNow() {
     var guide = readConf(path.join(legacyDir, 'fullmap-map.state.conf')).hide_bmw_guidance;
     if (guide === undefined) guide = readConf(LOCAL_CONF).hide_bmw_guidance;
     if (guide === undefined) guide = readConf(TEX_CONF).hide_bmw_guidance;
+    var panelRenderer = readConf(PANEL_RENDERER_CONF).id7_panel_renderer;
     var s = { language_mode: LANGUAGES.indexOf(lang) >= 0 ? lang : 'auto',
         overspeed_glow: (readText(path.join(legacyDir, 'overspeed-alert')) || '').trim() === '1' ? 1 : 0,
-        hide_guidance: guide === '0' ? 0 : 1, speed_limit_shade: 1, map_colours: carplayView.colours };
+        hide_guidance: guide === '0' ? 0 : 1, speed_limit_shade: 1,
+        id7_panel_renderer: displayValueOk('id7_panel_renderer', panelRenderer) ? panelRenderer : 'default',
+        map_colours: carplayView.colours };
     DISPLAY_KEYS.forEach(function (k) {
         var v = k === 'language_mode' ? conf[k] : /^(0|1)$/.test(conf[k]) ? Number(conf[k]) : undefined;
         if (displayValueOk(k, v)) s[k] = v;
     });
-    if (mapSave) DISPLAY_KEYS.concat(PROFILE_COLOUR).forEach(function (k) { if (k in mapSave.settings) s[k] = mapSave.settings[k]; });
+    if (mapSave) DISPLAY_KEYS.concat(PANEL_RENDERER_KEYS, PROFILE_COLOUR)
+        .forEach(function (k) { if (k in mapSave.settings) s[k] = mapSave.settings[k]; });
     return s;
 }
 function settingsNow() { return Object.assign(mapSettingsNow(), layoutNow(), displaySettingsNow()); }
@@ -560,7 +570,8 @@ function changedSettings(want, now) {
 }
 function sameSettings(a, b) { return PROFILE_KEYS.every(function (k) { return a[k] === b[k]; }); }
 function writeDriverSettings(settings, driverChanged) {
-    [[MAP_STATE, MAP_KEYS], [LAYOUT_CONF, LAYOUT_KEYS], [DISPLAY_CONF, DISPLAY_KEYS]].forEach(function (target) {
+    [[MAP_STATE, MAP_KEYS], [LAYOUT_CONF, LAYOUT_KEYS], [DISPLAY_CONF, DISPLAY_KEYS],
+        [PANEL_RENDERER_CONF, PANEL_RENDERER_KEYS]].forEach(function (target) {
         var values = groupValues(target[1], settings);
         if (Object.keys(values).length) rewriteConf(target[0], values, []);
     });
@@ -2255,7 +2266,7 @@ function handle(line, sock) {
         return;
     }
     if (msg.cmd === 'driver-display') {
-        var display = groupValues(DISPLAY_KEYS, msg);
+        var display = groupValues(DISPLAY_KEYS.concat(PANEL_RENDERER_KEYS), msg);
         var displayKeys = Object.keys(display);
         if (!displayKeys.length || !displayKeys.every(function (k) { return displayValueOk(k, display[k]); })) {
             reply(sock, { ev: 'driver-display-reply', ok: false, reason: 'invalid display setting' });

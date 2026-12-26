@@ -6,6 +6,11 @@
     "ja_JP"
   ],
   "words": {
+    "Fullscreen renderer": "全画面レンダリング",
+    "Normal": "通常",
+    "Option 2: previous shaders": "オプション2：以前のシェーダー",
+    "Option 3: no bitmap mask": "オプション3：ビットマップマスクなし",
+    "Applies the next time FULLMAP starts": "次回のFULLMAP起動時に適用されます",
     "Dim map behind speed limit sign": "速度制限標識の背後の地図を暗くする",
     "About": "アプリについて",
     "Logs": "ログ",

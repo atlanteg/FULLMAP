@@ -18,6 +18,13 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.22
+
+- On compatible ID7 clusters, **View & settings → Fullscreen renderer** offers
+  **Normal** (default), **Option 2: previous shaders**, and **Option 3: no bitmap mask**.
+  The choice takes effect the next time the FULLMAP service starts. Fullscreen
+  protection still controls retry attempts.
+
 ### What's new in 3.1.21
 
 - Store requires the shared `cluster-render` 0.11.1 or later for FULLMAP.
@@ -312,6 +319,13 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.22
+
+- На совместимых приборках ID7 в разделе **Вид и настройки → Движок полного экрана**
+  доступны **Обычный** (по умолчанию), **Вариант2: прежние шейдеры** и
+  **Вариант3: без растровой маски**. Выбор применяется при следующем запуске службы
+  FULLMAP. Повторную попытку полного экрана по-прежнему контролирует защита.
 
 ### Что изменено в 3.1.21
 

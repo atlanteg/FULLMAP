@@ -6,6 +6,11 @@
     "he_IL"
   ],
   "words": {
+    "Fullscreen renderer": "מנוע תצוגה במסך מלא",
+    "Normal": "רגיל",
+    "Option 2: previous shaders": "אפשרות 2: השיידרים הקודמים",
+    "Option 3: no bitmap mask": "אפשרות 3: ללא מסכת מפת סיביות",
+    "Applies the next time FULLMAP starts": "יחול בהפעלה הבאה של FULLMAP",
     "Dim map behind speed limit sign": "עמעום המפה מאחורי תמרור הגבלת המהירות",
     "About": "אודות FULLMAP",
     "Logs": "יומני מערכת",

@@ -6,6 +6,11 @@
     "ru_RU"
   ],
   "words": {
+    "Fullscreen renderer": "Движок полного экрана",
+    "Normal": "Обычный",
+    "Option 2: previous shaders": "Вариант2: прежние шейдеры",
+    "Option 3: no bitmap mask": "Вариант3: без растровой маски",
+    "Applies the next time FULLMAP starts": "Применится при следующем запуске FULLMAP",
     "Dim map behind speed limit sign": "Затемнение под знаком ограничения",
     "About": "О программе",
     "Logs": "Журналы",

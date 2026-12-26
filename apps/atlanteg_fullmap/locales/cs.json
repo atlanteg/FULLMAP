@@ -6,6 +6,11 @@
     "cs_CZ"
   ],
   "words": {
+    "Fullscreen renderer": "Vykreslování na celou obrazovku",
+    "Normal": "Běžné",
+    "Option 2: previous shaders": "Varianta 2: předchozí shadery",
+    "Option 3: no bitmap mask": "Varianta 3: bez bitmapové masky",
+    "Applies the next time FULLMAP starts": "Použije se při příštím spuštění FULLMAP",
     "Dim map behind speed limit sign": "Ztmavit mapu pod značkou omezení rychlosti",
     "About": "O aplikaci",
     "Logs": "Protokoly",

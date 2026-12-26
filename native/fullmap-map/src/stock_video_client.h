@@ -13,7 +13,7 @@ public:
     // Includes paired-asset errors, translated to their public effect ref.
     std::function<void(const std::string &, uint32_t, const std::string &)> on_error;
     uint32_t video(const cr::LayerOptions &, const cr::VideoOptions &, crk::PanelEdge edge = crk::PanelEdge::None,
-                   unsigned zoom_pct = 100);
+                   unsigned zoom_pct = 100, bool static_edge = false);
     void poll(int64_t);
     void set(uint32_t, const cr::LayerOptions &);
     void drop(uint32_t);

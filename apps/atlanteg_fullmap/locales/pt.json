@@ -6,6 +6,11 @@
     "pt_PT"
   ],
   "words": {
+    "Fullscreen renderer": "Renderização em ecrã inteiro",
+    "Normal": "Normal",
+    "Option 2: previous shaders": "Opção 2: shaders anteriores",
+    "Option 3: no bitmap mask": "Opção 3: sem máscara de mapa de bits",
+    "Applies the next time FULLMAP starts": "É aplicada da próxima vez que o FULLMAP arrancar",
     "Dim map behind speed limit sign": "Escurecer o mapa atrás do sinal de limite de velocidade",
     "About": "Sobre a aplicação",
     "Logs": "Registos",

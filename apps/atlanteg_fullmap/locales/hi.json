@@ -2,6 +2,11 @@
   "hmiLanguages": [],
   "rhmiTexts": [],
   "words": {
+    "Fullscreen renderer": "फ़ुल स्क्रीन रेंडरिंग",
+    "Normal": "सामान्य",
+    "Option 2: previous shaders": "विकल्प 2: पिछले शेडर",
+    "Option 3: no bitmap mask": "विकल्प 3: बिटमैप मास्क के बिना",
+    "Applies the next time FULLMAP starts": "FULLMAP के अगली बार शुरू होने पर लागू होगा",
     "Dim map behind speed limit sign": "गति सीमा चिह्न के पीछे मानचित्र मंद करें",
     "About": "ऐप के बारे में",
     "Logs": "लॉग",

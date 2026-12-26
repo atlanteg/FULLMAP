@@ -2,6 +2,11 @@
   "hmiLanguages": [],
   "rhmiTexts": [],
   "words": {
+    "Fullscreen renderer": "Исцртавање преко целог екрана",
+    "Normal": "Уобичајено",
+    "Option 2: previous shaders": "Опција 2: претходни шејдери",
+    "Option 3: no bitmap mask": "Опција 3: без растерске маске",
+    "Applies the next time FULLMAP starts": "Примењује се при следећем покретању FULLMAP-а",
     "Dim map behind speed limit sign": "Затамни мапу иза знака ограничења брзине",
     "About": "О апликацији",
     "Logs": "Дневници",

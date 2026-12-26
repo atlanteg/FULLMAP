@@ -6,6 +6,11 @@
     "de_DE"
   ],
   "words": {
+    "Fullscreen renderer": "Vollbild-Rendering",
+    "Normal": "Normal",
+    "Option 2: previous shaders": "Option 2: bisherige Shader",
+    "Option 3: no bitmap mask": "Option 3: ohne Bitmap-Maske",
+    "Applies the next time FULLMAP starts": "Wird beim nächsten Start von FULLMAP angewendet",
     "Dim map behind speed limit sign": "Karte hinter Tempolimitschild abdunkeln",
     "About": "Über FULLMAP",
     "Logs": "Protokolle",

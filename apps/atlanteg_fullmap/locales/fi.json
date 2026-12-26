@@ -6,6 +6,11 @@
     "fi_FI"
   ],
   "words": {
+    "Fullscreen renderer": "Koko näytön renderöinti",
+    "Normal": "Normaali",
+    "Option 2: previous shaders": "Vaihtoehto 2: aiemmat varjostimet",
+    "Option 3: no bitmap mask": "Vaihtoehto 3: ilman bittikarttamaskia",
+    "Applies the next time FULLMAP starts": "Otetaan käyttöön, kun FULLMAP käynnistyy seuraavan kerran",
     "Dim map behind speed limit sign": "Himmennä karttaa nopeusrajoitusmerkin takaa",
     "About": "Tietoja sovelluksesta",
     "Logs": "Lokit",

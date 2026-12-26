@@ -8,6 +8,11 @@
     "nl_BE"
   ],
   "words": {
+    "Fullscreen renderer": "Rendering op volledig scherm",
+    "Normal": "Normaal",
+    "Option 2: previous shaders": "Optie 2: vorige shaders",
+    "Option 3: no bitmap mask": "Optie 3: zonder bitmapmasker",
+    "Applies the next time FULLMAP starts": "Wordt toegepast bij de volgende start van FULLMAP",
     "Dim map behind speed limit sign": "Kaart achter het snelheidsbord dimmen",
     "About": "Over de app",
     "Logs": "Logs",

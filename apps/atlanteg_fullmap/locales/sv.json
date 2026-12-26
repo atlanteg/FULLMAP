@@ -6,6 +6,11 @@
     "sv_SE"
   ],
   "words": {
+    "Fullscreen renderer": "Rendering i helskärm",
+    "Normal": "Normal",
+    "Option 2: previous shaders": "Alternativ 2: tidigare shaders",
+    "Option 3: no bitmap mask": "Alternativ 3: utan bitmappsmask",
+    "Applies the next time FULLMAP starts": "Tillämpas nästa gång FULLMAP startar",
     "Dim map behind speed limit sign": "Tona ned kartan bakom hastighetsskylten",
     "About": "Om appen",
     "Logs": "Loggar",

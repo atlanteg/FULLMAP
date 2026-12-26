@@ -90,7 +90,7 @@ std::vector<float> StockVideoClient::crop(const cr::LayerOptions &lo, const cr::
     return c;
 }
 uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOptions &vo, crk::PanelEdge edge,
-                                 unsigned zoom_pct)
+                                 unsigned zoom_pct, bool static_edge)
 {
     if (zoom_pct <= 100 && edge == crk::PanelEdge::None && !needs_effect(lo, vo)) return cr::Client::video(lo, vo);
     // Never truncate a non-block-aligned picture or lose its transparency.
@@ -102,7 +102,7 @@ uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOpti
     const uint32_t asset = cr::Client::asset(ao);
     if (!asset) return 0;
     cr::EffectOptions eo;
-    eo.fs = crk::map_edge_block_shader(edge);
+    eo.fs = crk::map_edge_block_shader(edge, static_edge);
     cr::LayerOptions hidden = lo; hidden.visible = false;
     const uint32_t ref = cr::Client::effect(hidden, eo);
     if (!ref) { cr::Client::drop(asset); return 0; }
@@ -112,7 +112,7 @@ uint32_t StockVideoClient::video(const cr::LayerOptions &lo, const cr::VideoOpti
     // RAMSES19 requires a valid texture even for an inactive sampler.
     cr::Client::bind(ref, "u_mask", asset);
     cr::Client::uniform(ref, "u_mask_on", {0});
-    if (edge != crk::PanelEdge::None)
+    if (edge != crk::PanelEdge::None && edge != crk::PanelEdge::AuraContour && !static_edge)
         cr::Client::uniform(ref, "u_panel_edge", {static_cast<float>(edge)});
     uniforms(ref, v);
     return ref;

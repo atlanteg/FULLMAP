@@ -6,6 +6,11 @@
     "sl_SI"
   ],
   "words": {
+    "Fullscreen renderer": "Celozaslonsko izrisovanje",
+    "Normal": "Običajno",
+    "Option 2: previous shaders": "Možnost 2: prejšnji senčilniki",
+    "Option 3: no bitmap mask": "Možnost 3: brez maske bitne slike",
+    "Applies the next time FULLMAP starts": "Uporabi se ob naslednjem zagonu aplikacije FULLMAP",
     "Dim map behind speed limit sign": "Zatemni zemljevid za znakom za omejitev hitrosti",
     "About": "O aplikaciji",
     "Logs": "Dnevniki",

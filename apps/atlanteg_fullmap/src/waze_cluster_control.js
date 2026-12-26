@@ -161,6 +161,7 @@ const CARD_NAMES = ['speed', 'turn', 'trip'];
 const CARD_TOGGLE_NAMES = ['speed', 'turn', 'trip', 'bc'];
 const CARD_NAME_WORDS = { speed: 'Speed card', turn: 'Turn card', trip: 'Trip bar', bc: 'BC widget' };
 const MAP_COLOURS = ['auto', 'day', 'night'];
+const ID7_PANEL_RENDERERS = ['default', 'compatibility', 'auramap'];
 const CARD_OFFSET_KEYS = {
     speed: ['speed_pod_dx', 'speed_pod_dy'],
     turn: ['turn_pod_dx', 'turn_pod_dy'],
@@ -460,7 +461,8 @@ class WazeClusterControl extends EventEmitter {
     }
     speedLimitShade() {
         const status = this.renderStatus;
-        if (!status || (status.fullview_soft_edge !== 1 && status.fullview_map_extension !== 1)) return null;
+        if (!status || this.usesParametricPanelRenderer() ||
+            (status.fullview_soft_edge !== 1 && status.fullview_map_extension !== 1)) return null;
         return status.speed_limit_shade === 1 ? true : status.speed_limit_shade === 0 ? false : null;
     }
 
@@ -473,6 +475,35 @@ class WazeClusterControl extends EventEmitter {
         const setting = { cmd: 'driver-display', speed_limit_shade: this.speedLimitShade() ? 0 : 1 };
         return this._driver && this._driver.savedDisplay ? this._setDriverSetting(setting) : this.patch.send(setting);
     }
+
+    panelRenderer() {
+        const s = this.renderStatus;
+        if (!s || !ID7_PANEL_RENDERERS.includes(s.id7_panel_renderer) ||
+            !ID7_PANEL_RENDERERS.includes(s.id7_panel_renderer_requested)) return null;
+        return s.id7_panel_renderer_requested;
+    }
+
+    panelRendererPending() {
+        const choice = this.panelRenderer();
+        return choice !== null && this.renderStatus.id7_panel_renderer !== choice;
+    }
+
+    usesParametricPanelRenderer() {
+        return !!this.renderStatus && this.renderStatus.id7_panel_renderer === 'auramap';
+    }
+
+    canSetPanelRenderer() {
+        return this.panelRenderer() !== null && this.render.connected() &&
+            this.connectedPatch() && this.canEditDriverSettings();
+    }
+
+    setPanelRenderer(choice) {
+        if (!ID7_PANEL_RENDERERS.includes(choice) || !this.canSetPanelRenderer()) return false;
+        // Only patchd may persist this choice. Running layers stay on the current renderer.
+        const setting = { cmd: 'driver-display', id7_panel_renderer: choice };
+        return this._driver && this._driver.savedDisplay ? this._setDriverSetting(setting) : this.patch.send(setting);
+    }
+
     setFullmapHmiLanguage(language) {
         if (!NATIVE_LANGUAGES.has(language)) return;
         this._fullmapHmi = language;
@@ -1654,5 +1685,5 @@ module.exports = {
     RENDER_PATH, PATCH_PATH, UPDATER_PATH, PENDING_PATH, AA_PENDING_PATH, BOOT_ID_PATH,
     SIZE, SAFE, ZOOM_STEP, RESTART_FAILED, SHOWN_ON, MAP_ZOOM_LEVELS, HUD_SIZE_STEPS,
     FULLVIEW_MODES, FULLVIEW_MODE_WORDS, FULLVIEW_COMPAT_WORDS, FULLVIEW_SCALE_STEP, FULLVIEW_MOVE_PX,
-    CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, CARD_MOVE_PX, MAP_COLOURS
+    CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, CARD_MOVE_PX, MAP_COLOURS, ID7_PANEL_RENDERERS
 };

@@ -432,7 +432,7 @@ static crk::QuadRect resize_hud_map(crk::QuadRect q, unsigned pct)
 void MapFeed::make_layer()
 {
     alert_capable_ = false;
-    live_panel_edge_ = extension_selected_ = false;
+    live_panel_edge_ = extension_selected_ = aura_contour_ = false;
     /* A re-made map gets a re-made overlay: the asset has to go after the
      * layer that samples it, or the service keeps it. */
     if (mask_layer_) {
@@ -566,13 +566,17 @@ void MapFeed::make_layer()
     // current edge does not use it. A mode switch only changes uniforms.
     FullViewPlan mask_plan = fv;
     const auto &profile = cfg_.fullview.profile();
-    if (fv.refine_panel_edge && profile.shape_mask_overlay) {
+    const bool id7_panel = fv.refine_panel_edge && profile.car_code == "ID7" &&
+        cfg_.target == "panel" && fv.target == "panel" && !hosted();
+    const bool static_panel_edge = id7_panel && cfg_.id7_panel_renderer == Id7PanelRenderer::Compatibility;
+    const bool aura_contour = id7_panel && cfg_.id7_panel_renderer == Id7PanelRenderer::AuraMap;
+    if (!static_panel_edge && !aura_contour && fv.refine_panel_edge && profile.shape_mask_overlay) {
         mask_plan.shape_mask = profile.shape_mask;
         mask_plan.shape_mask_w = profile.shape_mask_w;
         mask_plan.shape_mask_h = profile.shape_mask_h;
     }
     bool masked = false;
-    if (cfg_.target != "hud" && fv.enabled && fv.target == "panel" && !mask_plan.shape_mask.empty()) {
+    if (!aura_contour && cfg_.target != "hud" && fv.enabled && fv.target == "panel" && !mask_plan.shape_mask.empty()) {
         /* The file, its size and the speed window are the cache's key: a
          * profile that changes any of them must not be handed the bytes read
          * for the other one, which the renderer would refuse or read past. */
@@ -848,15 +852,21 @@ void MapFeed::make_layer()
     panel_zoom_ = cfg_.target == "panel" && fv.target == "panel" && !fv.slot_mode
         ? cfg_.fullview.settings().panel_scale_pct : 100;
     crk::PanelEdge edge = crk::PanelEdge::None;
-    if (fv.refine_panel_edge && lo_.target == "panel" && !hosted()) {
+    if (aura_contour) {
+        edge = crk::PanelEdge::AuraContour;
+    } else if (fv.refine_panel_edge && lo_.target == "panel" && !hosted()) {
         edge = crk::PanelEdge::Fullscreen;
         if (fv.extend_map_edge)
             edge = crk::PanelEdge::Extended;
         else if (cfg_.fullview.resolved_mode() == FullViewMode::PanelSoft)
             edge = crk::PanelEdge::Soft;
     }
-    layer_ = client_.video(lo_, vo, edge, panel_zoom_);
-    live_panel_edge_ = layer_ && edge != crk::PanelEdge::None;
+    layer_ = client_.video(lo_, vo, edge, panel_zoom_, static_panel_edge);
+    live_panel_edge_ = layer_ && edge != crk::PanelEdge::None && !static_panel_edge;
+    aura_contour_ = layer_ && aura_contour;
+    extension_selected_ = layer_ && edge == crk::PanelEdge::Extended;
+    if (extension_selected_ && static_panel_edge)
+        client_.uniform(layer_, "u_remove_sign_shade", {cfg_.fullview.settings().speed_limit_shade ? 0.f : 1.f});
     if (layer_ && masked)
         make_mask(q, mask_plan);
     if (live_panel_edge_)
@@ -2320,6 +2330,8 @@ void MapFeed::set_speed_limit_shade(bool shade)
     cfg_.fullview.set_speed_limit_shade(shade);
     if (has_live_panel_edge())
         apply_panel_edge(cfg_.fullview.plan(1920, 720, cfg_.video.w, cfg_.video.h));
+    else if (extension_selected_)
+        client_.uniform(layer_, "u_remove_sign_shade", {shade ? 0.f : 1.f});
 }
 
 bool MapFeed::set_panel_fullview(const FullViewEngine &fullview)
@@ -2341,12 +2353,17 @@ bool MapFeed::set_panel_fullview(const FullViewEngine &fullview)
 
 void MapFeed::apply_panel_edge(const FullViewPlan &plan)
 {
+    if (aura_contour_) {
+        client_.uniform(layer_, "u_aura_soft_edge",
+                        {cfg_.fullview.resolved_mode() == FullViewMode::PanelSoft ? 1.f : 0.f});
+        return;
+    }
+    client_.uniform(layer_, "u_fade", {(float)plan.shape.fade_top, (float)plan.shape.fade_bottom,
+                                      (float)plan.shape.feather_top, plan.shape.fade_black ? 1.f : 0.f});
     const auto edge = plan.extend_map_edge ? crk::PanelEdge::Extended
         : cfg_.fullview.resolved_mode() == FullViewMode::PanelSoft ? crk::PanelEdge::Soft
         : crk::PanelEdge::Fullscreen;
     extension_selected_ = edge == crk::PanelEdge::Extended;
-    client_.uniform(layer_, "u_fade", {(float)plan.shape.fade_top, (float)plan.shape.fade_bottom,
-                                      (float)plan.shape.feather_top, plan.shape.fade_black ? 1.f : 0.f});
     client_.uniform(layer_, "u_mask_on", {mask_asset_ && !plan.shape_mask.empty() ? 1.f : 0.f});
     if (extension_selected_)
         client_.uniform(layer_, "u_remove_sign_shade", {cfg_.fullview.settings().speed_limit_shade ? 0.f : 1.f});

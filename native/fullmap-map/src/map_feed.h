@@ -82,6 +82,8 @@ const unsigned kHudMaxPct = 85;
 void mask_speed_window(std::vector<uint8_t> *px, uint32_t w, uint32_t h, const MapRect &win, int32_t skew = 0,
                        uint32_t feather = 28);
 
+enum class Id7PanelRenderer { Default, Compatibility, AuraMap };
+
 struct FeedConfig {
     std::string socket = "/dev/shm/cluster-render/render.sock";
     std::string target = "map";
@@ -122,6 +124,7 @@ struct FeedConfig {
      * renderer's hello takes it and the frame's width and height are
      * multiples of 4; else as pan_blocks decides, with one log line */
     bool always_packed = false;
+    Id7PanelRenderer id7_panel_renderer = Id7PanelRenderer::Default;
 };
 
 /* The status the Waze app shows (its render socket's "status" event), with
@@ -402,6 +405,7 @@ private:
     cr::Host host_;   /* the feed's target's host, from the renderer's events */
     uint32_t layer_ = 0;
     bool live_panel_edge_ = false;
+    bool aura_contour_ = false;
     bool extension_selected_ = false;
     /* The rim values last pushed to the renderer, to avoid a round trip on
      * every tick while the reading is unchanged. alert_capable_ is fixed at

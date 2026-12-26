@@ -1670,6 +1670,118 @@ static void panel_hud_cards_only_and_bc()
     ::unlink(conf.c_str());
 }
 
+static void id7_panel_renderers()
+{
+    const std::string file = __FILE__;
+    const size_t pos = file.rfind("test/map_feed_test.cpp");
+    const std::string profile = (pos == std::string::npos ? std::string() : file.substr(0, pos)) + "vehicles/ID7.conf";
+    const struct { const char *mode; crk::PanelEdge edge; bool shade; bool r8; } cases[] = {
+        {"panel-safe", crk::PanelEdge::Fullscreen, false, false},
+        {"panel-extended", crk::PanelEdge::Extended, false, false},
+        {"panel-soft", crk::PanelEdge::Soft, false, false},
+        {"panel-soft", crk::PanelEdge::Soft, true, true},
+    };
+    for (const auto renderer : {Id7PanelRenderer::Default, Id7PanelRenderer::Compatibility, Id7PanelRenderer::AuraMap}) {
+        const bool legacy = renderer == Id7PanelRenderer::Compatibility;
+        const bool aura = renderer == Id7PanelRenderer::AuraMap;
+        for (const auto &scenario : cases) {
+            Rig rig;
+            FeedConfig cfg;
+            cfg.socket = rig.path;
+            cfg.target = "panel";
+            cfg.video.w = 1632;
+            cfg.video.h = 608;
+            cfg.video.level_bits = 0;
+            cfg.id7_panel_renderer = renderer;
+            std::string err;
+            const bool prepared = cfg.fullview.load_profile(profile, &err) &&
+                                  cfg.fullview.set_mode(scenario.mode, &err) &&
+                                  cfg.fullview.set_panel_scale_pct(120, &err);
+            ok("id7 wire: use the archived quad geometry and 120% zoom",
+               prepared && cfg.fullview.plan(1920, 720, 1632, 608).refine_panel_edge);
+            if (!prepared) continue;
+            cfg.fullview.set_speed_limit_shade(scenario.shade);
+            rig.feed.reset(new MapFeed(cfg));
+            rig.feed->set_stream(true, false, Picture::Shown);
+            const std::vector<uint8_t> atlas(1632u * (608u + 304u), 96);
+            rig.pump(1300, &atlas);
+            const auto *g = rig.gpu.graph("panel");
+            const bool expect_r8 = !aura && (!legacy || scenario.r8);
+            const auto edge = aura ? crk::PanelEdge::AuraContour : scenario.edge;
+            bool r8 = false, exact_shader = false, geometry = false, expected_edge_uniform = false;
+            bool expected_aura_soft = !aura;
+            if (g) {
+                for (const auto &buffer : g->shown.buffers) {
+                    const auto &b = buffer.second;
+                    r8 |= b.f == crs::TexFormat::R8 && b.w == 816 && b.h == 304 && b.px.size() == 816u * 304;
+                }
+                for (const auto &item : g->shown.quads) {
+                    const auto &q = item.second;
+                    if (!q.visible || q.r.x != 144 || q.r.y != 32 || q.r.w != 1632 || q.r.h != 608)
+                        continue;
+                    geometry = true;
+                    const auto shader = rig.gpu.effects.find(q.effect);
+                    exact_shader = shader != rig.gpu.effects.end() &&
+                        shader->second == crk::map_edge_block_shader(edge, legacy);
+                    expected_edge_uniform = (q.uniforms.count("u_panel_edge") != 0) == (!aura && !legacy);
+                    if (aura) {
+                        const auto u = q.uniforms.find("u_aura_soft_edge");
+                        expected_aura_soft = u != q.uniforms.end() &&
+                            u->second == std::vector<float>{scenario.edge == crk::PanelEdge::Soft ? 1.f : 0.f};
+                    }
+                }
+            }
+            const char *variant = aura ? "AuraMap " : legacy ? "compatibility " : "default ";
+            const std::string name = std::string("id7 wire: ") + variant + scenario.mode +
+                (scenario.shade ? " shaded" : " unshaded");
+            ok(name.c_str(), geometry && exact_shader && expected_edge_uniform && expected_aura_soft && r8 == expect_r8);
+            if (legacy && scenario.edge == crk::PanelEdge::Extended) {
+                const auto *layer = rig.map_layer();
+                const auto id = layer ? layer->id() : 0;
+                rig.feed->set_speed_limit_shade(true);
+                rig.pump(150);
+                layer = rig.map_layer();
+                ok("id7 wire: legacy Extended still toggles sign shade on the same effect",
+                   id && layer && layer->id() == id &&
+                   has_uniform(rig.gpu.graph("panel"), layer, "u_remove_sign_shade", {0}));
+            }
+            if (scenario.edge == crk::PanelEdge::Fullscreen) {
+                FullViewEngine soft = cfg.fullview;
+                if (legacy) {
+                    ok("id7 wire: compatibility Safe defers the different static shader for Soft",
+                       soft.set_mode("panel-soft", &err) && !rig.feed->set_panel_fullview(soft));
+                } else if (aura) {
+                    const auto *layer = rig.map_layer();
+                    const auto id = layer ? layer->id() : 0;
+                    const auto crop = shown_uniform(rig.gpu.graph("panel"), layer, "u_crop");
+                    ok("id7 wire: AuraMap accepts Soft on the same parametric effect",
+                       soft.set_mode("panel-soft", &err) && rig.feed->set_panel_fullview(soft));
+                    rig.pump(150);
+                    layer = rig.map_layer();
+                    ok("id7 wire: AuraMap changes the Soft fade and retains the 120% crop on the same layer",
+                       id && layer && layer->id() == id && crop.size() == 4 && crop[0] < 0.9 &&
+                       has_uniform(rig.gpu.graph("panel"), layer, "u_aura_soft_edge", {1}) &&
+                       has_uniform(rig.gpu.graph("panel"), layer, "u_crop", crop));
+                }
+            }
+        }
+    }
+    const std::string safe = crk::map_edge_block_shader(crk::PanelEdge::Fullscreen, true);
+    const std::string soft = crk::map_edge_block_shader(crk::PanelEdge::Soft, true);
+    const std::string extended = crk::map_edge_block_shader(crk::PanelEdge::Extended, true);
+    ok("id7 wire: static panel shader sources differ and omit the live edge selector",
+       safe != soft && safe != extended && soft != extended &&
+       safe.find("u_panel_edge") == std::string::npos && soft.find("u_panel_edge") == std::string::npos &&
+       extended.find("u_panel_edge") == std::string::npos);
+    const std::string aura = crk::map_edge_block_shader(crk::PanelEdge::AuraContour);
+    ok("id7 wire: AuraMap keeps the parametric arc and instrument/sign clearances without edge extension",
+       aura.find("float mask = cluster_mask(arc)") != std::string::npos &&
+       aura.find("panel_badge_clearance(scene) * speedometer_clearance(scene)") != std::string::npos &&
+       aura.find("mask *= sign_clear * soft") != std::string::npos &&
+       aura.find("u_aura_soft_edge * smoothstep(520.0, 601.0, scene.y)") != std::string::npos &&
+       aura.find("u_panel_edge") == std::string::npos && aura.find("extend_map_edge") == std::string::npos);
+}
+
 static void id7_guidance_visibility_and_crop()
 {
     Rig b(false, 6000, false, true, true, 10);
@@ -2399,6 +2511,7 @@ int main()
     hud_trip_card();
     panel_hud_cards_only_and_bc();
     id7_guidance_visibility_and_crop();
+    id7_panel_renderers();
     mask_window();
     {   /* (its own scope: the names of the rest of main) */
     /* ---- MapFeeds: the cluster, and the HUD's copy when it is on ---- */

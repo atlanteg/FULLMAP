@@ -59,7 +59,7 @@ const OnlineApp = require('oap-sdk/src/core/OnlineApp.js');
 const logging = require('oap-sdk/src/logging/logging');
 const someipBuilders = require('oap-sdk/src/someip/someipBuilders');
 const i18n = require('./i18n.js');
-const { WazeClusterControl, ZOOM_STEP, SHOWN_ON, MAP_ZOOM_LEVELS, CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, MAP_COLOURS } =
+const { WazeClusterControl, ZOOM_STEP, SHOWN_ON, MAP_ZOOM_LEVELS, CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, MAP_COLOURS, ID7_PANEL_RENDERERS } =
     require('./waze_cluster_control.js');
 const { LogsControl, ROWS: LOGS_ROWS } = require('./logs_control.js');
 const { qrPng } = require('./qr.js');
@@ -91,6 +91,8 @@ const HUD_CENTRE_NAME = 'wocHudCentre';
 const HEAD_FULLVIEW_NAME = 'wocHeadFullview';
 const FULLSCREEN_RETRY_NAME = 'wocFullscreenRetry';
 const FULLSCREEN_RETRY_HINT = 'wocFullscreenRetryHint';
+const PANEL_RENDERER_NAME = 'wocPanelRenderer';
+const PANEL_RENDERER_HINT = 'wocPanelRendererHint';
 const SPEED_LIMIT_SHADE_NAME = 'wocSpeedLimitShade';
 const FULLVIEW_CAR_NAME = 'wocFullviewCar';
 const HEAD_CARDS_NAME = 'wocHeadCards';
@@ -279,6 +281,8 @@ class WazeClusterApp extends OnlineApp {
                 LOGS_NAME, LOGS_SAVE, LOGS_USB, LOGS_STATUS, LOGS_QR, LOGS_URL], LOGS_ROW_NAMES);
         names.forEach((name) => { this._components[name] = rhmi.getByName(name); });
         this._components[MAP_COLOURS_NAME] = rhmi.getByName(MAP_COLOURS_NAME);
+        this._components[PANEL_RENDERER_NAME] = rhmi.getByName(PANEL_RENDERER_NAME);
+        this._components[PANEL_RENDERER_HINT] = rhmi.getByName(PANEL_RENDERER_HINT);
         const missing = names.filter((name) => !this._components[name]);
         if (missing.length) {
             return Promise.reject(new Error(`uiDescription lacks ${missing.join(', ')}`));
@@ -319,6 +323,13 @@ class WazeClusterApp extends OnlineApp {
             this._components[MAP_COLOURS_NAME].on('action', (ev) => this._press(MAP_COLOURS_NAME, () => {
                 delete this._written[`cell:${MAP_COLOURS_NAME}:SelectedItem`];
                 this._control.setMapColours(MAP_COLOURS[ev && ev.row]);
+                this._render();
+            }));
+        }
+        if (this._components[PANEL_RENDERER_NAME]) {
+            this._components[PANEL_RENDERER_NAME].on('action', (ev) => this._press(PANEL_RENDERER_NAME, () => {
+                delete this._written[`cell:${PANEL_RENDERER_NAME}:SelectedItem`];
+                this._control.setPanelRenderer(ID7_PANEL_RENDERERS[ev && ev.row]);
                 this._render();
             }));
         }
@@ -765,6 +776,19 @@ class WazeClusterApp extends OnlineApp {
          * on the car; the buttons greyed until the render reports a mode */
         this._write(HEAD_FULLVIEW_NAME, t('View & settings'));
         const mapMode = c.clusterOn() === true;
+        const panelRenderer = c.panelRenderer();
+        if (this._components[PANEL_RENDERER_NAME]) {
+            this._writeDropDown(PANEL_RENDERER_NAME, t('Fullscreen renderer'),
+                [t('Normal'), t('Option 2: previous shaders'), t('Option 3: no bitmap mask')],
+                ID7_PANEL_RENDERERS.indexOf(panelRenderer));
+            this._setVisibleComp(PANEL_RENDERER_NAME, panelRenderer !== null);
+            this._setEnabled(PANEL_RENDERER_NAME, c.canSetPanelRenderer());
+        }
+        if (this._components[PANEL_RENDERER_HINT]) {
+            const pending = c.panelRendererPending();
+            this._write(PANEL_RENDERER_HINT, pending ? t('Applies the next time FULLMAP starts') : '');
+            this._setVisibleComp(PANEL_RENDERER_HINT, pending);
+        }
         const limitShade = c.speedLimitShade();
         this._write(SPEED_LIMIT_SHADE_NAME, t('Dim map behind speed limit sign'));
         this._setVisibleComp(SPEED_LIMIT_SHADE_NAME, limitShade !== null);
@@ -774,6 +798,9 @@ class WazeClusterApp extends OnlineApp {
         Object.keys(MODE_BUTTONS).forEach((mode) => {
             const name = MODE_BUTTONS[mode];
             const pending = mode === selectedMode && c.fullviewPending();
+            if (mode === 'panel-extended') {
+                this._setVisibleComp(name, !c.usesParametricPanelRenderer());
+            }
             this._write(name, t(MODE_WORDS[mode]) + (pending ? ` ${t('(after restart)')}` : ''));
             this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== selectedMode);
         });
