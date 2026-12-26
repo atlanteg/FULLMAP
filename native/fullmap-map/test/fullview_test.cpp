@@ -140,6 +140,28 @@ int main()
     rect_is(testing_car.plan(1920, 720, 1088, 480).rect, 144, 32, 1632, 608,
             "G20 auto uses the ID7-wide inner-arc quad");
 
+    /* The F40 keeps ID7's cards but not its outline or place: its own mask is
+     * the whole silhouette, and the cards laid out for an 800x480 HUD are off
+     * on its 480x240 one. */
+    FullViewEngine f40;
+    check(f40.load_profile(source_root() + "vehicles/F40.conf", &err), "loads the F40 profile: " + err);
+    check(f40.set_mode("auto", &err), "auto parses for F40: " + err);
+    check(f40.profile().car_code == "F40" && f40.target_name() == "panel", "F40 auto uses the panel target");
+    for (const char *mode : {"auto", "panel-safe", "panel-soft", "panel-extended"}) {
+        check(f40.set_mode(mode, &err), std::string("F40 takes ") + mode + ": " + err);
+        const auto p = f40.plan(1920, 720, 1632, 720);
+        rect_is(p.rect, 144, 48, 1632, 672, std::string("F40 quad in ") + mode);
+        check(!p.shape_mask_overlay && p.shape_mask_w == 816 && p.shape_mask_h == 336 && !p.extend_map_edge,
+              std::string("F40 draws its own silhouette in ") + mode);
+        struct stat st;
+        check(stat(p.shape_mask.c_str(), &st) == 0 && st.st_size == 816 * 336,
+              std::string("F40 mask has the declared size in ") + mode);
+        check(p.speed_pod.enabled && p.guidance_pod.enabled && p.trip_pod.enabled && p.bc_pod.enabled,
+              std::string("F40 keeps the four panel cards in ") + mode);
+        check(!p.guidance_pod.hud && !p.trip_pod.hud && !p.hud_mini,
+              std::string("F40 leaves the HUD to the map in ") + mode);
+    }
+
     /* The settled outline shows the stock CarPlay box: the map band of the
      * phone frame, centre-cropped by fit=cover into the bezier quad. The
      * speed is no longer a hole cut in the mask for the KOMBI's readout: we
