@@ -1,5 +1,5 @@
 {
-  "version": "3.1.20",
+  "version": "3.1.21",
   "app": "atlanteg_fullmap",
   "engine": "fullmap-map",
   "renderer": "cluster-render",
@@ -10,7 +10,7 @@
     "93b2b1e0-4fbc-4faa-a88c-bdd275859cba": "8497e8b7-8145-534b-a0ec-fa9c88fc01a4"
   },
   "hardwareIdentity": "one shared official cluster-render backend; FULLMAP does not install a second hardware renderer",
-  "rendererMinimumVersion": "0.11.0",
+  "rendererMinimumVersion": "0.11.1",
   "rendererShared": true,
   "releaseReady": true
 }

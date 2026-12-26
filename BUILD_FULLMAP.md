@@ -26,7 +26,7 @@ Run packaging twice without source changes and compare the checksums before
 publishing. Change both FULLMAP component versions and the app-to-map minimum dependency
 together. Package IDs are `atlanteg_fullmap` and `fullmap-map`; they must not
 be replaced by legacy AuraMap IDs. `fullmap-map` requires the external official
-`cluster-render` ≥0.11.0 from `robertnisipeanu/idrive-apps` (Releases). Its version
+`cluster-render` ≥0.11.1 from `robertnisipeanu/idrive-apps` (Releases). Its version
 is independent and must not be rewritten to the FULLMAP version.
 
 Publish the two versioned `.tgz` assets in `vX.Y.Z`. Download the current

@@ -1450,14 +1450,22 @@ static void panel_hud_cards_only_and_bc()
        !feeds.hud_feed() && feeds.cluster() && feeds.cluster()->wake_in_ms(b.now) == MapFeed::kScaleWaitMs &&
        feeds.wake_in_ms(b.now) == MapFeed::kScaleWaitMs);
     pump(1200, &classic_padded);
-    bool classic_trimmed = false;
-    for (const auto &slot : b.gpu.graph("map")->shown.buffers) {
-        const auto &buf = slot.second;
-        if (buf.f == crs::TexFormat::R8 && buf.w == 1088 && buf.h == 720 && !buf.px.empty())
-            classic_trimmed |= buf.px[240u * 1088 + 1060] == 76;
+    const auto classic_trimmed = [&]() {
+        for (const auto &slot : b.gpu.graph("map")->shown.buffers) {
+            const auto &buf = slot.second;
+            if (buf.f == crs::TexFormat::R8 && buf.w == 1088 && buf.h == 720 &&
+                !buf.px.empty() && buf.px[240u * 1088 + 1060] == 76)
+                return true;
+        }
+        return false;
+    };
+    // Simulated display time can advance before the real scaling worker runs.
+    for (unsigned i = 0; i < 200 && !classic_trimmed(); ++i) {
+        usleep(1000);
+        pump(15, nullptr);
     }
     ok("classic: an already slot-sized phone frame loses its padding before native video",
-       classic_map && classic_trimmed && find_layer(0, crs::Klass::Content, 1088) == classic_map &&
+       classic_map && classic_trimmed() && find_layer(0, crs::Klass::Content, 1088) == classic_map &&
        std::string(classic_map->kind()) == "video");
 
     const auto classic_marker_frame = [](unsigned margin, unsigned marker_x) {

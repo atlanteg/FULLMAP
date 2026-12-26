@@ -184,7 +184,7 @@ test('the FULLMAP chain: its independent app -> map engine -> renderer and a hoo
     assert.deepStrictEqual(Object.keys(app.requires), ['fullmap-map']);
     assert.ok(catalog.compareVersions(tool.version, app.requires['fullmap-map']) >= 0,
         'the tool meets the app\'s requirement');
-    assert.deepStrictEqual(tool.requires, { 'mgu-deploy': '0.7.17', 'cluster-render': '0.11.0' });
+    assert.deepStrictEqual(tool.requires, { 'mgu-deploy': '0.7.17', 'cluster-render': '0.11.1' });
     assert.strictEqual(byId('cluster-render'), undefined, 'the official renderer comes from its own source');
     assert.deepStrictEqual(tool.mguHmi, ['ID7']);
     const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'native', 'fullmap-map', 'component.json'), 'utf8'));

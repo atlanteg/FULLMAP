@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.1.21
+
+- Require the official shared cluster-render 0.11.1 or later for the Dcsm2
+  fix that matches replies to their original requests after a loss or delay.
+
 ## 3.1.20
 
 - Pause CarPlay recovery requests while neither the cluster nor HUD needs the map.

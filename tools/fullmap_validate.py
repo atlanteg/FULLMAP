@@ -15,7 +15,7 @@ version = versions.pop()
 assert len(catalog['components']) == 2
 assert {c['id']: c['requires'] for c in catalog['components']} == {
     'atlanteg_fullmap': {'fullmap-map': version},
-    'fullmap-map': {'mgu-deploy': '0.7.17', 'cluster-render': '0.11.0'},
+    'fullmap-map': {'mgu-deploy': '0.7.17', 'cluster-render': '0.11.1'},
 }
 def elf(data):
     assert len(data) >= 64 and data[:6] == bytes.fromhex('7f454c460201')

@@ -30,9 +30,9 @@ SHA-256 verification. `readelf -dW` gives these library names:
 | `001_032_079` | `.so.18.1` | `libvsomeip.so.2` |
 | `036_010_004` | `.so.19.0` | `libvsomeip3.so.3` |
 
-The manifest-verified `cluster-render-idrive7` from `cluster-render` 0.11.0
-requires RAMSES `.so.19.0` and `libvsomeip3.so.3` directly. `readelf --dyn-syms -W`
-found all 209 RAMSES imports and the one direct vsomeip v3 import in the
+The official `cluster-render-idrive7` binaries from `cluster-render` 0.11.0
+and 0.11.1 require RAMSES `.so.19.0` and `libvsomeip3.so.3` directly.
+`readelf --dyn-syms -W` found all 209 RAMSES imports and the direct vsomeip v3 import in the
 `036_010_004` extract. The renderer's `dcsm/tools/abi.py vtable` matched all
 52 checked `vsomeip::application` slots against `libvsomeip3.so.3.1.37`.
 Through RAMSES, the renderer also requires `libvsomeip.so.2` and the

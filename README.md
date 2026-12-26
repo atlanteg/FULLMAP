@@ -18,6 +18,12 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.21
+
+- Store requires the shared `cluster-render` 0.11.1 or later for FULLMAP.
+  This release of the renderer matches Dcsm2 replies to their own requests
+  even when a reply is lost or delayed.
+
 ### What's new in 3.1.20
 
 - FULLMAP pauses CarPlay recovery requests when neither display needs the map.
@@ -236,7 +242,7 @@ Add `atlanteg/FULLMAP` through **Store → Sources → Add source** and select
 release without a GitHub login. Store verifies each archive's size and SHA-256.
 **FULLMAP (`atlanteg_fullmap`)** uses **`fullmap-map`** at the same version.
 Add the [official `robertnisipeanu/idrive-apps` source](https://github.com/robertnisipeanu/idrive-apps)
-on the **Releases** channel so Store can resolve **`cluster-render` 0.11.0 or
+on the **Releases** channel so Store can resolve **`cluster-render` 0.11.1 or
 later**. The official source supplies the shared renderer.
 
 New 3.x versions appear during Store's regular source checks. Select
@@ -306,6 +312,12 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.21
+
+- Для FULLMAP в Store требуется общий `cluster-render` 0.11.1 или новее.
+  В этой версии рендерер сопоставляет ответы Dcsm2 с их запросами при потере
+  или задержке ответа.
 
 ### Что изменено в 3.1.20
 
@@ -537,7 +549,7 @@ atlanteg/FULLMAP
 `catalog`, вход в GitHub не требуется. Версионные архивы проверяются по размеру
 и SHA-256. Приложение **FULLMAP (`atlanteg_fullmap`)** использует
 **`fullmap-map`** той же версии. Внешняя зависимость —
-официальный **`cluster-render` 0.11.0 или новее** из источника
+официальный **`cluster-render` 0.11.1 или новее** из источника
 [`robertnisipeanu/idrive-apps`](https://github.com/robertnisipeanu/idrive-apps)
 (**Releases**). Добавьте и этот источник: Store включает недостающие совместимые
 зависимости в план установки. FULLMAP не публикует собственный пакет под ID
