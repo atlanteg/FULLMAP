@@ -256,6 +256,15 @@ $(MF)/%.o: %.cpp
 $(BUILD)/host/map_feed_test: $(call objs,$(MF_SRC),$(MF))
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
 
+# The panel bench (tools/panel_bench.cpp): the map feed's objects without its test.
+PB_SRC = tools/panel_bench.cpp $(filter-out test/map_feed_test.cpp,$(MF_SRC))
+
+$(BUILD)/host/panel_bench: $(call objs,$(PB_SRC),$(MF))
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
+
+.PHONY: panel-bench
+panel-bench: $(BUILD)/host/panel_bench
+
 $(BUILD)/host/map_transition_test: test/map_transition_test.cpp src/map_transition.cpp src/map_transition.h src/control.cpp src/control.h $(CR)/src/log.cpp $(CR)/src/log.h
 	mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -Isrc -I$(CR)/src -o $@ $(filter %.cpp,$^) -lpthread
