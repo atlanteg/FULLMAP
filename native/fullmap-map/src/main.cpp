@@ -110,11 +110,27 @@ const char *id7_panel_renderer_name(Id7PanelRenderer renderer)
     return "default";
 }
 
+std::string panel_history_version()
+{
+    char target[128];
+    const auto n = readlink("/var/opt/cluster-render/current", target, sizeof target);
+    if (n <= 0 || n == sizeof target)
+        return WOC_VERSION;
+    const std::string version(target, n);
+    return version.find_first_of("\r\n") == std::string::npos ? WOC_VERSION " " + version : WOC_VERSION;
+}
+
 std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_card, bool turnview_paused,
                         bool overspeed_alert, const FullscreenRetry &retry, bool retry_allowed,
                         const char *cluster_phase, Dcsm2Link link, bool live, bool renderer_recovering,
-                        bool id7_supported, Id7PanelRenderer id7_active, Id7PanelRenderer id7_requested)
+                        bool id7_supported, Id7PanelRenderer id7_active, Id7PanelRenderer id7_requested,
+                        const PanelRendererHistory &panel_history)
 {
+    const std::string panel_results = id7_supported
+        ? std::string("{\"default\":") + json_escape(panel_history.result(Id7PanelRenderer::Default)) +
+          ",\"compatibility\":" + json_escape(panel_history.result(Id7PanelRenderer::Compatibility)) +
+          ",\"auramap\":" + json_escape(panel_history.result(Id7PanelRenderer::AuraMap)) + "}"
+        : "{}";
     const char *link_state = "unknown";
     switch (link) {
     case Dcsm2Link::Unknown: break;
@@ -162,6 +178,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
                 (s.fullview_map_extension && !(id7_supported && id7_active == Id7PanelRenderer::AuraMap) ? "1" : "0") +
            ",\"id7_panel_renderer\":" + json_escape(id7_supported ? id7_panel_renderer_name(id7_active) : "") +
            ",\"id7_panel_renderer_requested\":" + json_escape(id7_supported ? id7_panel_renderer_name(id7_requested) : "") +
+           ",\"id7_panel_renderer_results\":" + panel_results +
            ",\"speed_limit_shade\":" + (s.speed_limit_shade ? "1" : "0") +
            ",\"fullview_car\":" + json_escape(s.fullview_car) +
            ",\"fullview_compatibility\":" + json_escape(s.fullview_compatibility) +
@@ -1023,8 +1040,11 @@ int serve(Config cfg)
     VideoProducer producer(vc);
     TurnViewYield turnview(cfg.num("cluster") == 1);
     turnview.poll(now_ms());
-    const std::string panel_lock = cfg.str("state_file").empty()
-        ? "/var/opt/fullmap-map/state/fullmap-map.state.conf.panel_lock" : cfg.str("state_file") + ".panel_lock";
+    const std::string panel_state = cfg.str("state_file").empty()
+        ? "/var/opt/fullmap-map/state/fullmap-map.state.conf" : cfg.str("state_file");
+    const std::string panel_lock = panel_state + ".panel_lock";
+    PanelRendererHistory panel_history(id7_supported ? panel_state + ".panel-results" : std::string(),
+                                       id7_supported ? panel_history_version() : std::string(), fc.id7_panel_renderer);
     std::string boot_id;
     std::ifstream("/proc/sys/kernel/random/boot_id") >> boot_id;
     FullscreenRetry retry(panel_lock, boot_id, cfg.num("cluster") == 1 && fc.fullview.target_name() == "panel");
@@ -1247,6 +1267,13 @@ int serve(Config cfg)
         const bool panel_selected = turnview.cluster_requested() && feed.fullview().target_name() == "panel";
         const auto link = turnview.dcsm2_link();
         const bool renderer_recovering = turnview.renderer_recovering();
+        const auto observed_panel_layer = [&] {
+            return id7_supported && live && turnview.cluster_enabled() && feed.cluster()
+                ? feed.cluster()->id7_panel_layer() : 0;
+        };
+        const uint32_t lost_panel_layer = link == Dcsm2Link::Lost || link == Dcsm2Link::Starting
+            ? observed_panel_layer() : 0;
+        bool guard_released_panel = false;
         if (retry.locked()) {
             const auto map = feed.cluster() ? feed.cluster()->presentation() : MapPresentation{};
             const bool renderer_held = renderer_recovering || !turnview.renderer_quarantine().empty() ||
@@ -1258,21 +1285,26 @@ int serve(Config cfg)
                 log_info("fullscreen guard: starting the scheduled retry");
             } else if (result == FullscreenRetry::Action::Relock) {
                 feed.lock_panel();
+                guard_released_panel = true;
                 log_warn("fullscreen guard: retry ended before confirmation; fullscreen locked");
             } else if (result == FullscreenRetry::Action::Confirm) {
                 log_info("fullscreen guard: retry confirmed after stable fullscreen presentation");
             }
         }
         if (!retry.trying() && feed.update_panel_access(link, live)) {
+            guard_released_panel = true;
             log_warn("fullscreen guard: Dcsm2 link reset with a live panel; released FULLMAP display layers");
             std::string why;
             if (!retry.record_lock(&why))
                 log_warn("fullscreen guard: could not save the lock: %s", why.c_str());
         }
+        if (guard_released_panel && lost_panel_layer)
+            panel_history.guarded_link_loss(now, lost_panel_layer);
         producer.set_live(live, now);
         producer.set_pictures(feed.wants_frames());
         const Picture picture = producer.picture(now);
-        feed.set_stream(live, producer.frozen(now), picture);
+        const bool frozen = producer.frozen(now);
+        feed.set_stream(live, frozen, picture);
         feed.poll(now);
         producer.retry_sources(now);
         FeedStatus fs = feed.status(producer.decode_status(), producer.stream_reason());
@@ -1280,6 +1312,11 @@ int serve(Config cfg)
         fs.presentation.renderer_quarantine = feed.renderer_quarantine();
         if (fs.presentation.renderer_quarantine.empty())
             fs.presentation.renderer_quarantine = turnview.renderer_quarantine();
+        if (id7_supported) {
+            const uint32_t eligible_layer = !renderer_recovering && fs.presentation.renderer_quarantine.empty() &&
+                picture == Picture::Shown && !frozen ? observed_panel_layer() : 0;
+            panel_history.observe(now, eligible_layer, fs.presentation, link, producer.last_frame_ms());
+        }
         const char *cluster_phase = "";
         if (fs.cluster && !fs.presentation.renderer_quarantine.empty()) {
             cluster_phase = "renderer-quarantined";
@@ -1314,7 +1351,7 @@ int serve(Config cfg)
         const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(),
                                                feed.overspeed_alert(), retry, retry.can_arm(panel_selected),
                                                cluster_phase, link, live, renderer_recovering,
-                                               id7_supported, fc.id7_panel_renderer, id7_requested);
+                                               id7_supported, fc.id7_panel_renderer, id7_requested, panel_history);
         /* The frame rate changes the status every second; the log keeps
          * to its state, reason and target, so the app's last lines are not
          * all status. */

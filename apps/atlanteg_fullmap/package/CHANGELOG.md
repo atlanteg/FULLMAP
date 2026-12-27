@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.1.23
+
+- On compatible ID7 clusters, suggest either alternative renderer when fullscreen is selected, the Normal renderer is active and fullscreen protection has locked the panel.
+- Remember observed fullscreen results for each ID7 renderer. Record stable verified rendering after 30 seconds or a guarded link loss after a verified presentation, and show the last result in the renderer menu.
+
 ## 3.1.22
 
 - Add an ID7 fullscreen renderer setting with the current renderer by default, the 3.1.15 shaders, and a parametric contour without a bitmap mask. The choice applies the next time FULLMAP starts and preserves fullscreen protection.

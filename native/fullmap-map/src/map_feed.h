@@ -65,6 +65,7 @@
 #include "map_rect.h"
 #include "map_geometry.h"
 #include "map_transition.h"
+#include "panel_renderer_history.h"
 #include "speed_overlay.h"
 #include "resolution_compat.h"
 
@@ -81,8 +82,6 @@ const unsigned kHudMaxPct = 85;
  * that is not w x h, leaves the mask alone. */
 void mask_speed_window(std::vector<uint8_t> *px, uint32_t w, uint32_t h, const MapRect &win, int32_t skew = 0,
                        uint32_t feather = 28);
-
-enum class Id7PanelRenderer { Default, Compatibility, AuraMap };
 
 struct FeedConfig {
     std::string socket = "/dev/shm/cluster-render/render.sock";
@@ -258,6 +257,7 @@ public:
     bool set_panel_fullview(const FullViewEngine &fullview);
     const FullViewEngine &fullview() const { return cfg_.fullview; }
     bool has_map_layer() const { return layer_ != 0; }
+    uint32_t id7_panel_layer() const { return id7_panel_layer_ ? layer_ : 0; }
     bool has_live_panel_edge() const { return layer_ && live_panel_edge_; }
     /* Until poll() has work: a scaled frame to take, or the next one due
      * (-1: none). */
@@ -404,6 +404,7 @@ private:
     StockVideoClient client_;
     cr::Host host_;   /* the feed's target's host, from the renderer's events */
     uint32_t layer_ = 0;
+    bool id7_panel_layer_ = false;
     bool live_panel_edge_ = false;
     bool aura_contour_ = false;
     bool extension_selected_ = false;

@@ -483,9 +483,28 @@ class WazeClusterControl extends EventEmitter {
         return s.id7_panel_renderer_requested;
     }
 
-    panelRendererPending() {
+    panelRendererResult(choice) {
+        const results = this.renderStatus && this.renderStatus.id7_panel_renderer_results;
+        switch (results && results[choice]) {
+        case 'worked': return t('Worked');
+        case 'link-lost': return t('Link lost');
+        case 'untested': return t('Not tested');
+        default: return '';
+        }
+    }
+
+    panelRendererHint() {
         const choice = this.panelRenderer();
-        return choice !== null && this.renderStatus.id7_panel_renderer !== choice;
+        if (choice === null) return '';
+        const status = this.renderStatus;
+        if (status.id7_panel_renderer !== choice) return t('Applies the next time FULLMAP starts');
+        // A fullscreen lock survives a reboot and a return to Standard.
+        // Offer an alternative only while a fullscreen view is selected.
+        if (choice === 'default' && this.fullscreenRetryState() === 'locked' &&
+            status.fullscreen_retry_allowed === 1 && this.canSetPanelRenderer()) {
+            return t('Fullscreen locked. Try Option 2 or 3.');
+        }
+        return '';
     }
 
     usesParametricPanelRenderer() {

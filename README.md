@@ -18,6 +18,13 @@ In Store, open **Sources → Add source**, enter `atlanteg/FULLMAP`, and select
 **Releases**. The source also lists Telebimmer, a separate service with its own
 licence: [telebimmer.com](https://telebimmer.com).
 
+### What's new in 3.1.23
+
+- **Fullscreen renderer** shows the last observed result for each ID7 renderer.
+  FULLMAP records sustained, confirmed fullscreen display or a link loss
+  that triggered protection after the map was shown. The driver chooses the
+  renderer and **Normal** remains the default.
+
 ### What's new in 3.1.22
 
 - On compatible ID7 clusters, **View & settings → Fullscreen renderer** offers
@@ -319,6 +326,13 @@ iDrive 7. В FULLMAP доработаны полноэкранные виды и
 В Store откройте **Источники → Добавить источник**, введите
 `atlanteg/FULLMAP` и выберите **Releases**. В источнике есть и Telebimmer —
 отдельный сервис со своей лицензией: [telebimmer.com](https://telebimmer.com).
+
+### Что изменено в 3.1.23
+
+- В разделе **Движок полного экрана** виден последний результат каждого
+  варианта ID7. FULLMAP запоминает подтверждённый стабильный показ или обрыв
+  связи, после которого сработала защита. Движок выбирает водитель.
+  По умолчанию используется **Обычный**.
 
 ### Что изменено в 3.1.22
 

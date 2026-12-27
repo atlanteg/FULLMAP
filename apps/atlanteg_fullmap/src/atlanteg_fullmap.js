@@ -778,16 +778,19 @@ class WazeClusterApp extends OnlineApp {
         const mapMode = c.clusterOn() === true;
         const panelRenderer = c.panelRenderer();
         if (this._components[PANEL_RENDERER_NAME]) {
-            this._writeDropDown(PANEL_RENDERER_NAME, t('Fullscreen renderer'),
-                [t('Normal'), t('Option 2: previous shaders'), t('Option 3: no bitmap mask')],
-                ID7_PANEL_RENDERERS.indexOf(panelRenderer));
+            const labels = [t('Normal'), t('Option 2: previous shaders'), t('Option 3: no bitmap mask')];
+            const items = labels.map((label, index) => {
+                const result = c.panelRendererResult(ID7_PANEL_RENDERERS[index]);
+                return result ? label + ' · ' + result : label;
+            });
+            this._writeDropDown(PANEL_RENDERER_NAME, t('Fullscreen renderer'), items, ID7_PANEL_RENDERERS.indexOf(panelRenderer));
             this._setVisibleComp(PANEL_RENDERER_NAME, panelRenderer !== null);
             this._setEnabled(PANEL_RENDERER_NAME, c.canSetPanelRenderer());
         }
         if (this._components[PANEL_RENDERER_HINT]) {
-            const pending = c.panelRendererPending();
-            this._write(PANEL_RENDERER_HINT, pending ? t('Applies the next time FULLMAP starts') : '');
-            this._setVisibleComp(PANEL_RENDERER_HINT, pending);
+            const rendererHint = c.panelRendererHint();
+            this._write(PANEL_RENDERER_HINT, rendererHint);
+            this._setVisibleComp(PANEL_RENDERER_HINT, rendererHint !== '');
         }
         const limitShade = c.speedLimitShade();
         this._write(SPEED_LIMIT_SHADE_NAME, t('Dim map behind speed limit sign'));

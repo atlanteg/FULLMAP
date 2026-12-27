@@ -523,26 +523,39 @@ async function main() {
         console.log('ok   fullscreen retry is gated, localised, and waits for a manual restart');
         const panelRenderer = byName.wocPanelRenderer, panelRendererHint = byName.wocPanelRendererHint;
         assert(!panelRenderer.visible && !panelRendererHint.visible, 'older engines do not offer the renderer choice');
-        const panelStatus = (active, requested) => clusterStatus('fullscreen-locked', {
+        const panelStatus = (active, requested, phase, fields) => clusterStatus(phase, Object.assign({
             id7_panel_renderer: active, id7_panel_renderer_requested: requested,
             fullscreen_retry: 'locked', fullscreen_retry_allowed: 1,
             fullview_map_extension: active === 'auramap' ? 0 : 1, fullview_soft_edge: 1, speed_limit_shade: 1
-        });
+        }, fields));
         const panelPicks = () => patch.received.filter((m) => m.cmd === 'driver-display' && m.id7_panel_renderer);
         const fullscreenActions = () => render.received.filter((m) => m.cmd === 'fullscreen-retry' || m.cmd === 'fullview').length;
         const reboots = () => patch.received.filter((m) => m.cmd === 'reboot').length;
         const actionsBefore = fullscreenActions(), rebootsBefore = reboots();
         displayLanguage('RUSSISCH');
-        panelStatus('default', 'default');
+        panelStatus('default', 'default', 'awaiting-display', {
+            target: 'panel', state: 'starting', fullscreen_retry: 'waiting', fullscreen_retry_allowed: 0
+        });
         await until('ID7 default in Russian', () => panelRenderer.visible && panelRenderer.enabled &&
             panelRenderer.shown() === 'Движок полного экрана: Обычный');
         assert.deepStrictEqual([1, 2].map((n) => panelRenderer.cells[`${n}:ItemText`]),
             ['Вариант2: прежние шейдеры', 'Вариант3: без растровой маски']);
-        assert(!panelRendererHint.visible, 'the default renderer is active');
+        assert(!panelRendererHint.visible, 'a panel still waiting to show is not considered a failure');
+        panelStatus('default', 'default', '', {
+            target: 'map', state: 'showing', fullview_mode: 'stock', fullscreen_retry_allowed: 0
+        });
+        await until('no renderer advice after returning to Standard', () => !retry.enabled && !panelRendererHint.visible);
+        // Same as a saved fullscreen request after a fallback to the working Standard map.
+        panelStatus('default', 'default', '', {
+            target: 'map', state: 'showing', target_rendering: 'verified', fullview_pending: 1
+        });
+        const lockedHint = 'Полный экран заблокирован. Попробуйте вариант 2 или 3.';
+        await until('a locked fullscreen request suggests the previous shaders', () =>
+            panelRendererHint.visible && panelRendererHint.text === lockedHint && retry.enabled);
         panelRenderer.pick(1);
         await until('option 2 saved through patchd', () => panelPicks().length === 1);
         assert.strictEqual(panelPicks()[0].id7_panel_renderer, 'compatibility');
-        panelStatus('default', 'compatibility');
+        panelStatus('default', 'compatibility', 'fullscreen-locked');
         await until('option 2 saved and waiting for next start', () => panelRenderer.cells.SelectedItem === 1 &&
             panelRendererHint.visible && panelRendererHint.text === 'Применится при следующем запуске FULLMAP');
         assert(retry.visible && retry.enabled && !byName.wocRestart.visible, 'engine choice leaves the protection UI alone');
@@ -550,22 +563,36 @@ async function main() {
         panelRenderer.pick(2);
         await until('option 3 saved through patchd', () => panelPicks().length === 2);
         assert.strictEqual(panelPicks()[1].id7_panel_renderer, 'auramap');
-        panelStatus('default', 'auramap');
+        panelStatus('default', 'auramap', 'fullscreen-locked');
         await until('option 3 saved and waiting for next start', () => panelRenderer.cells.SelectedItem === 2 && panelRendererHint.visible);
         assert(byName.wocModeMapExtension.visible && byName.wocSpeedLimitShade.visible,
             'the active renderer still determines the available controls');
-        panelStatus('auramap', 'auramap');
+        panelStatus('auramap', 'auramap', 'fullscreen-locked');
         await until('option 3 active', () => !panelRendererHint.visible && !byName.wocModeMapExtension.visible &&
             !byName.wocSpeedLimitShade.visible && byName.wocModeSoftEdge.visible);
         await sleep(450);
         panelRenderer.pick(0);
         await until('normal renderer can be restored', () => panelPicks().length === 3);
         assert.strictEqual(panelPicks()[2].id7_panel_renderer, 'default');
-        panelStatus('auramap', 'default');
+        panelStatus('auramap', 'default', 'fullscreen-locked');
         await until('normal renderer queued and parametric controls still hidden',
             () => panelRenderer.cells.SelectedItem === 0 && panelRendererHint.visible && !byName.wocModeMapExtension.visible);
-        panelStatus('default', 'default');
-        await until('normal renderer active again', () => !panelRendererHint.visible && byName.wocModeMapExtension.visible);
+        panelStatus('default', 'default', 'fullscreen-locked');
+        await until('normal active again and still locked', () =>
+            panelRendererHint.visible && panelRendererHint.text === lockedHint && byName.wocModeMapExtension.visible);
+        panelStatus('default', 'default', '', {
+            target: 'panel', state: 'showing', target_rendering: 'verified', fullscreen_retry: 'off', fullscreen_retry_allowed: 0
+        });
+        await until('verified fullscreen clears the advice', () => !retry.visible && !panelRendererHint.visible);
+        panelStatus('default', 'default', 'fullscreen-locked', {
+            id7_panel_renderer_results: {default: 'link-lost', compatibility: 'worked', auramap: 'untested'}
+        });
+        await until('overall loss and per-variant observations', () =>
+            panelRenderer.shown() === 'Движок полного экрана: Обычный · Потеря связи');
+        assert.deepStrictEqual([1, 2].map((n) => panelRenderer.cells[`${n}:ItemText`]),
+            ['Вариант2: прежние шейдеры · Работал', 'Вариант3: без растровой маски · Не проверен']);
+        assert.strictEqual(panelRenderer.cells.SelectedItem, 0, 'history does not switch to a previously working renderer');
+        assert.strictEqual(panelPicks().length, 3, 'history never saves a choice');
         assert.strictEqual(fullscreenActions(), actionsBefore, 'selection never activates or retries fullscreen');
         assert.strictEqual(reboots(), rebootsBefore, 'selection never restarts the head unit');
         displayLanguage('ENGLISCH__US');

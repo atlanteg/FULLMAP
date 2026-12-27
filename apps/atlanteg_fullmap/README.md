@@ -36,6 +36,10 @@ TurnView или другим приложениям. Порядок перехо
   В третьем варианте доступны обычный и мягкий края. Выбор сохраняется в настройках
   водителя и применяется при следующем запуске FULLMAP. После блокировки одноразовую
   попытку назначает отдельная команда **Повторить запуск полного экрана**.
+- Рядом с каждым движком виден последний результат. **Работал** означает 30
+  секунд подтверждённого показа при обновлении карты. **Потеря связи** означает
+  срабатывание защиты из-за обрыва после подтверждённого показа. **Не проверен**
+  означает, что данных для оценки пока нет.
 - В разделе **Вид и настройки** режим **КЛАССИЧЕСКИЙ** использует центральную область.
   Выберите масштаб 100, 120, 140 или 160 %. Классический и полноэкранные
   виды сохраняют свой масштаб в профиле водителя.
@@ -93,6 +97,9 @@ See the [migration instructions](../../README.md#переход-с-обычны�
   normal and soft edges. The choice is saved with the driver's settings and takes
   effect the next time FULLMAP starts. After a fullscreen lock, the separate
   **Retry fullscreen** command schedules a single protected attempt.
+- Each renderer shows its last observed result. **Worked** means 30 seconds
+  of confirmed display with map updates. **Link lost** means protection
+  intervened after confirmed display. **Not tested** means there is no result yet.
 - **Classic** in **View & settings** uses the centre map area. Choose 100,
   120, 140 or 160% zoom. Classic and fullscreen keep separate zoom settings
   in the driver profile.

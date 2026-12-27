@@ -432,6 +432,7 @@ static crk::QuadRect resize_hud_map(crk::QuadRect q, unsigned pct)
 void MapFeed::make_layer()
 {
     alert_capable_ = false;
+    id7_panel_layer_ = false;
     live_panel_edge_ = extension_selected_ = aura_contour_ = false;
     /* A re-made map gets a re-made overlay: the asset has to go after the
      * layer that samples it, or the service keeps it. */
@@ -862,6 +863,7 @@ void MapFeed::make_layer()
             edge = crk::PanelEdge::Soft;
     }
     layer_ = client_.video(lo_, vo, edge, panel_zoom_, static_panel_edge);
+    id7_panel_layer_ = id7_panel && edge != crk::PanelEdge::None;
     live_panel_edge_ = layer_ && edge != crk::PanelEdge::None && !static_panel_edge;
     aura_contour_ = layer_ && aura_contour;
     extension_selected_ = layer_ && edge == crk::PanelEdge::Extended;
