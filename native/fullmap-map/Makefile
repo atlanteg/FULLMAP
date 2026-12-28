@@ -13,6 +13,7 @@
 #                             every release's patcher and boot recovery against this one's patch
 #   make test-x86             the C++ host tests built and run with the unit's toolchain
 #                             in Docker (x86-64: the SSE2 paths against their scalar twins)
+#   make test-panel-bench     local panel/HUD layouts and F40 mask, on a fake renderer
 #   make test-firmware ROOTFS=<dir>
 #                             DLT capture against the firmware's own dlt-daemon,
 #                             libdlt, dlt-receive, dlt-control and /etc/dlt.conf,
@@ -68,6 +69,7 @@ CPP_TESTS = $(BUILD)/host/nal_reader_test $(BUILD)/host/rtp_h264_test $(BUILD)/h
 		$(BUILD)/host/map_state_test $(BUILD)/host/atlas_scale_test $(BUILD)/host/sps_info_test \
 		$(BUILD)/host/speed_overlay_test \
 		$(BUILD)/host/bc_overlay_test \
+		$(BUILD)/host/panel_bench \
 		$(BUILD)/host/resolution_compat_test $(BUILD)/host/picture_pace_test \
 		$(BUILD)/host/pod_layout_test $(BUILD)/host/layout_state_test
 # The control socket (accept4) and the producer (pipe2) are Linux's: built and run on
@@ -147,6 +149,9 @@ test-cpp: $(CPP_TESTS)
 	$(BUILD)/host/sps_info_test
 	$(BUILD)/host/speed_overlay_test
 	$(BUILD)/host/bc_overlay_test
+	$(PYTHON) tools/f40_mask.py
+	sh test/f40_profile_install_test.sh
+	$(BUILD)/host/panel_bench --check
 	$(BUILD)/host/resolution_compat_test
 	$(BUILD)/host/pod_layout_test
 	$(if $(LINUX_TESTS),$(foreach t,$(LINUX_TESTS),$(t) &&) true,@echo 'refused_test, video_producer_test: Linux only (make test-x86)')
@@ -254,6 +259,17 @@ $(MF)/%.o: %.cpp
 -include $(wildcard $(MF)/*/*.d $(MF)/cr/*/*.d)
 
 $(BUILD)/host/map_feed_test: $(call objs,$(MF_SRC),$(MF))
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
+
+.PHONY: panel-bench test-panel-bench
+panel-bench: $(BUILD)/host/panel_bench
+
+test-panel-bench: panel-bench
+	$(PYTHON) tools/f40_mask.py
+	sh test/f40_profile_install_test.sh
+	$(BUILD)/host/panel_bench --check
+
+$(BUILD)/host/panel_bench: $(call objs,tools/panel_bench.cpp $(filter-out test/map_feed_test.cpp,$(MF_SRC)),$(MF))
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
 
 $(BUILD)/host/map_transition_test: test/map_transition_test.cpp src/map_transition.cpp src/map_transition.h src/control.cpp src/control.h $(CR)/src/log.cpp $(CR)/src/log.h

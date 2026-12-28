@@ -1,7 +1,7 @@
 {
   "id": "fullmap-map",
   "kind": "tool",
-  "version": "3.1.23",
+  "version": "3.1.24",
   "license": "GPL-3.0-or-later",
   "title": "FULLMAP",
   "description": "FULLMAP fullscreen cluster maps, based on AuraMap. Multilingual cluster widgets.",
@@ -186,6 +186,16 @@
     {
       "path": "vehicles/G60.conf",
       "from": "vehicles/G60.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/F40.conf",
+      "from": "vehicles/F40.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "vehicles/masks/F40-816x336.r8",
+      "from": "vehicles/masks/F40-816x336.r8",
       "mode": "0644"
     },
     {

@@ -94,6 +94,7 @@ struct FeedConfig {
      * the picture's shape, at most the HUD's), centred. 0: the kit's fitted
      * box (about 57 %). */
     unsigned hud_width_pct = 0;
+    unsigned hud_zoom_pct = 100;
     /* On the HUD: the map moved from its centred place, in the HUD scene's
      * pixels (+x right, +y down), held inside the HUD's scene. */
     int hud_offset_x = 0, hud_offset_y = 0;
@@ -123,6 +124,7 @@ struct FeedConfig {
      * renderer's hello takes it and the frame's width and height are
      * multiples of 4; else as pan_blocks decides, with one log line */
     bool always_packed = false;
+    unsigned turn_card_size_pct = 100;
     Id7PanelRenderer id7_panel_renderer = Id7PanelRenderer::Default;
 };
 
@@ -147,6 +149,7 @@ struct FeedStatus {
     std::string hud_state = "off";   /* off, disabled, or the HUD feed's state */
     bool hud_waiting_for_display = false;
     unsigned hud_width_pct = 0;   /* the HUD map's size setting (0: the default) */
+    unsigned hud_zoom_pct = 0;    /* unsupported until a compact HUD layer exists */
     unsigned hud_standard_width_pct = 0;
     int hud_offset_x = 0, hud_offset_y = 0;   /* and where it is moved to from the centre */
     /* FullView Engine's setting as the render has it (mode off: inactive). */
@@ -162,6 +165,7 @@ struct FeedStatus {
     bool fullview_pending = false;
     int fullview_scale_pct = 100;   /* 50-300, around the profile's map area */
     unsigned fullview_panel_scale_pct = 100;
+    unsigned turn_card_size_pct = 100;
     int fullview_offset_x = 0, fullview_offset_y = 0;   /* scene pixels */
     bool hud_keep_shown = false;   /* the HUD map kept shown over the stock HMI's pop-ups */
     bool hud_test = false;   /* a test picture on the HUD instead of the map */
@@ -208,6 +212,7 @@ public:
     /* The HUD map's size (FeedConfig::hud_width_pct), applied at once to a
      * map on the HUD. */
     void set_hud_width(unsigned pct);
+    void set_hud_zoom(unsigned pct);
     /* The HUD map moved (FeedConfig::hud_offset_x/y), at once: the layer
      * only changes place, no new texture. Held inside the HUD: the offset
      * the map is at (hud_offset_x/y, the status's) then is as far as it
@@ -233,6 +238,7 @@ public:
      * within 1/fps of a second. Held inside the target: a shift that would
      * take a card off it stops at its edge. */
     void set_pod_shift(const PodShift &shift, const PodShift &map_shift = PodShift());
+    void set_turn_card_size(unsigned pct);
     const PodShift &pod_shift() const { return shift_; }
     /* Take a card off the glass, or put it back, while the service runs
      * (pod_layout.h). The layer is kept, so a card that is switched off and
@@ -352,6 +358,7 @@ private:
      * ProjectedModeGuiding fields the BMW HUD arrow comes from. It is
      * visible only while that feed reports an active maneuver. */
     void make_guidance_pod(const FullViewPlan &fv, const crk::QuadRect &q, uint32_t tw, uint32_t th);
+    SpeedSourceWindow guidance_window(const crk::QuadRect &q, const MapRect &rect, bool cover) const;
     void show_guidance_slot(unsigned c, bool want);
     void show_guidance_pod(bool want);
     /* Right-dial OEM BC card: fullscreen only, dirty-marked 1 fps upload. */

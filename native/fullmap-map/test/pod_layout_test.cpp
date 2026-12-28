@@ -130,6 +130,14 @@ int main()
               !sw.cards.speed && !sw.cards.trip,
           "more than one card can go off at once");
     check(apply_pod_layout_text("card_steering = 0\n", &sw, &err), "a card from a later version is ignored");
+    check(sw.turn_card_size_pct == 100, "layouts without a turn card size keep the original size");
+    check(apply_pod_layout_text("turn_card_size_pct = 75\n", &sw, &err) && sw.turn_card_size_pct == 75,
+          "the lower turn card size limit is accepted");
+    check(apply_pod_layout_text("turn_card_size_pct = 150\n", &sw, &err) && sw.turn_card_size_pct == 150,
+          "the upper turn card size limit is accepted");
+    check(!apply_pod_layout_text("card_turn = 0\nturn_card_size_pct = 149\n", &sw, &err) &&
+          sw.turn_card_size_pct == 150 && sw.cards.turn,
+          "a turn card size that is not a size step leaves the whole layout in effect");
     {
         const PodSwitch a = sw.cards;
         PodSwitch b = sw.cards;

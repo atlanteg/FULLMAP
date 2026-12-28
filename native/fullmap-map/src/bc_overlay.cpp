@@ -1486,32 +1486,6 @@ const DecodedCover *load_cached_cover(int rev, uint32_t side)
     return &cache;
 }
 
-void copy_wing_backdrop(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
-                        const DecodedCover *cover, int ox, int oy)
-{
-    struct Backdrop {
-        uint32_t w = 0, h = 0;
-        int ox = 0, oy = 0;
-        uint64_t cover_generation = 0;
-        std::vector<uint8_t> rgba;
-    };
-    static Backdrop cache;
-    const uint64_t generation = cover ? cover->generation : 0;
-    /* The pixels are independent of text, playback and language. A single
-     * entry covers progress updates as well as revisiting Media via BC. */
-    if (cache.w != w || cache.h != h || cache.ox != ox || cache.oy != oy || cache.cover_generation != generation) {
-        cache.rgba.assign((size_t)w * h * 4, 0);
-        fill_wing_backdrop(&cache.rgba, w, h, cover ? cover->rgba.data() : nullptr,
-                           cover ? cover->side : 0u, ox, oy);
-        cache.w = w;
-        cache.h = h;
-        cache.ox = ox;
-        cache.oy = oy;
-        cache.cover_generation = generation;
-    }
-    *rgba = cache.rgba;
-}
-
 void blit_cover_rounded(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
                         int ox, int oy, uint32_t side, double radius,
                         const std::vector<uint8_t> &cover)
@@ -1536,63 +1510,87 @@ void blit_cover_rounded(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h,
     }
 }
 
-void draw_oem_media_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const BcData &d,
-                         int ox, int oy)
+void draw_media_art(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const RwFrame &f,
+                    const DecodedCover *cover, bool has_media, int ox, int oy)
 {
-    /* The reference's media page, its numbers unchanged: the artwork is the
-     * wing's own wash (fill_wing_backdrop), the cover sits on it at 176 px with
-     * a 4 px corner, then title, artist and the slant rail with the time left
-     * -- its four reads at its own rows, so the page looks the same whether or
-     * not a cover arrived. */
-    const RwFrame f = rw_frame(w, h);
     const int mid_x = f.X(220);
     const int cover_side = std::max(16, f.L(176));
     const int cover_x = f.X(132);
     const int cover_y = f.Y(120);
     const double cover_r = (double)std::max(3, f.L(4));
-    const bool has_media = !d.title.empty();
-    const DecodedCover *cov = (has_media && d.cover_rev > 0)
-                                  ? load_cached_cover(d.cover_rev, (uint32_t)cover_side)
-                                  : nullptr;
-
-    /* The wing wash first, artwork or not. The glow underneath is only for
-     * the empty tile: with a cover the artwork itself carries the light. */
-    copy_wing_backdrop(rgba, w, h, cov, ox, oy);
-    if (!cov) {
-        rgba_radial_glow(rgba, w, h, (double)mid_x, (double)cover_y + cover_side * 0.5,
-                         (double)f.L(138), 56, 178, 246, has_media ? 38 : 24);
+    fill_wing_backdrop(rgba, w, h, cover ? cover->rgba.data() : nullptr, cover ? cover->side : 0u, ox, oy);
+    if (cover) {
+        blit_cover_rounded(rgba, w, h, cover_x, cover_y, (uint32_t)cover_side, cover_r, cover->rgba);
+        return;
     }
+
+    /* Only the empty tile needs a glow. Draw its double-eighth note at the
+     * reference's offsets. */
+    rgba_radial_glow(rgba, w, h, (double)mid_x, (double)cover_y + cover_side * 0.5,
+                     (double)f.L(138), 56, 178, 246, has_media ? 38 : 24);
+    rgba_fill_round_rect(rgba, w, h, cover_x, cover_y, cover_side, cover_side, cover_r, kColTileBg);
+    rgba_stroke_round_rect(rgba, w, h, cover_x, cover_y, cover_side, cover_side, cover_r,
+                           std::max(1, f.L(2)), kColTileRim);
+    const double s = (double)cover_side / 176.0;
+    rgba_fill_round_rect(rgba, w, h, mid_x - 29 * s, cover_y + 98 * s, 26 * s, 22 * s, 11 * s,
+                         kColIcyBlue);
+    rgba_fill_round_rect(rgba, w, h, mid_x + 7 * s, cover_y + 90 * s, 26 * s, 22 * s, 11 * s,
+                         kColIcyBlue);
+    rgba_fill_rect(rgba, w, h, (int)(mid_x - 8 * s), (int)(cover_y + 52 * s),
+                   std::max(2, (int)(5 * s)), std::max(8, (int)(56 * s)), kColIcyBlue);
+    rgba_fill_rect(rgba, w, h, (int)(mid_x + 28 * s), (int)(cover_y + 46 * s),
+                   std::max(2, (int)(5 * s)), std::max(8, (int)(54 * s)), kColIcyBlue);
+    rgba_fill_rect(rgba, w, h, (int)(mid_x - 8 * s), (int)(cover_y + 46 * s),
+                   std::max(8, (int)(41 * s)), std::max(3, (int)(8 * s)), kColIcyBlue);
+}
+
+void copy_media_art(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const RwFrame &f,
+                    const DecodedCover *cover, bool has_media, int ox, int oy)
+{
+    struct MediaArt {
+        uint32_t w = 0, h = 0;
+        int ox = 0, oy = 0;
+        uint64_t cover_generation = 0;
+        bool has_media = false;
+        std::vector<uint8_t> rgba;
+    };
+    static MediaArt cache;
+    const uint64_t generation = cover ? cover->generation : 0;
+    /* Keep only one buffer, including the static wash and tile. Track text
+     * and controls never become part of this cache. */
+    if (cache.w != w || cache.h != h || cache.ox != ox || cache.oy != oy ||
+        cache.cover_generation != generation || cache.has_media != has_media) {
+        cache.rgba.assign((size_t)w * h * 4, 0);
+        draw_media_art(&cache.rgba, w, h, f, cover, has_media, ox, oy);
+        cache.w = w;
+        cache.h = h;
+        cache.ox = ox;
+        cache.oy = oy;
+        cache.cover_generation = generation;
+        cache.has_media = has_media;
+    }
+    *rgba = cache.rgba;
+}
+
+void draw_oem_media_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const BcData &d,
+                         int ox, int oy)
+{
+    const RwFrame f = rw_frame(w, h);
+    const int mid_x = f.X(220);
+    const bool has_media = !d.title.empty();
+    const DecodedCover *cover = (has_media && d.cover_rev > 0)
+                                    ? load_cached_cover(d.cover_rev, (uint32_t)std::max(16, f.L(176)))
+                                    : nullptr;
+    copy_media_art(rgba, w, h, f, cover, has_media, ox, oy);
     /* One line per change, so a bare-looking page can be told apart from a
      * page whose source simply ships no artwork. */
     static int seen_rev = -1, seen_art = -1;
-    const int art = cov ? 1 : 0;
+    const int art = cover ? 1 : 0;
     if (d.cover_rev != seen_rev || art != seen_art) {
         seen_rev = d.cover_rev;
         seen_art = art;
         std::fprintf(stderr, "[bc] media: cover_rev=%d artwork=%s\n", d.cover_rev,
                      art ? "yes" : "none");
-    }
-
-    if (cov) {
-        /* blitCoverArt(): a 4 px rounded square, no rim -- the reference lets
-         * the artwork's own edge sit on the wash. */
-        blit_cover_rounded(rgba, w, h, cover_x, cover_y, (uint32_t)cover_side, cover_r, cov->rgba);
-    } else {
-        /* The empty tile and its double-eighth note, at the reference's offsets. */
-        rgba_fill_round_rect(rgba, w, h, cover_x, cover_y, cover_side, cover_side, cover_r, kColTileBg);
-        rgba_stroke_round_rect(rgba, w, h, cover_x, cover_y, cover_side, cover_side, cover_r,
-                               std::max(1, f.L(2)), kColTileRim);
-        const double s = (double)cover_side / 176.0;
-        rgba_fill_round_rect(rgba, w, h, mid_x - 29 * s, cover_y + 98 * s, 26 * s, 22 * s, 11 * s,
-                             kColIcyBlue);
-        rgba_fill_round_rect(rgba, w, h, mid_x + 7 * s, cover_y + 90 * s, 26 * s, 22 * s, 11 * s,
-                             kColIcyBlue);
-        rgba_fill_rect(rgba, w, h, (int)(mid_x - 8 * s), (int)(cover_y + 52 * s),
-                       std::max(2, (int)(5 * s)), std::max(8, (int)(56 * s)), kColIcyBlue);
-        rgba_fill_rect(rgba, w, h, (int)(mid_x + 28 * s), (int)(cover_y + 46 * s),
-                       std::max(2, (int)(5 * s)), std::max(8, (int)(54 * s)), kColIcyBlue);
-        rgba_fill_rect(rgba, w, h, (int)(mid_x - 8 * s), (int)(cover_y + 46 * s),
-                       std::max(8, (int)(41 * s)), std::max(3, (int)(8 * s)), kColIcyBlue);
     }
 
     if (!has_media) {

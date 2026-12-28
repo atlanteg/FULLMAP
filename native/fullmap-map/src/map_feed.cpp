@@ -107,7 +107,7 @@ bool target_size(const std::string &targets, const std::string &name, uint32_t *
  * A grey ramp in the mask is a real feathered edge here. */
 
 /* The mask's bytes, or empty with *why set. */
-std::vector<uint8_t> read_mask(const std::string &path, size_t want, std::string *why)
+std::vector<uint8_t> read_mask(const std::string &path, size_t want, bool exact, std::string *why)
 {
     std::vector<uint8_t> out;
     FILE *f = fopen(path.c_str(), "rb");
@@ -117,9 +117,11 @@ std::vector<uint8_t> read_mask(const std::string &path, size_t want, std::string
     }
     out.resize(want);
     const size_t got = fread(out.data(), 1, want, f);
+    const bool too_long = exact && got == want && fgetc(f) != EOF;
     fclose(f);
-    if (got != want) {
-        *why = path + " is " + std::to_string(got) + " bytes, expected " + std::to_string(want);
+    if (got != want || too_long) {
+        *why = path + " is " + (too_long ? std::string("larger than ") : "") +
+            std::to_string(got) + " bytes, expected " + std::to_string(want);
         out.clear();
     }
     return out;
@@ -513,10 +515,14 @@ void MapFeed::make_layer()
         return;
     /* The map area: all of the map slot's scene, the centred 1088x480 of a
      * whole-panel one, a fitted centre on the HUD. */
+    const FullViewPlan fv = cfg_.fullview.plan(tw, th, cfg_.video.w, cfg_.video.h);
+    const auto &profile = cfg_.fullview.profile();
+    const bool mask_required = profile.shape_mask_required && cfg_.target != "hud" &&
+        fv.enabled && fv.target == "panel" && !fv.slot_mode;
     crk::QuadRect q = quad(tw, th);
-    if (!slot && cfg_.rect.set() && cfg_.rect.fits(tw, th))
+    if (!slot && !mask_required && cfg_.rect.set() && cfg_.rect.fits(tw, th))
         q = crk::QuadRect{cfg_.rect.x, cfg_.rect.y, cfg_.rect.w, cfg_.rect.h};
-    else if (!slot && cfg_.rect.set())
+    else if (!slot && !mask_required && cfg_.rect.set())
         log_warn("render: map_rect %u,%u,%u,%u is outside %s (%ux%u); the map area instead", cfg_.rect.x,
                  cfg_.rect.y, cfg_.rect.w, cfg_.rect.h, target_.c_str(), tw, th);
     /* The HUD, shown smaller than the decoded frame: the frame is scaled to
@@ -529,7 +535,6 @@ void MapFeed::make_layer()
     vo.shape_trx = vo.shape_try = vo.shape_brx = vo.shape_bry = 0;
     vo.shape_fade_top = vo.shape_fade_bottom = vo.shape_feather_top = 0;
     vo.shape_fade_black = false;
-    const FullViewPlan fv = cfg_.fullview.plan(tw, th, cfg_.video.w, cfg_.video.h);
     /* The compact HUD map has a profile-defined area between the cards.
      * The width setting scales the map within that area. The area itself
      * still anchors both cards and follows the HUD position offset. */
@@ -566,7 +571,11 @@ void MapFeed::make_layer()
     // Load the optional Soft edge mask with the panel, even when the
     // current edge does not use it. A mode switch only changes uniforms.
     FullViewPlan mask_plan = fv;
-    const auto &profile = cfg_.fullview.profile();
+    if (mask_required && (hosted() || tw != profile.display_w || th != profile.display_h)) {
+        refused_ = "panel placement does not match the calibrated silhouette";
+        log_warn("render: %s (%ux%u)", refused_.c_str(), tw, th);
+        return;
+    }
     const bool id7_panel = fv.refine_panel_edge && profile.car_code == "ID7" &&
         cfg_.target == "panel" && fv.target == "panel" && !hosted();
     const bool static_panel_edge = id7_panel && cfg_.id7_panel_renderer == Id7PanelRenderer::Compatibility;
@@ -590,16 +599,21 @@ void MapFeed::make_layer()
         if (mask_px_.empty() || key != mask_key_) {
             std::string why;
             mask_px_ = read_mask(mask_plan.shape_mask,
-                                 (size_t)mask_plan.shape_mask_w * mask_plan.shape_mask_h, &why);
+                                 (size_t)mask_plan.shape_mask_w * mask_plan.shape_mask_h, mask_required, &why);
             mask_key_ = mask_px_.empty() ? std::string() : key;
-            if (mask_px_.empty())
+            if (mask_px_.empty() && !mask_required)
                 log_warn("render: silhouette mask unusable (%s); the map keeps the parametric shape",
                          why.c_str());
-            else
+            else if (!mask_px_.empty())
                 mask_speed_window(&mask_px_, mask_plan.shape_mask_w, mask_plan.shape_mask_h, fv.speed_window,
                                   fv.speed_window_skew, fv.speed_window_feather);
         }
         masked = !mask_px_.empty();
+    }
+    if (mask_required && !masked) {
+        refused_ = "required panel silhouette unavailable";
+        log_warn("render: %s (%s)", refused_.c_str(), mask_plan.shape_mask.c_str());
+        return;
     }
     const bool has_silhouette = masked && !fv.shape_mask.empty() && !fv.shape_mask_overlay;
     if (cfg_.target != "hud") {
@@ -759,20 +773,21 @@ void MapFeed::make_layer()
              * HUD map rectangle (2.67:1, matching 1632x608) so almost the full
              * road width and ahead view remain visible, nudged slightly right
              * to centre the 3D navigation lane inside the HUD box. */
-            const uint32_t cw = std::min(cfg_.video.w, std::max(sw, (cfg_.video.w * 88u / 100u) & ~3u));
-            uint32_t ch = (uint32_t)(((uint64_t)cw * sh) / sw) & ~1u;
-            if (ch < sh)
-                ch = sh;
-            if (ch > cfg_.video.h)
-                ch = cfg_.video.h & ~1u;
+            const uint32_t original_w = std::min(cfg_.video.w, std::max(sw, (cfg_.video.w * 88u / 100u) & ~3u));
+            const uint32_t original_h = std::min(cfg_.video.h & ~1u,
+                std::max(sh, (uint32_t)(((uint64_t)original_w * sh) / sw) & ~1u));
+            const uint32_t original_x = ((cfg_.video.w - original_w) * 58u / 100u) & ~1u;
             const uint32_t cy_center = cfg_.video.h * 58u / 100u;
-            uint32_t cy = cy_center > ch / 2u ? cy_center - ch / 2u : 0u;
-            if (cy + ch > cfg_.video.h)
-                cy = cfg_.video.h - ch;
+            const uint32_t original_y = std::min(cfg_.video.h - original_h,
+                cy_center > original_h / 2u ? cy_center - original_h / 2u : 0u) & ~1u;
+            const uint32_t cw = std::max(sw, (original_w * 100u / cfg_.hud_zoom_pct) & ~3u);
+            uint32_t ch = (uint32_t)(((uint64_t)cw * sh) / sw) & ~1u;
+            ch = std::min(original_h, std::max(sh, ch));
             shape_.crop_w = cw;
             shape_.crop_h = ch;
-            shape_.crop_x = ((cfg_.video.w - cw) * 58u / 100u) & ~1u;
-            shape_.crop_y = cy & ~1u;
+            shape_.crop_x = original_x + (((original_w - cw) / 2u) & ~1u);
+            // Keep the bottom of the usual view, including the vehicle marker.
+            shape_.crop_y = original_y + original_h - ch;
         }
     } else if (cfg_.fullview.resolved_mode() == FullViewMode::Classic && drawn_target() == "map" && sw >= 64 && sh >= 32) {
         // Keep the stock map layer. The worker trims source padding before
@@ -871,6 +886,13 @@ void MapFeed::make_layer()
         client_.uniform(layer_, "u_remove_sign_shade", {cfg_.fullview.settings().speed_limit_shade ? 0.f : 1.f});
     if (layer_ && masked)
         make_mask(q, mask_plan);
+    if (mask_required && layer_ && !mask_asset_) {
+        client_.drop(layer_);
+        layer_ = 0;
+        refused_ = "cannot bind the required panel silhouette";
+        log_warn("render: %s", refused_.c_str());
+        return;
+    }
     if (live_panel_edge_)
         apply_panel_edge(fv);
     layer_packed_ = vo.always_packed;
@@ -1224,6 +1246,20 @@ MapRect shifted_rect(const MapRect &r, int dx, int dy, uint32_t tw, uint32_t th)
     return MapRect{(uint32_t)x, (uint32_t)y, r.w, r.h};
 }
 
+/* Keep the top and horizontal centre, with the whole card inside its target.
+ * The backing texture keeps its original size. */
+MapRect scaled_turn_rect(const MapRect &r, unsigned pct, uint32_t tw, uint32_t th)
+{
+    if (pct == 100 || !r.set() || !r.w || !r.h || tw < 2 || th < 2)
+        return r;
+    const uint32_t w = std::min(tw, (r.w * pct + 50) / 100) & ~1u;
+    const uint32_t h = std::min(th, (r.h * pct + 50) / 100) & ~1u;
+    const long centre = (long)r.x + (long)r.w / 2;
+    const long x = std::max(0L, std::min(centre - (long)w / 2, (long)(tw - w)));
+    const uint32_t y = std::min(r.y, th - h);
+    return MapRect{(uint32_t)(x & ~1L), y & ~1u, w, h};
+}
+
 /* A card's place on the HUD. Its size is the card's own (hud_w x hud_h) and
  * does not follow the map's quad, so the app's HUD width setting slides the
  * picture under a card that keeps its size. The anchor picks one of the four
@@ -1458,10 +1494,8 @@ void MapFeed::show_pod(bool want)
     client_.set(pod_.layer, pod_.lo);
 }
 
-/* The cards move, they are not made again: a card's layer keeps its size and
- * its glass, only its place changes, and the map under the glass is sampled
- * again at the new place by the next frame it draws. That is why a layout
- * change costs one frame a card instead of a rebuild and an install. */
+/* A layout change repositions the existing layers. The turn card can also
+ * resize its quad while keeping its texture and the slot it already uses. */
 void MapFeed::apply_pod_shift()
 {
     const PodShift &sh = active_shift();
@@ -1496,17 +1530,27 @@ void MapFeed::apply_pod_shift()
         const int dx = c == 0 ? sh.turn_dx : sh.trip_dx;
         const int dy = c == 0 ? sh.turn_dy : sh.trip_dy;
         const MapRect r = shifted_rect(gs.base, dx, dy, gs.tw, gs.th);
-        if (r.x == gs.pod.rect.x && r.y == gs.pod.rect.y)
+        const MapRect shown = c == 0 && !hosted() ? scaled_turn_rect(r, cfg_.turn_card_size_pct, gs.tw, gs.th) : r;
+        if (gs.lo.x == (int)shown.x && gs.lo.y == (int)shown.y && gs.lo.w == shown.w && gs.lo.h == shown.h)
             continue;
         gs.pod.rect = r;
-        gs.window = speed_cover_window((int32_t)gs.q.x, (int32_t)gs.q.y, gs.q.w, gs.q.h, cfg_.video.w,
-                                       cfg_.video.h, (int32_t)r.x, (int32_t)r.y, r.w, r.h, gs.cover, panel_zoom_);
-        gs.lo.x = (int)r.x;
-        gs.lo.y = (int)r.y;
+        gs.window = guidance_window(gs.q, shown, gs.cover);
+        gs.lo.x = (int)shown.x;
+        gs.lo.y = (int)shown.y;
+        gs.lo.w = shown.w;
+        gs.lo.h = shown.h;
         client_.set(gs.layer, gs.lo);
         gs.rgba_up.clear();
         gs.last_ms = 0;
     }
+}
+
+void MapFeed::set_turn_card_size(unsigned pct)
+{
+    if (!valid_turn_card_size(pct) || cfg_.turn_card_size_pct == pct)
+        return;
+    cfg_.turn_card_size_pct = pct;
+    apply_pod_shift();
 }
 
 void MapFeed::set_pod_shift(const PodShift &shift, const PodShift &map_shift)
@@ -1546,6 +1590,19 @@ void MapFeed::set_pod_switch(const PodSwitch &sw)
  * fps -- with carplay's route guidance in place of the seven-segment
  * digits. Both layers sit above the map's inner-arc falloff, so the map's
  * shape, vignette and falloff bands are left exactly as they were. */
+SpeedSourceWindow MapFeed::guidance_window(const crk::QuadRect &q, const MapRect &rect, bool cover) const
+{
+    const bool cropped = scaling_ && cfg_.target != "hud" && shape_.crop_w && shape_.crop_h;
+    SpeedSourceWindow window = speed_cover_window((int32_t)q.x, (int32_t)q.y, q.w, q.h,
+        cropped ? shape_.crop_w : cfg_.video.w, cropped ? shape_.crop_h : cfg_.video.h,
+        (int32_t)rect.x, (int32_t)rect.y, rect.w, rect.h, cover, cropped ? 100 : panel_zoom_);
+    if (cropped) {
+        window.x += shape_.crop_x;
+        window.y += shape_.crop_y;
+    }
+    return window;
+}
+
 void MapFeed::make_guidance_pod(const FullViewPlan &fv, const crk::QuadRect &q, uint32_t tw, uint32_t th)
 {
     const GuidancePod *pods[kGuidanceCards] = {&fv.guidance_pod, &fv.trip_pod};
@@ -1624,6 +1681,7 @@ void MapFeed::make_guidance_pod(const FullViewPlan &fv, const crk::QuadRect &q, 
                      rect.x, rect.y, rect.w, rect.h, card_target.c_str(), ctw, cth);
             continue;
         }
+        const MapRect shown = c == 0 && !on_hud && !hosted() ? scaled_turn_rect(rect, cfg_.turn_card_size_pct, ctw, cth) : rect;
         GuidanceOverlaySpec spec;
         spec.w = rect.w;
         spec.h = rect.h;
@@ -1642,27 +1700,17 @@ void MapFeed::make_guidance_pod(const FullViewPlan &fv, const crk::QuadRect &q, 
             log_warn("render: %s card %ux%u is not a usable video frame; left out", name, spec.w, spec.h);
             continue;
         }
-        if (scaling_ && !on_hud && shape_.crop_w && shape_.crop_h) {
-            ps.window = speed_cover_window((int32_t)q.x, (int32_t)q.y, q.w, q.h, shape_.crop_w, shape_.crop_h,
-                                           (int32_t)rect.x, (int32_t)rect.y, rect.w, rect.h,
-                                           fv.fit == 1);
-            ps.window.x += shape_.crop_x;
-            ps.window.y += shape_.crop_y;
-        } else {
-            ps.window = speed_cover_window((int32_t)q.x, (int32_t)q.y, q.w, q.h, cfg_.video.w, cfg_.video.h,
-                                           (int32_t)rect.x, (int32_t)rect.y, rect.w, rect.h,
-                                           fv.fit == 1, panel_zoom_);
-        }
+        ps.window = guidance_window(q, shown, ps.cover);
         cr::LayerOptions plo;
         plo.target = card_target;
         plo.klass = "overlay";
         plo.contend = false;
         plo.guide_hold = cfg_.guide_hold;
         plo.yield = 1;
-        plo.x = (int)rect.x;
-        plo.y = (int)rect.y;
-        plo.w = rect.w;
-        plo.h = rect.h;
+        plo.x = (int)shown.x;
+        plo.y = (int)shown.y;
+        plo.w = shown.w;
+        plo.h = shown.h;
         plo.visible = false;
         ps.lo = plo;
         if (!ps.pod.plate) {
@@ -2094,7 +2142,7 @@ crk::QuadRect MapFeed::quad(uint32_t tw, uint32_t th, bool apply_hud_offset) con
     if (!pct) {
         q = crk::map_quad(tw, th, cfg_.video.w, cfg_.video.h);
     } else {
-        uint64_t w = (uint64_t)tw * (pct > kHudMaxPct ? kHudMaxPct : pct) / 100;
+        uint64_t w = (uint64_t)tw * std::min(pct, kHudMaxPct) / 100;
         uint64_t h = (w * cfg_.video.h + cfg_.video.w / 2) / cfg_.video.w;
         if (h > th) {
             h = th;
@@ -2230,6 +2278,19 @@ void MapFeed::set_hud_width(unsigned pct)
         return;
     /* the texture's size changes with it: a new layer at the new size */
     log_info("render: HUD map %u%% wide", pct);
+    keep_newest();
+    client_.drop(layer_);
+    layer_ = 0;
+    make_layer();
+}
+
+void MapFeed::set_hud_zoom(unsigned pct)
+{
+    if (!valid_hud_zoom(pct) || pct == cfg_.hud_zoom_pct)
+        return;
+    cfg_.hud_zoom_pct = pct;
+    if (!layer_ || !hud_square_.set() || !scaling_ || hosted())
+        return;
     keep_newest();
     client_.drop(layer_);
     layer_ = 0;
@@ -3169,6 +3230,8 @@ FeedStatus MapFeed::status(const std::string &decode, const std::string &stream)
     s.fullview_offset_y = cfg_.fullview.settings().offset_y;
     s.hud_width_pct = cfg_.hud_width_pct;
     s.hud_standard_width_pct = hud_square_.set() ? kHudMaxPct : 0;
+    if (layer_ && hud_square_.set() && scaling_ && !hosted())
+        s.hud_zoom_pct = cfg_.hud_zoom_pct;
     s.hud_offset_x = placed_x_;
     s.hud_keep_shown = cfg_.hud_keep_shown;
     s.hud_offset_y = placed_y_;

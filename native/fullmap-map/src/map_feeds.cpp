@@ -298,6 +298,15 @@ void MapFeeds::set_pod_shift(const PodShift &shift, const PodShift &map_shift)
         cluster_->set_pod_shift(shift, map_shift);
 }
 
+void MapFeeds::set_turn_card_size(unsigned pct)
+{
+    if (!valid_turn_card_size(pct))
+        return;
+    base_.turn_card_size_pct = pct;
+    if (cluster_)
+        cluster_->set_turn_card_size(pct);
+}
+
 void MapFeeds::set_pod_switch(const PodSwitch &sw)
 {
     sw_ = sw;
@@ -330,6 +339,15 @@ void MapFeeds::set_hud_width(unsigned pct)
     base_.hud_width_pct = pct;
     if (hud_)
         hud_->set_hud_width(pct);
+}
+
+void MapFeeds::set_hud_zoom(unsigned pct)
+{
+    if (!valid_hud_zoom(pct))
+        return;
+    base_.hud_zoom_pct = pct;
+    if (hud_)
+        hud_->set_hud_zoom(pct);
 }
 
 void MapFeeds::set_hud_offset(int dx, int dy)
@@ -535,12 +553,14 @@ FeedStatus MapFeeds::status(const std::string &decode, const std::string &stream
         s.hud_state = h.disabled ? "disabled" : h.state;
         s.hud_waiting_for_display = hud_on_ && !h.disabled && h.waiting_for_display;
         s.hud_standard_width_pct = h.hud_standard_width_pct;
+        s.hud_zoom_pct = h.hud_zoom_pct;
         if (!cluster_) {
             s.upload_cap_kb = h.upload_cap_kb;
             s.upload_reason = h.upload_reason;
         }
     }
     s.hud_width_pct = base_.hud_width_pct;
+    s.turn_card_size_pct = base_.turn_card_size_pct;
     s.hud_keep_shown = base_.hud_keep_shown;
     s.hud_test = hud_test_;
     s.hud_offset_x = hud_ ? hud_->hud_offset_x() : base_.hud_offset_x;

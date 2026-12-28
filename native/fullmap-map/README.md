@@ -372,6 +372,10 @@ bottom edge. A normal frame restores its original framing.
   off at the HUD's edges, and a larger saved size is held to it), the
   picture's shape kept; the app's **Size** slider steps it by 5 %.
   A new size is a new layer at that size.
+  On the compact ID7 HUD, 85 % fills the 304×120 map area between its cards.
+  **Map zoom** independently crops the source to magnify it from 100 % to
+  160 % in 10 % steps. The map area and both cards stay in place, and the
+  crop keeps the bottom of the usual view.
 - **Position** (`hud_offset_x`, `hud_offset_y`): pixels of the HUD's scene
   moved from the centre (+x right, +y down), held so the map stays whole
   inside the HUD (the status then reports the offset as far as it goes); the
@@ -1049,6 +1053,45 @@ and the other aapd builds in `AAPD_BINS` (paths separated by `:`); both
 are skipped without them. The repository
 carries no BMW binary. `test-firmware` runs the unit's own dlt-daemon, libdlt and
 dlt-receive from `ROOTFS`, an extracted root file system of the unit.
+
+### Offline panel bench and F40 profile
+
+From `native/fullmap-map`, `make test-panel-bench` runs the map feed
+against a fake renderer over a local Unix socket. It checks the ID7 panel,
+the calibrated F40 mask, the map-only F40 HUD at 480×240 and its layout
+when the renderer advertises 800×480. It also checks the profile installer
+in a temporary directory and holds the F40 panel back when its mask is
+unavailable. The normal host suite includes these checks.
+
+```sh
+make panel-bench
+build/host/panel_bench --profile vehicles/F40.conf --page trip --out build/f40-trip
+```
+
+The command prints the visible layer table and writes `f40-trip-panel.ppm`
+and `f40-trip-hud.ppm` under `build/`. The available BC pages are
+`trip`, `tpms`, `media`, `energy` and `off`. Images combine the BC
+and other native image textures with a synthetic map layout. The bench
+checks the outline and layer placement. It does not render custom GLSL,
+draw the BMW dials or emulate real display-service resets. The fake
+renderer and all BC data stay local to the bench process.
+[Bench source](https://github.com/rbkhrv/FULLMAP/tree/bc5b908b686e7160ce3663bd2ca332c53d08efb8/native/fullmap-map/tools)
+
+The optional F40 profile is selected through the existing
+`fullview-profile.sh install F40` command and applies when FULLMAP
+starts. Its own silhouette preserves clearance around the dial
+numerals, speed-limit sign and model badge. The F40's map quad is
+calibrated for a 1920×720 panel and stays fixed even with an older
+offset or aspect setting. The existing size slider crops the source
+picture within that quad. On the HUD, the map follows the target's
+reported dimensions with the F40's HUD cards disabled. `install ID7`
+selects the shipped ID7 profile again.
+
+The contributor checked the original profile and mask on one parked
+F40 M135i running FULLMAP 3.1.1 and Android Auto. The integrated profile
+uses the same mask and has been checked on the offline bench. CarPlay
+and other F40 instrument variants still need a vehicle test.
+[Original F40 contribution](https://github.com/atlanteg/FULLMAP/pull/1)
 
 ### License
 

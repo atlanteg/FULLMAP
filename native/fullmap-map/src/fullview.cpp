@@ -311,6 +311,7 @@ bool FullViewEngine::load_profile(const std::string &path, std::string *err)
     cfg.define("shape_mask", "");
     cfg.define("shape_mask_size", "");
     cfg.define("shape_mask_overlay", "0");
+    cfg.define("shape_mask_required", "0");
     cfg.define("panel_map_extension", "0");
     cfg.define("speed_window", "");
     cfg.define("speed_window_skew", "0");
@@ -684,6 +685,11 @@ bool FullViewEngine::load_profile(const std::string &path, std::string *err)
         return false;
     }
     p.shape_mask_overlay = v != 0;
+    if (!whole(cfg.str("shape_mask_required"), 0, 1, &v)) {
+        *err = "shape_mask_required must be 0 or 1";
+        return false;
+    }
+    p.shape_mask_required = v != 0;
     if (!whole(cfg.str("panel_map_extension"), 0, 1, &v)) {
         *err = "panel_map_extension must be 0 or 1";
         return false;
@@ -1225,6 +1231,18 @@ bool FullViewEngine::load_profile(const std::string &path, std::string *err)
         }
         band.feather = (unsigned)fe;
     }
+    if (p.shape_mask_required) {
+        if (p.shape_mask.empty() || p.shape_mask_overlay || !p.safe_area.set() ||
+            !p.safe_area.fits(p.display_w, p.display_h)) {
+            *err = "shape_mask_required needs a full silhouette mask and safe_rect";
+            return false;
+        }
+        std::ifstream mask(p.shape_mask, std::ios::binary | std::ios::ate);
+        if (!mask || mask.tellg() != static_cast<std::streamoff>(p.shape_mask_w) * p.shape_mask_h) {
+            *err = "required silhouette mask is unreadable or has the wrong size: " + p.shape_mask;
+            return false;
+        }
+    }
     profile_ = p;
     return true;
 }
@@ -1390,6 +1408,8 @@ FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint
             p.rect = MapRect{0, 0, tw, th};
             p.keep_aspect = false;
         }
+        if (profile_.shape_mask_required)
+            p.rect = profile_.safe_area;
         p.retain_cluster_elements = false;
         p.experimental = true;
         p.corner_radius = profile_.corner_radius;
@@ -1438,6 +1458,8 @@ FullViewPlan FullViewEngine::plan(uint32_t tw, uint32_t th, uint32_t tex_w, uint
                          settings_.keep_aspect, tex_w, tex_h);
     if (p.rect.w == 0 || p.rect.h == 0)
         p.rect = fitted(allowed, tex_w, tex_h, settings_.keep_aspect);
+    if (profile_.shape_mask_required)
+        p.rect = profile_.safe_area;
     p.corner_radius = profile_.corner_radius;
     p.shape = profile_.shape;
     if ((mode == FullViewMode::PanelSoft && settings_.speed_limit_shade) || !profile_.shape_mask_overlay) {

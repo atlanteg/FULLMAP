@@ -362,6 +362,7 @@ struct FullViewProfile {
     std::string shape_mask;
     uint32_t shape_mask_w = 0, shape_mask_h = 0;
     bool shape_mask_overlay = false;   /* multiply the existing contour by the mask */
+    bool shape_mask_required = false;  /* reject a panel without its full silhouette */
     bool panel_map_extension = false;
     /* A window cut in that mask over the factory speed readout, in mask
      * pixels. The panel draws over the gauges without taking them over, so

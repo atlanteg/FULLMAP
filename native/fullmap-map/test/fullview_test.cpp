@@ -140,6 +140,30 @@ int main()
     rect_is(testing_car.plan(1920, 720, 1088, 480).rect, 144, 32, 1632, 608,
             "G20 auto uses the ID7-wide inner-arc quad");
 
+    FullViewEngine f40;
+    check(f40.load_profile(source_root() + "vehicles/F40.conf", &err), "loads the F40 profile: " + err);
+    check(f40.profile().car_code == "F40" && f40.profile().compatibility == "testing",
+          "F40 is a separate, opt-in testing profile");
+    check(!f40.supports_soft_edge() && !f40.supports_map_extension(),
+          "F40 does not use ID7's optional panel-edge effects");
+    check(f40.set_offset(48, 36, &err) && f40.set_keep_aspect(true),
+          "previous offset and aspect settings can be read with F40");
+    for (const char *mode : {"auto", "panel-safe", "panel-soft", "panel-extended"}) {
+        check(f40.set_mode(mode, &err), std::string("F40 takes ") + mode + ": " + err);
+        const auto plan = f40.plan(1920, 720, 1280, 720);
+        rect_is(plan.rect, 144, 48, 1632, 672, std::string("F40 quad in ") + mode);
+        struct stat st;
+        check(f40.profile().shape_mask_required && plan.target == "panel" &&
+                  !plan.refine_panel_edge && !plan.extend_map_edge &&
+                  !plan.shape_mask_overlay && plan.shape_mask_w == 816 && plan.shape_mask_h == 336 &&
+                  stat(plan.shape_mask.c_str(), &st) == 0 && st.st_size == 816 * 336,
+              std::string("F40 uses its fixed silhouette in ") + mode);
+        check(plan.speed_pod.enabled && plan.guidance_pod.enabled && plan.trip_pod.enabled && plan.bc_pod.enabled,
+              std::string("F40 keeps all four panel cards in ") + mode);
+        check(!plan.guidance_pod.hud && !plan.trip_pod.hud && !plan.hud_mini && !plan.hud_square.set(),
+              std::string("F40 leaves the HUD to the map in ") + mode);
+    }
+
     /* The settled outline shows the stock CarPlay box: the map band of the
      * phone frame, centre-cropped by fit=cover into the bezier quad. The
      * speed is no longer a hole cut in the mask for the KOMBI's readout: we

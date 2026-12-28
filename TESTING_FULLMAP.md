@@ -1,5 +1,38 @@
 # FULLMAP validation
 
+## Official cluster-render socket test
+
+The map-feed suite can also run against the official renderer's
+`host_service`. It connects to a temporary Unix socket on fake display
+backends and exercises ID7 Soft edge at 120% with all three renderers.
+Turn View takes the cluster while the HUD stays on the same layer.
+The map resumes when Turn View releases the panel. A Dcsm2 loss then
+releases both FULLMAP layers and recovery keeps the panel locked.
+
+Use the official `cluster-render@0.11.5` source at
+`fde3b8c19a9be1e347c74876f7919c2b3504c736`. From the FULLMAP root, set
+`renderer` to the absolute path to that checkout's `native/cluster-render`
+directory and run in the Linux build environment:
+
+```sh
+make -C "$renderer" build/host/host_service
+make -C native/fullmap-map build/host/map_feed_test
+(
+    test_dir=$(mktemp -d)
+    mkfifo "$test_dir/commands"
+    exec 3<>"$test_dir/commands"
+    "$renderer/build/host/host_service" "$test_dir/render.sock" <&3 &
+    renderer_pid=$!
+    trap 'kill "$renderer_pid" 2>/dev/null; wait "$renderer_pid" 2>/dev/null; rm -rf "$test_dir"' EXIT
+    cd native/fullmap-map
+    ./build/host/map_feed_test --renderer-socket "$test_dir/render.sock"
+)
+```
+
+These checks cover the wire protocol and slot transitions with the fake
+display. Physical KOMBI recovery and actual shader timing require a vehicle
+or an instrument-cluster bench.
+
 ## Compatibility checks for “More map”
 
 - Check the actual renderer protocol, panel dimensions and map rectangle.

@@ -59,10 +59,11 @@ const OnlineApp = require('oap-sdk/src/core/OnlineApp.js');
 const logging = require('oap-sdk/src/logging/logging');
 const someipBuilders = require('oap-sdk/src/someip/someipBuilders');
 const i18n = require('./i18n.js');
-const { WazeClusterControl, ZOOM_STEP, SHOWN_ON, MAP_ZOOM_LEVELS, CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, MAP_COLOURS, ID7_PANEL_RENDERERS } =
+const { WazeClusterControl, ZOOM_STEP, SHOWN_ON, MAP_ZOOM_LEVELS, HUD_ZOOM_LEVELS, CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, MAP_COLOURS, ID7_PANEL_RENDERERS, TURN_CARD_SIZES } =
     require('./waze_cluster_control.js');
 const { LogsControl, ROWS: LOGS_ROWS } = require('./logs_control.js');
 const { qrPng } = require('./qr.js');
+const { turnCardPreview } = require('./turn_card_preview.js');
 const { ProfileSync, sessionReader } = require('./profile_sync.js');
 const speedSource = require('./speed_source.js');
 
@@ -85,6 +86,7 @@ const FULLMAP_LANGUAGE_NAME = 'wocFullmapLanguage';
 const OVERSPEED_ALERT_NAME = 'wocOverspeedAlert';
 const PROFILE_NAME = 'wocProfile';
 const HUD_SIZE_NAME = 'wocHudSize';
+const HUD_ZOOM_NAME = 'wocHudZoom';
 const HUD_POS_NAME = 'wocHudPos';
 const HUD_MOVE_NAMES = { left: 'wocHudLeft', right: 'wocHudRight', up: 'wocHudUp', down: 'wocHudDown' };
 const HUD_CENTRE_NAME = 'wocHudCentre';
@@ -98,6 +100,9 @@ const FULLVIEW_CAR_NAME = 'wocFullviewCar';
 const HEAD_CARDS_NAME = 'wocHeadCards';
 const HEAD_CARPLAY_NAME = 'wocHeadCarPlay';
 const CARD_ON_NAMES = { speed: 'wocCardSpeed', turn: 'wocCardTurn', trip: 'wocCardTrip', bc: 'wocCardBc' };
+const TURN_CARD_SIZE = 'wocTurnCardSize';
+const TURN_CARD_PREVIEW_LABEL = 'wocTurnCardPreviewLabel';
+const TURN_CARD_PREVIEW = 'wocTurnCardPreview';
 const MAP_COLOURS_NAME = 'wocMapColours';
 const CARD_PRESET_NAME = 'wocCardPreset';
 const CARD_WHICH_NAME = 'wocCardWhich';
@@ -147,6 +152,7 @@ const HMI_CONTEXT = ['de.bmw.infotainment.hmi.hmicontext.HMIContext', 'HMI_CID']
 const { t } = i18n;
 const QR_DIR = path.join(fs.existsSync('/dev/shm') ? '/dev/shm' : os.tmpdir(),
     `atlanteg_fullmap_qr_${typeof process.getuid === 'function' ? process.getuid() : 'x'}`);
+let nextGraphicFile = 0;
 
 /* A line as one row: no line breaks, at most ROW_CHARS characters. */
 function oneRow(line) {
@@ -174,7 +180,8 @@ class WazeClusterApp extends OnlineApp {
         this._pages = { main: false, cards: false, hud: false, logs: false, about: false };
         this._shownPage = 'main';   /* the page last shown, which shows again when the app does */
         this._hideTimer = null;
-        this._qr = { url: undefined, file: null, chain: Promise.resolve() };
+        this._qr = { value: undefined, file: null, chain: Promise.resolve() };
+        this._turnPreview = { value: undefined, file: null, chain: Promise.resolve() };
         this._sawForeground = false;
         /* the card the Move buttons act on: the page's own choice, never sent */
         this._cardWhich = CARD_NAMES[0];
@@ -283,6 +290,9 @@ class WazeClusterApp extends OnlineApp {
         this._components[MAP_COLOURS_NAME] = rhmi.getByName(MAP_COLOURS_NAME);
         this._components[PANEL_RENDERER_NAME] = rhmi.getByName(PANEL_RENDERER_NAME);
         this._components[PANEL_RENDERER_HINT] = rhmi.getByName(PANEL_RENDERER_HINT);
+        [HUD_ZOOM_NAME, TURN_CARD_SIZE, TURN_CARD_PREVIEW_LABEL, TURN_CARD_PREVIEW].forEach((name) => {
+            this._components[name] = rhmi.getByName(name);
+        });
         const missing = names.filter((name) => !this._components[name]);
         if (missing.length) {
             return Promise.reject(new Error(`uiDescription lacks ${missing.join(', ')}`));
@@ -353,6 +363,13 @@ class WazeClusterApp extends OnlineApp {
                 setImmediate(() => this._render());
             }
         });
+        if (this._components[HUD_ZOOM_NAME]) {
+            this._components[HUD_ZOOM_NAME].on('action', (ev) => this._press(HUD_ZOOM_NAME, () => {
+                delete this._written[`cell:${HUD_ZOOM_NAME}:SelectedItem`];
+                this._control.setHudZoom(HUD_ZOOM_LEVELS[ev && ev.row]);
+                this._render();
+            }));
+        }
         Object.keys(HUD_MOVE_NAMES).forEach((dir) => this._bind(HUD_MOVE_NAMES[dir], () => this._control.moveHud(dir)));
         this._bind(HUD_CENTRE_NAME, () => this._control.centreHud());
         /* The cards: a box's tick is patchd's answer, not the press, so it
@@ -374,6 +391,13 @@ class WazeClusterApp extends OnlineApp {
             this._control.setCardPreset(CARD_PRESETS[ev && ev.row]);
             this._render();
         }));
+        if (this._components[TURN_CARD_SIZE]) {
+            this._components[TURN_CARD_SIZE].on('action', (ev) => this._press(TURN_CARD_SIZE, () => {
+                delete this._written[`cell:${TURN_CARD_SIZE}:SelectedItem`];
+                this._control.setTurnCardSize(TURN_CARD_SIZES[ev && ev.row]);
+                this._render();
+            }));
+        }
         this._components[CARD_WHICH_NAME].on('action', (ev) => this._press(CARD_WHICH_NAME, () => {
             delete this._written[`cell:${CARD_WHICH_NAME}:SelectedItem`];
             let picked = CARD_NAMES[ev && ev.row] || CARD_NAMES[0];
@@ -443,7 +467,8 @@ class WazeClusterApp extends OnlineApp {
         rhmi.on('restoreHmi', () => {
             logger.info('RESTORE_HMI: re-pushing page content');
             this._written = {};
-            this._qr.url = undefined;
+            this._qr.value = undefined;
+            this._turnPreview.value = undefined;
             this._render();
             this._renderLogs();
         });
@@ -590,6 +615,8 @@ class WazeClusterApp extends OnlineApp {
                 this._setVisible(false);
             }, HIDE_SETTLE_MS);
         }
+        if (page === 'cards')
+            this._renderTurnCardPreview();
     }
 
     _setVisible(visible) {
@@ -769,6 +796,13 @@ class WazeClusterApp extends OnlineApp {
             this._writeCell(HUD_SIZE_NAME, 'Value', c.hudSizeStep(), 'SInt', 0);
         }
         this._setEnabled(HUD_SIZE_NAME, adjust);
+        const zoom = c.hudZoom();
+        if (this._components[HUD_ZOOM_NAME]) {
+            this._writeDropDown(HUD_ZOOM_NAME, t('Map zoom'), HUD_ZOOM_LEVELS.map((pct) => t('{0} %', pct)),
+                HUD_ZOOM_LEVELS.indexOf(zoom));
+            this._setVisibleComp(HUD_ZOOM_NAME, zoom !== null);
+            this._setEnabled(HUD_ZOOM_NAME, adjust && zoom !== null);
+        }
         this._write(HUD_POS_NAME, c.hudPositionText());
         Object.values(HUD_MOVE_NAMES).forEach((n) => this._setEnabled(n, adjust));
         this._setEnabled(HUD_CENTRE_NAME, c.canCentreHud());
@@ -839,6 +873,14 @@ class WazeClusterApp extends OnlineApp {
             this._setSelected(box, c.cardOn(name) === true);
             this._setEnabled(box, cards && !(isStock && name === 'speed') && c.cardOn(name) !== null);
         });
+        const turnCardSize = c.turnCardSize();
+        if (this._components[TURN_CARD_SIZE]) {
+            this._writeDropDown(TURN_CARD_SIZE, t('Turn card size'),
+                TURN_CARD_SIZES.map((pct) => `${pct} %`), TURN_CARD_SIZES.indexOf(turnCardSize));
+            this._setVisibleComp(TURN_CARD_SIZE, turnCardSize !== null);
+            this._setEnabled(TURN_CARD_SIZE, c.canSetTurnCardSize());
+        }
+        this._renderTurnCardPreview();
         this._writeDropDown(CARD_PRESET_NAME, t('Dashboard'),
             CARD_PRESETS.map((name) => t(CARD_PRESET_WORDS[name])), CARD_PRESETS.indexOf(c.cardPreset()));
         this._setEnabled(CARD_PRESET_NAME, cards && CARD_PRESETS.indexOf(c.cardPreset()) >= 0);
@@ -876,15 +918,32 @@ class WazeClusterApp extends OnlineApp {
         }
     }
 
-    /* Writes url's QR code (none: a blank square) as a new file and shows it,
-     * then removes the one it replaced. */
+    _renderTurnCardPreview() {
+        if (!this._components[TURN_CARD_PREVIEW] || !this._components[TURN_CARD_PREVIEW_LABEL])
+            return;
+        const pct = this._control.turnCardSize();
+        const visible = this._visible && this._shownPage === 'cards' && this._pages.cards && pct !== null;
+        this._write(TURN_CARD_PREVIEW_LABEL, t('Turn card preview (sample)'));
+        this._setVisibleComp(TURN_CARD_PREVIEW_LABEL, visible);
+        this._setVisibleComp(TURN_CARD_PREVIEW, visible);
+        if (visible)
+            this._showGraphic(this._turnPreview, TURN_CARD_PREVIEW, 'turn', pct, () => turnCardPreview(pct));
+    }
+
     _showQr(url) {
+        return this._showGraphic(this._qr, LOGS_QR, 'qr', url, () => qrPng(url).png);
+    }
+
+    /* Replace an RHMI image, then retire its previous file and handle. */
+    _showGraphic(state, component, prefix, value, makePng) {
         const rhmi = this.rhmiApplication;
-        if (this._qr.url === url || !rhmi) {
-            return this._qr.chain;
+        if (state.value === value || !rhmi) {
+            return state.chain;
         }
-        this._qr.url = url;
-        this._qr.chain = this._qr.chain.then(() => {
+        state.value = value;
+        state.chain = state.chain.then(() => {
+            if (this._shutdownPromise)
+                return;
             /* the HMI reads the picture: the folder and the file world-readable */
             try {
                 fs.mkdirSync(QR_DIR);
@@ -894,23 +953,38 @@ class WazeClusterApp extends OnlineApp {
                 }
             }
             fs.chmodSync(QR_DIR, 0o755);
-            const file = path.join(QR_DIR, `qr_${Date.now()}.png`);
-            fs.writeFileSync(file, qrPng(url).png);
-            fs.chmodSync(file, 0o644);
+            const file = path.join(QR_DIR, `${prefix}_${process.pid}_${++nextGraphicFile}.png`);
             const bundle = rhmi.getResourceBundle();
-            const old = this._qr.file;
-            return Promise.resolve(bundle.createResourceHandles([file]))
-                .then(() => this._components[LOGS_QR].setValue(0, 'Graphic', file, 'ResourceId'))
+            const old = state.file;
+            let createdFile = false;
+            return Promise.resolve().then(() => {
+                const png = makePng();
+                const fd = fs.openSync(file, 'wx', 0o644);
+                createdFile = true;
+                try {
+                    fs.writeFileSync(fd, png);
+                    fs.fchmodSync(fd, 0o644);
+                } finally {
+                    fs.closeSync(fd);
+                }
+                return bundle.createResourceHandles([file]);
+            })
+                .then(() => this._components[component].setValue(0, 'Graphic', file, 'ResourceId'))
                 .then(() => rhmi.flush())
                 .then(() => {
-                    this._qr.file = file;
+                    state.file = file;
                     return old ? this._retireQr(bundle, old) : undefined;
+                })
+                .catch((err) => {
+                    if (!createdFile) throw err;
+                    return this._retireQr(bundle, file).then(() => { throw err; });
                 });
         }).catch((err) => {
-            this._qr.url = undefined;
-            logger.warn(`QR code failed: ${err && err.message}`);
+            if (state.value === value)
+                state.value = undefined;
+            logger.warn(`${component} image failed: ${err && err.message}`);
         });
-        return this._qr.chain;
+        return state.chain;
     }
 
     _retireQr(bundle, file) {
@@ -928,7 +1002,7 @@ class WazeClusterApp extends OnlineApp {
 
     _removeStaleQr() {
         try {
-            fs.readdirSync(QR_DIR).filter((n) => /^qr_\d+\.png$/.test(n))
+            fs.readdirSync(QR_DIR).filter((n) => /^(?:qr|turn)_\d+(?:_\d+)?\.png$/.test(n))
                 .forEach((n) => fs.unlinkSync(path.join(QR_DIR, n)));
         } catch (e) {
             /* no folder yet */
@@ -946,14 +1020,16 @@ class WazeClusterApp extends OnlineApp {
         this._control.close();
         this._logs.close();
         this._profiles.stop();
-        if (this._qr.file) {
-            try {
-                fs.unlinkSync(this._qr.file);
-            } catch (e) {
-                /* gone already */
-            }
-        }
-        this._shutdownPromise = Promise.resolve()
+        this._shutdownPromise = Promise.all([this._qr.chain, this._turnPreview.chain])
+            .then(() => {
+                [this._qr.file, this._turnPreview.file].filter(Boolean).forEach((file) => {
+                    try {
+                        fs.unlinkSync(file);
+                    } catch (e) {
+                        /* gone already */
+                    }
+                });
+            })
             .then(() => this.destroyBundles().catch((err) =>
                 logger.info(`destroyBundles: ${err && err.message}`)))
             .then(() => process.exit(0));

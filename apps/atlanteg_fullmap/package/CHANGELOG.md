@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 3.1.24
+
+- Zoom the map from 100% to 160% on a compact ID7 HUD while keeping its map area and guidance cards in place.
+- Adjust the cluster turn card from 75% to 150% and preview its size in the Widgets menu. The driver profile remembers the size.
+- Add an optional BMW F40 profile with its own map contour and a map-only 480×240 HUD.
+- Reuse the media widget's background and artwork when its playback position changes.
+
 ## 3.1.23
 
 - On compatible ID7 clusters, suggest either alternative renderer when fullscreen is selected, the Normal renderer is active and fullscreen protection has locked the panel.

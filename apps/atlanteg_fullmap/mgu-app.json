@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "atlanteg_fullmap",
-  "version": "3.1.23",
+  "version": "3.1.24",
   "tree": "package",
   "modules": [
     "src/atlanteg_fullmap.js",
@@ -10,6 +10,7 @@
     "src/waze_cluster_control.js",
     "src/logs_control.js",
     "src/qr.js",
+    "src/turn_card_preview.js",
     "src/qrcodegen.js",
     "src/profile_sync.js",
     "src/speed_source.js"

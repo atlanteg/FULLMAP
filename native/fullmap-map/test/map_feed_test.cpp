@@ -88,6 +88,7 @@
 #include "../src/map_feeds.h"
 #include "../src/atlas_scale.h"
 #include "../src/fullmap_locale.h"
+#include "../src/turnview_yield.h"
 
 using namespace woc;
 
@@ -1813,12 +1814,20 @@ static void id7_guidance_visibility_and_crop()
 
     std::vector<uint8_t> spare;
     const std::vector<uint8_t> f1632((size_t)1632 * (720 + 360), 96);
+    bool hud_landmarks = false;
     const auto pump = [&](int64_t ms, bool send_new, bool send_repeats = true) {
         for (int64_t t = 0; t < ms; t += 10) {
             b.now += 10;
             if (t % 70 == 0 && (send_new || send_repeats)) {
                 if (send_new) {
                     spare = f1632;
+                    if (hud_landmarks) {
+                        std::fill(spare.begin() + 1632 * 720, spare.end(), 128);
+                        for (unsigned y = 400; y < 480; ++y)
+                            std::fill_n(spare.begin() + y * 1632 + 784, 96, 224);
+                        for (unsigned y = 675; y < 692; ++y)
+                            std::fill_n(spare.begin() + y * 1632 + 784, 96, 192);
+                    }
                     spare[(size_t)((b.now / 70) % 200 + 60) * 1632] ^= 0x80;
                     feeds.offer(&spare, (uint64_t)b.now, b.now);
                 } else {
@@ -1863,6 +1872,28 @@ static void id7_guidance_visibility_and_crop()
        h_turn->params.rect.x == 368 && h_turn->params.rect.y == 196 &&
        h_trip && h_trip->params.visible &&
        h_trip->params.rect.x == 368 && h_trip->params.rect.y == 310);
+    if (p_turn && p_trip && h_turn) {
+        const auto turn = p_turn->params.rect;
+        const auto turn_id = p_turn->id();
+        const auto trip_id = p_trip->id();
+        const auto hud_id = h_turn->id();
+        const int panel_socket = feeds.cluster()->fd();
+        feeds.set_turn_card_size(150);
+        pump(250, false);
+        const auto *larger = find_layer(1, "video", 624, 198);
+        const auto *trip = find_layer(1, "video", 480, 68);
+        const auto *hud = find_layer(2, "image", 304, 80);
+        ok("id7 e2e: range endpoint scales only the cluster turn layer around its top centre",
+           larger && larger->id() == turn_id && larger->params.visible &&
+           larger->params.rect.x + 312 == turn.x + 208 && larger->params.rect.y == turn.y &&
+           trip && trip->id() == trip_id && hud && hud->id() == hud_id &&
+           feeds.cluster()->fd() == panel_socket && feeds.status("decode").turn_card_size_pct == 150);
+        feeds.set_turn_card_size(100);
+        pump(250, false);
+        p_turn = find_layer(1, "video", 416, 132);
+        ok("id7 e2e: 100 percent restores the same turn layer and its profile geometry",
+           p_turn && p_turn->id() == turn_id && p_turn->params.rect.x == turn.x && p_turn->params.rect.y == turn.y);
+    }
 
     const auto snapshot = [&](const char *target, const crs::Layer *widget) {
         const auto *pixels = shown_pixels(b.gpu.graph(target), widget);
@@ -1966,8 +1997,9 @@ static void id7_guidance_visibility_and_crop()
     };
     feeds.set_hud(true);
     pump(1200, true);
-    ok("id7 HUD map: Standard fills the profiled area at the slider maximum",
-       hud_content_at(368, 196, 304, 120) && feeds.status("decode").hud_standard_width_pct == 85);
+    ok("id7 HUD map: Standard fills the profiled area and offers separate zoom",
+       hud_content_at(368, 196, 304, 120) && feeds.status("decode").hud_standard_width_pct == 85 &&
+       feeds.status("decode").hud_zoom_pct == 100);
     feeds.set_hud_width(40);
     pump(1000, true);
     h_turn = find_layer(2, "image", 304, 80);
@@ -1985,6 +2017,7 @@ static void id7_guidance_visibility_and_crop()
     feeds.set_hud_width(20);
     pump(1000, true);
     ok("id7 HUD map: the smallest setting keeps a usable video texture", hud_content_at(480, 240, 80, 32));
+    hud_landmarks = true;
     feeds.set_hud_width(85);
     pump(1000, true);
     ok("id7 HUD map: 85% restores the full profiled area", hud_content_at(368, 196, 304, 120));
@@ -1995,6 +2028,36 @@ static void id7_guidance_visibility_and_crop()
                 return layer;
         return nullptr;
     };
+    const std::vector<uint8_t> hud_normal = snapshot("hud", content(2));
+    feeds.set_hud_zoom(160);
+    pump(1000, true);
+    const std::vector<uint8_t> hud_zoomed = snapshot("hud", content(2));
+    h_turn = find_layer(2, "image", 304, 80);
+    h_trip = find_layer(2, "image", 304, 44);
+    const auto bright_pixels = [](const std::vector<uint8_t> &packed, unsigned first_row, unsigned threshold) {
+        unsigned count = 0;
+        if (packed.size() != crk::block_bytes(304, 120))
+            return count;
+        for (unsigned y = first_row; y < 120; ++y) {
+            for (unsigned x = 0; x < 304; ++x) {
+                uint8_t rgb[3];
+                crk::block_rgb(packed.data(), 304, x, y, rgb);
+                count += rgb[0] > threshold;
+            }
+        }
+        return count;
+    };
+    ok("id7 HUD zoom: larger landmarks, bottom marker retained, the map and cards stay in their boxes",
+       hud_content_at(368, 196, 304, 120) && feeds.status("decode").hud_width_pct == 85 &&
+       feeds.status("decode").hud_zoom_pct == 160 &&
+       h_turn && h_turn->params.rect.x == 368 && h_turn->params.rect.y == 116 &&
+       h_trip && h_trip->params.rect.x == 368 && h_trip->params.rect.y == 316 &&
+       bright_pixels(hud_normal, 0, 220) > 0 &&
+       bright_pixels(hud_zoomed, 0, 220) > bright_pixels(hud_normal, 0, 220) &&
+       bright_pixels(hud_zoomed, 110, 175) > 0);
+    hud_landmarks = false;
+    feeds.set_hud_zoom(100);
+    pump(1000, true);
     const uint32_t hud_ref = content(2) ? content(2)->id() : 0;
     const uint32_t panel_ref = content(1) ? content(1)->id() : 0;
     const int initial_socket = feeds.cluster()->fd();
@@ -2089,6 +2152,26 @@ static void id7_guidance_visibility_and_crop()
     ok("id7 e2e: stock bottom-aligned crop-zoom scales frames cleanly",
        feeds.cluster() && feeds.cluster()->scaled_frames() > 0 &&
        m_turn && m_turn->params.visible && m_trip && m_trip->params.visible);
+    if (m_turn && m_trip) {
+        const auto turn_id = m_turn->id();
+        const auto trip_id = m_trip->id();
+        PodShift map_shift;
+        map_shift.turn_dx = -4096;
+        map_shift.turn_dy = 4096;
+        feeds.set_pod_shift({}, map_shift);
+        feeds.set_turn_card_size(75);
+        pump(250, false);
+        const auto *smaller = find_layer(0, "video", 312, 96);
+        const auto *trip = find_layer(0, "video", 480, 60);
+        ok("id7 e2e: Standard turn card stays inside its cropped map target at 75 percent",
+           smaller && smaller->id() == turn_id && smaller->params.visible &&
+           smaller->params.rect.x >= 0 && smaller->params.rect.x + 312 <= 1088 &&
+           smaller->params.rect.y >= 0 && smaller->params.rect.y + 96 <= 480 &&
+           trip && trip->id() == trip_id && feeds.cluster()->presentation().target == "map");
+        feeds.set_turn_card_size(149);
+        ok("id7 e2e: invalid size keeps the previously accepted 75 percent",
+           feeds.status("decode").turn_card_size_pct == 75);
+    }
     const std::string stock_target = feeds.cluster()->presentation().target;
     const uint32_t stock_ref = feeds.cluster()->presentation().layer;
     const int stock_socket = feeds.cluster()->fd();
@@ -2218,10 +2301,136 @@ static void shared_renderer_lifecycle()
     unlink(path.c_str());
 }
 
-int main()
+/* Run the FULLMAP client against a separately built official host_service.
+ * The ordinary suite above uses the vendored renderer and inspects its
+ * graphs directly. This checks the same client over the public socket. */
+static void official_renderer_contract(const std::string &socket)
+{
+    const auto until = [](int64_t timeout, const auto &step, const auto &ready) {
+        const int64_t end = cld::now_ms() + timeout;
+        do {
+            step(cld::now_ms());
+            if (ready())
+                return true;
+            ::poll(nullptr, 0, 10);
+        } while (cld::now_ms() < end);
+        return false;
+    };
+    cr::Client observer("fullmap-contract", socket);
+    const bool host = until(2500, [&](int64_t now) { observer.poll(now); },
+                            [&] { return observer.connected(); }) && observer.backend == "host";
+    ok("official renderer: the socket belongs to a host test backend", host);
+    if (!host)
+        return;
+
+    FeedConfig config;
+    config.socket = socket;
+    config.target = "panel";
+    config.video.w = 1632;
+    config.video.h = 608;
+    config.guide_hold = false;
+    std::string err;
+    const bool prepared = config.fullview.load_profile("vehicles/ID7.conf", &err) &&
+                          config.fullview.set_mode("panel-soft", &err) &&
+                          config.fullview.set_panel_scale_pct(120, &err);
+    ok("official renderer: load ID7 Soft edge at 120%", prepared);
+    if (!prepared)
+        return;
+    config.fullview.set_speed_limit_shade(true);
+    const auto presented = [](const MapFeed *feed, const char *target) {
+        if (!feed)
+            return false;
+        const auto info = feed->presentation();
+        return info.target == target && info.layer_state == "shown" && info.frame_submitted;
+    };
+
+    for (const auto renderer : {Id7PanelRenderer::Default, Id7PanelRenderer::Compatibility, Id7PanelRenderer::AuraMap}) {
+        config.id7_panel_renderer = renderer;
+        MapFeeds feeds(config, true, true, 10);
+        feeds.set_stream(true, false, Picture::Shown);
+        std::vector<uint8_t> frame(config.video.w * config.video.h * 3 / 2, 128);
+        feeds.offer(&frame, 1, cld::now_ms());
+
+        TurnViewYield yield(true);
+        cr::Client camera("iteriodev-turnview", socket);
+        unsigned snapshot = 0;
+        std::string report;
+        observer.on_status = [&](const std::string &text) {
+            report = text;
+            yield.observe(text, std::to_string(++snapshot), cld::now_ms());
+        };
+        int64_t next = 0;
+        uint64_t frame_id = 1;
+        bool cluster_enabled = true;
+        const auto step = [&](int64_t now) {
+            observer.poll(now);
+            camera.poll(now);
+            if (cluster_enabled != yield.cluster_enabled()) {
+                cluster_enabled = yield.cluster_enabled();
+                feeds.set_cluster(cluster_enabled);
+            }
+            if (now >= next) {
+                next = now + 100;
+                observer.request_status();
+                feeds.repeat(++frame_id, now);
+            }
+            feeds.poll(now);
+        };
+        const auto panel_and_hud = [&] {
+            return feeds.cluster() && feeds.cluster()->id7_panel_layer() &&
+                   presented(feeds.cluster(), "panel") && presented(feeds.hud_feed(), "hud");
+        };
+        const char *name = renderer == Id7PanelRenderer::Default ? "Normal" :
+            renderer == Id7PanelRenderer::Compatibility ? "previous shaders" : "no bitmap mask";
+        const bool showing = until(7500, step, panel_and_hud);
+        ok((std::string("official renderer: panel and HUD show with ") + name).c_str(), showing);
+        if (showing && renderer == Id7PanelRenderer::AuraMap) {
+            const uint32_t hud_layer = feeds.hud_feed()->presentation().layer;
+            const auto same_hud = [&] {
+                return presented(feeds.hud_feed(), "hud") &&
+                       feeds.hud_feed()->presentation().layer == hud_layer;
+            };
+            cr::LayerOptions overlay;
+            overlay.target = "panel";
+            overlay.w = overlay.h = 16;
+            overlay.exclusive = true;
+            overlay.z = 100;
+            cr::ImageOptions image;
+            image.w = image.h = 16;
+            const uint32_t ref = camera.image(overlay, image);
+            const std::vector<uint8_t> pixels(16 * 16 * 4, 255);
+            const bool sent = ref && camera.pixels(ref, {}, pixels.data(), pixels.size());
+            ok("official renderer: Turn View yields the cluster and leaves the HUD running",
+               sent && until(5000, step, [&] { return yield.paused() && !feeds.cluster() && same_hud(); }));
+            camera.drop(ref);
+            ok("official renderer: the panel resumes after Turn View with the same HUD layer",
+               until(7500, step, [&] { return !yield.paused() && panel_and_hud() && same_hud(); }));
+            const bool locked = feeds.update_panel_access(Dcsm2Link::Lost, true);
+            feeds.update_panel_access(Dcsm2Link::Ready, true);
+            const unsigned last_snapshot = snapshot;
+            ok("official renderer: loss protection releases both layers and link recovery leaves fullscreen locked",
+               locked && until(3000, step, [&] {
+                   return snapshot > last_snapshot && feeds.panel_access() == PanelAccess::Locked &&
+                          !feeds.cluster() && !feeds.hud_feed() &&
+                          report.find(" of fullmap-map on ") == std::string::npos;
+               }));
+        }
+        observer.on_status = {};
+    }
+}
+
+int main(int argc, char **argv)
 {
     signal(SIGPIPE, SIG_IGN);
     setvbuf(stdout, nullptr, _IONBF, 0);
+    if (argc == 3 && std::string(argv[1]) == "--renderer-socket") {
+        official_renderer_contract(argv[2]);
+        return failures ? 1 : 0;
+    }
+    if (argc != 1) {
+        std::fprintf(stderr, "Usage: %s [--renderer-socket HOST_SERVICE_SOCKET]\n", argv[0]);
+        return 2;
+    }
     shared_renderer_lifecycle();
     hosting();
     Rig r;

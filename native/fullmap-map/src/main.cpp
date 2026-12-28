@@ -160,10 +160,12 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"guide_disabled\":" + (s.guide_disabled ? "1" : "0") +
            ",\"phone_layout\":" + (phone_layout ? "1" : "0") +
            ",\"phone_turn_card\":" + (phone_turn_card ? "1" : "0") +
+           ",\"turn_card_size_pct\":" + std::to_string(s.turn_card_size_pct) +
            ",\"cluster\":" + (s.cluster ? "1" : "0") +
            ",\"turnview_paused\":" + (turnview_paused ? "1" : "0") + ",\"hud\":" + (s.hud ? "1" : "0") + ",\"hud_state\":" + json_escape(s.hud_state) +
            ",\"hud_waiting_for_display\":" + (s.hud_waiting_for_display ? "1" : "0") +
            ",\"hud_width_pct\":" + std::to_string(s.hud_width_pct) +
+           ",\"hud_zoom_pct\":" + std::to_string(s.hud_zoom_pct) +
            ",\"hud_standard_width_pct\":" + std::to_string(s.hud_standard_width_pct) +
            ",\"hud_x\":" + std::to_string(s.hud_offset_x) + ",\"hud_y\":" + std::to_string(s.hud_offset_y) +
            /* The app's Full view section reads these and nothing else: it
@@ -1059,6 +1061,8 @@ int serve(Config cfg)
     PodLayout layout = fc.fullview.profile().layout;
     feed.set_pod_shift(layout.shift(false), layout.shift(true));
     feed.set_pod_switch(layout.cards);
+    feed.set_turn_card_size(layout.turn_card_size_pct);
+    feed.set_hud_zoom(layout.hud_zoom_pct);
     const std::string phone_card_path = cfg.str("state_file").empty() ? std::string() : cfg.str("state_file") + ".phone_card";
     bool phone_turn_card = true;
     {
@@ -1226,12 +1230,16 @@ int serve(Config cfg)
                     log_warn("layout: %s cannot be read; kept the last good places", lpath.c_str());
                 } else {
                     PodLayout next = layout;
+                    next.turn_card_size_pct = 100;
+                    next.hud_zoom_pct = 100;
                     if (apply_pod_layout_text(text, &next, &lerr)) {
                         layout = next;
                         const PodShift s = layout.shift(false);
                         const PodShift ms = layout.shift(true);
                         feed.set_pod_shift(s, ms);
                         feed.set_pod_switch(layout.cards);
+                        feed.set_turn_card_size(layout.turn_card_size_pct);
+                        feed.set_hud_zoom(layout.hud_zoom_pct);
                         log_info("layout: %s: preset %s, cards at speed %+d,%+d turn %+d,%+d trip %+d,%+d; "
                                  "on %d%d%d",
                                  lpath.c_str(), layout.preset.c_str(), s.speed_dx, s.speed_dy, s.turn_dx,

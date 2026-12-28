@@ -339,10 +339,11 @@ function checkShippedLayout() {
             'wocProfile', 'wocRestart', 'wocRestartStatus', 'wocCapture', 'wocCaptureStatus', 'wocLogsSave',
             'wocLogsUsb', 'wocLogsStatus', 'wocLogsQr', 'wocLogsUrl', 'wocLogsRow1', 'wocLogsRow2',
             'wocLogsRow3', 'wocLogsRow4', 'wocLogsRow5'],
-        3: ['wocCardsTitle', 'wocHeadCards', 'wocCardPreset', 'wocCardSpeed', 'wocCardTurn', 'wocCardTrip',
+        3: ['wocCardsTitle', 'wocHeadCards', 'wocCardPreset', 'wocCardSpeed', 'wocCardTurn',
+            'wocTurnCardSize', 'wocTurnCardPreviewLabel', 'wocTurnCardPreview', 'wocCardTrip',
             'wocCardBc', 'wocCardWhich', 'wocCardAt', 'wocCardLeft', 'wocCardRight', 'wocCardUp',
             'wocCardDown', 'wocCardReset'],
-        4: ['wocHudTitle', 'wocHeadHud', 'wocHud', 'wocHudKeep', 'wocHudSize', 'wocHudPos', 'wocHudLeft',
+        4: ['wocHudTitle', 'wocHeadHud', 'wocHud', 'wocHudKeep', 'wocHudSize', 'wocHudZoom', 'wocHudPos', 'wocHudLeft',
             'wocHudRight', 'wocHudUp', 'wocHudDown', 'wocHudCentre'],
         5: ['wocAboutTitle', 'wocAboutVersion', 'wocAboutCredit']
     };
@@ -387,13 +388,15 @@ function checkShippedLayout() {
         wocPanelRenderer: ['Normal', 'Option 2: previous shaders', 'Option 3: no bitmap mask'],
         wocMapScale: ['100 %', '120 %', '140 %', '160 %'],
         wocCardPreset: ['No badge', 'M badge', 'Attention camera', 'Both'],
+        wocTurnCardSize: Array.from({ length: 16 }, (_, i) => `${75 + 5 * i} %`),
+        wocHudZoom: Array.from({ length: 7 }, (_, i) => `${100 + 10 * i} %`),
         wocCardWhich: ['Speed card', 'Turn card', 'Trip bar']
     };
     Object.keys(choices).forEach((name) => {
         const desc = byName[name].desc;
         assert.strictEqual(widgets[name], dropdown, name);
         assert(desc.cells.HeaderText.value, `${name} has a heading`);
-        assert.strictEqual(desc.cells.SelectedItem.value, 0, name);
+        assert.strictEqual(desc.cells.SelectedItem.value, name === 'wocTurnCardSize' ? 5 : 0, name);
         assert.deepStrictEqual(desc.rows.map((row) => row.ItemText.value), choices[name], name);
     });
     ['wocGuide', 'wocOverspeedAlert', 'wocProfile', 'wocHudKeep', 'wocLogsUsb', 'wocCardSpeed', 'wocCardTurn',
@@ -402,6 +405,8 @@ function checkShippedLayout() {
     assert.deepStrictEqual(['MinValue', 'MaxValue', 'NumberOfSteps'].map((key) => byName.wocHudSize.desc.rows[0][key].value),
         [0, HUD_SIZE_STEPS, HUD_SIZE_STEPS], 'the slider: one step for each 5 %');
     assert.strictEqual(widgets.wocLogsQr, 'LT_Label_1Graphic_Scalable');
+    assert.strictEqual(widgets.wocTurnCardPreview, 'LT_Label_1Graphic_Scalable');
+    assert.strictEqual(byName.wocTurnCardPreview.desc.properties.Focusable.value, 0);
     assert.strictEqual(APP_JSON.application.entryPoints.length, 1);
     console.log('ok   SDK and XML agree on the five pages, their rows, controls and Back targets');
 }
@@ -661,6 +666,57 @@ async function main() {
         await until('widget controls ready', () => byName.wocNavCards.enabled && byName.wocCardRight.enabled);
         byName.wocNavCards.press();
         await until('Widgets opened', () => rhmi.opened.includes('ST_OnlineApps_FullmapCards'));
+        const cardsState = byName.ST_OnlineApps_FullmapCards;
+        const turnSize = byName.wocTurnCardSize, turnPreview = byName.wocTurnCardPreview;
+        assert(!turnSize.visible, 'older engines do not offer turn card sizing');
+        mode.turn_card_size_pct = 100;
+        mode.phone_stream_active = 0;
+        render.announce('idle', '');
+        await until('turn size visible without the phone', () => turnSize.visible && turnSize.enabled &&
+            turnSize.shown() === 'Turn card size: 100 %');
+        assert(!turnPreview.visible && !turnPreview.cells['0:Graphic'], 'preview has not opened outside the Widgets page');
+        cardsState.emit('visible', { visible: true });
+        await until('sample generated on the Widgets page', () => turnPreview.visible && turnPreview.cells['0:Graphic'] &&
+            byName.wocTurnCardPreviewLabel.text === 'Turn card preview (sample)');
+        const normalImage = turnPreview.cells['0:Graphic'];
+        const normalPng = fs.readFileSync(normalImage);
+        const beforeSize = render.received.length, rebootsBeforeSize = patch.count('reboot');
+        turnSize.pick(15);
+        await until('150 percent saved and preview replaced', () => patch.layout.turn_card_size_pct === 150 &&
+            turnSize.shown() === 'Turn card size: 150 %' && turnPreview.cells['0:Graphic'] !== normalImage);
+        const largerPng = fs.readFileSync(turnPreview.cells['0:Graphic']);
+        assert.strictEqual(largerPng.readUInt32BE(16), normalPng.readUInt32BE(16), 'the preview canvas stays the same size');
+        assert(!normalPng.equals(largerPng), 'the sample changes with the selected size');
+        const largerImage = turnPreview.cells['0:Graphic'];
+        const resourceBundle = rhmi.getResourceBundle;
+        let failedImage;
+        rhmi.getResourceBundle = () => {
+            const bundle = resourceBundle();
+            const register = bundle.createResourceHandles;
+            bundle.createResourceHandles = (files) => {
+                if (!failedImage && /\/turn_/.test(files[0])) {
+                    failedImage = files[0];
+                    return Promise.reject(new Error('resource unavailable'));
+                }
+                return register(files);
+            };
+            return bundle;
+        };
+        await sleep(450);
+        turnSize.pick(0);
+        await until('failed sample registration removes its file', () => failedImage && !fs.existsSync(failedImage));
+        rhmi.getResourceBundle = resourceBundle;
+        render.announce('idle', '');
+        await until('75 percent saved and sample restored', () => patch.layout.turn_card_size_pct === 75 &&
+            turnSize.shown() === 'Turn card size: 75 %' && turnPreview.cells['0:Graphic'] !== largerImage);
+        assert(!rhmi.handles.has(failedImage), 'the failed image has no surviving handle');
+        assert.deepStrictEqual(render.received.slice(beforeSize), [], 'sizing and preview send no commands to the rendering engine');
+        assert.strictEqual(patch.count('reboot'), rebootsBeforeSize);
+        cardsState.emit('visible', { visible: false });
+        byName.ST_OnlineApps_Fullmap.emit('visible', { visible: true });
+        await until('sample hidden when the Widgets page closes', () => !turnPreview.visible);
+        console.log('ok   change the saved turn card size and preview a local sample without the phone or the cluster');
+        render.announce('showing', '');
         byName.wocCardWhich.pick(1);
         await until('the page has its card', () => byName.wocCardWhich.shown() === 'Adjust card: Turn card');
         byName.wocCardRight.press();
@@ -743,6 +799,18 @@ async function main() {
         size.turn(-1);
         size.turn(-1);
         await until('smaller', () => size.text === 'Size: 50 %' && render.hudWidth === 50);
+        const zoom = byName.wocHudZoom;
+        assert.strictEqual(zoom.visible, false, 'ordinary HUD has no zoom');
+        mode.hud_zoom_pct = 100;
+        render.announce(render.state, render.reason);
+        await until('compact HUD offers its separate zoom setting', () => zoom.visible && zoom.enabled &&
+            zoom.shown() === 'Map zoom: 100 %');
+        zoom.pick(6);
+        await until('160% is saved and leaves the HUD size at 50%', () => zoom.shown() === 'Map zoom: 160 %' &&
+            render.hudWidth === 50 && patch.received.some((m) => m.cmd === 'layout' && m.hud_zoom_pct === 160));
+        delete mode.hud_zoom_pct;
+        render.announce(render.state, render.reason);
+        await until('the zoom picker hides when the compact HUD is unavailable', () => !zoom.visible);
         byName.wocHudLeft.emit('action');
         await until('moved', () => byName.wocHudPos.text === 'Position: 10 px left' && byName.wocHudCentre.enabled === true);
         /* the HUD map over BMW's pop-ups: gives way by default; a press keeps it shown, the render's answer ticks it, patchd saves it */
@@ -949,9 +1017,10 @@ async function main() {
         console.log('ok   CarPlay Wi-Fi: 5 GHz alone, 2.4 GHz with the line under it; neither while the band is unknown');
 
         assert.deepStrictEqual([...shownOrHidden].filter((name) => !/^wocLogs/.test(name)).sort(),
-            ['wocCapture', 'wocCaptureStatus', 'wocFullscreenRetry', 'wocFullscreenRetryHint', 'wocMapScale',
+            ['wocCapture', 'wocCaptureStatus', 'wocFullscreenRetry', 'wocFullscreenRetryHint', 'wocHudZoom', 'wocMapScale',
                 'wocModeMapExtension', 'wocPanelRenderer', 'wocPanelRendererHint',
-                'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocWifi', 'wocWifiHint'],
+                'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocTurnCardPreview', 'wocTurnCardPreviewLabel',
+                'wocTurnCardSize', 'wocWifi', 'wocWifiHint'],
             'only status rows and controls that depend on renderer support can change visibility');
         ['wocGuide', 'wocShowOn', 'wocProfile', 'wocHudSize', 'wocHudLeft', 'wocHudCentre', 'wocHudKeep']
             .forEach((n) => assert.deepStrictEqual([...byName[n].enabledSeen].sort(), [false, true], `${n} greyed and enabled in place`));

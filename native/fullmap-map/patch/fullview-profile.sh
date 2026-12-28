@@ -111,6 +111,15 @@ case "${1:-}" in
         name=${2:?usage: fullview-profile.sh install <name>}
         src="$SOURCE_DIR/$name.conf"
         [ -f "$src" ] || { echo "error: no profile '$name' in $SOURCE_DIR" >&2; exit 2; }
+        if [ "$name" = "F40" ]; then
+            f40_mask="$SOURCE_DIR/masks/F40-816x336.r8"
+            if [ ! -f "$SOURCE_DIR/ID7.conf" ] || [ ! -r "$SOURCE_DIR/ID7.conf" ] ||
+                [ ! -f "$f40_mask" ] || [ ! -r "$f40_mask" ] ||
+                [ "$(wc -c < "$f40_mask")" -ne 274176 ]; then
+                echo "error: F40 needs ID7.conf and its 816x336 silhouette mask" >&2
+                exit 2
+            fi
+        fi
         mkdir -p "$PROFILE_DIR"
         dst="$PROFILE_DIR/$name.conf"
         if [ -f "$dst" ]; then
@@ -143,7 +152,15 @@ case "${1:-}" in
         done
         # A profile may ship a silhouette mask beside the conf (shape_mask,
         # resolved relative to the profile's directory).
-        if [ -d "$SOURCE_DIR/masks" ]; then
+        if [ "$name" = "F40" ]; then
+            mkdir -p "$PROFILE_DIR/masks"
+            mask_tmp=$(mktemp "$PROFILE_DIR/masks/.F40-816x336.XXXXXX")
+            trap 'rm -f "$mask_tmp"' EXIT
+            cp -p "$f40_mask" "$mask_tmp"
+            cmp -s "$f40_mask" "$mask_tmp"
+            mv -f "$mask_tmp" "$PROFILE_DIR/masks/F40-816x336.r8"
+            cmp -s "$f40_mask" "$PROFILE_DIR/masks/F40-816x336.r8"
+        elif [ -d "$SOURCE_DIR/masks" ]; then
             mkdir -p "$PROFILE_DIR/masks"
             cp -p "$SOURCE_DIR"/masks/* "$PROFILE_DIR/masks"/ 2>/dev/null || true
             echo "masks:     $PROFILE_DIR/masks"

@@ -42,7 +42,7 @@ const RENDER_PAGE = 'Waze map';
 const RENDER_FPS = '30 updates/s';
 /* the keys a layout command carries (patchd, pod_layout.h) */
 const LAYOUT_KEYS = ['layout_preset', 'card_speed', 'card_turn', 'card_trip',
-    'speed_pod_dx', 'speed_pod_dy', 'turn_pod_dx', 'turn_pod_dy', 'trip_pod_dx', 'trip_pod_dy'];
+    'speed_pod_dx', 'speed_pod_dy', 'turn_pod_dx', 'turn_pod_dy', 'trip_pod_dx', 'trip_pod_dy', 'turn_card_size_pct', 'hud_zoom_pct'];
 
 class LineServer extends EventEmitter {
     constructor(path) {

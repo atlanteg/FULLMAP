@@ -107,6 +107,9 @@ See the [migration instructions](../../README.md#переход-с-обычны�
   the instrument cluster and the HUD.
 - **Widgets** controls digital speed and trip information. The red overspeed
   glow is off by default.
+- **Widgets → Turn card size** sets the cluster's turn card from 75 to 150%
+  in 5-point steps. The driver profile saves the choice. The example on this
+  page updates without a phone or an active route.
 - **FULLMAP language** follows iDrive or uses one of 14 languages for the menu
   and widgets.
 - **Own settings for this driver** saves the language, map layout and colours,
