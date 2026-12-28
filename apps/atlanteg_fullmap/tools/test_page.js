@@ -331,17 +331,20 @@ function checkShippedLayout() {
     const menu = {
         1: ['wocTitle', 'wocHeadGeneral', 'wocShowOn', 'wocFullmapLanguage', 'wocOverspeedAlert',
             'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocClusterStatus', 'wocModeImmersive', 'wocModeSoftEdge',
-            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocFullscreenRetry', 'wocFullscreenRetryHint',
+            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocPanelRenderer', 'wocAuraShiftedEdge',
+            'wocPanelRendererHint',
+            'wocFullscreenRetry', 'wocFullscreenRetryHint',
             'wocMapScale', 'wocSpeedLimitShade', 'wocNavCards', 'wocNavHud',
             'wocLogs', 'wocNavAbout'],
         2: ['wocLogsTitle', 'wocHeadCarPlay', 'wocFullviewCar', 'wocStatus', 'wocWifi', 'wocWifiHint',
             'wocProfile', 'wocRestart', 'wocRestartStatus', 'wocCapture', 'wocCaptureStatus', 'wocLogsSave',
             'wocLogsUsb', 'wocLogsStatus', 'wocLogsQr', 'wocLogsUrl', 'wocLogsRow1', 'wocLogsRow2',
             'wocLogsRow3', 'wocLogsRow4', 'wocLogsRow5'],
-        3: ['wocCardsTitle', 'wocHeadCards', 'wocCardPreset', 'wocCardSpeed', 'wocCardTurn', 'wocCardTrip',
+        3: ['wocCardsTitle', 'wocHeadCards', 'wocCardPreset', 'wocCardSpeed', 'wocCardTurn',
+            'wocTurnCardSize', 'wocTurnCardPreviewLabel', 'wocTurnCardPreview', 'wocCardTrip',
             'wocCardBc', 'wocCardWhich', 'wocCardAt', 'wocCardLeft', 'wocCardRight', 'wocCardUp',
             'wocCardDown', 'wocCardReset'],
-        4: ['wocHudTitle', 'wocHeadHud', 'wocHud', 'wocHudKeep', 'wocHudSize', 'wocHudPos', 'wocHudLeft',
+        4: ['wocHudTitle', 'wocHeadHud', 'wocHud', 'wocHudKeep', 'wocHudSize', 'wocHudZoom', 'wocHudPos', 'wocHudLeft',
             'wocHudRight', 'wocHudUp', 'wocHudDown', 'wocHudCentre'],
         5: ['wocAboutTitle', 'wocAboutVersion', 'wocAboutCredit']
     };
@@ -383,23 +386,28 @@ function checkShippedLayout() {
     const choices = {
         wocShowOn: ['Cluster', 'HUD (experimental)', 'Cluster + HUD', 'Off'],
         wocMapColours: ['Auto', 'Light', 'Dark'],
+        wocPanelRenderer: ['Normal', 'Option 2: previous shaders', 'Option 3: no bitmap mask'],
         wocMapScale: ['100 %', '120 %', '140 %', '160 %'],
         wocCardPreset: ['No badge', 'M badge', 'Attention camera', 'Both'],
+        wocTurnCardSize: Array.from({ length: 16 }, (_, i) => `${75 + 5 * i} %`),
+        wocHudZoom: Array.from({ length: 7 }, (_, i) => `${100 + 10 * i} %`),
         wocCardWhich: ['Speed card', 'Turn card', 'Trip bar']
     };
     Object.keys(choices).forEach((name) => {
         const desc = byName[name].desc;
         assert.strictEqual(widgets[name], dropdown, name);
         assert(desc.cells.HeaderText.value, `${name} has a heading`);
-        assert.strictEqual(desc.cells.SelectedItem.value, 0, name);
+        assert.strictEqual(desc.cells.SelectedItem.value, name === 'wocTurnCardSize' ? 5 : 0, name);
         assert.deepStrictEqual(desc.rows.map((row) => row.ItemText.value), choices[name], name);
     });
     ['wocGuide', 'wocOverspeedAlert', 'wocProfile', 'wocHudKeep', 'wocLogsUsb', 'wocCardSpeed', 'wocCardTurn',
-        'wocCardTrip', 'wocCardBc'].forEach((name) => assert.strictEqual(widgets[name], 'LT_CheckBox_1Row', name));
+        'wocCardTrip', 'wocCardBc', 'wocAuraShiftedEdge'].forEach((name) => assert.strictEqual(widgets[name], 'LT_CheckBox_1Row', name));
     assert.strictEqual(widgets.wocHudSize, 'LT_Slider_LeftJustified_Fill_Steps');
     assert.deepStrictEqual(['MinValue', 'MaxValue', 'NumberOfSteps'].map((key) => byName.wocHudSize.desc.rows[0][key].value),
         [0, HUD_SIZE_STEPS, HUD_SIZE_STEPS], 'the slider: one step for each 5 %');
     assert.strictEqual(widgets.wocLogsQr, 'LT_Label_1Graphic_Scalable');
+    assert.strictEqual(widgets.wocTurnCardPreview, 'LT_Label_1Graphic_Scalable');
+    assert.strictEqual(byName.wocTurnCardPreview.desc.properties.Focusable.value, 0);
     assert.strictEqual(APP_JSON.application.entryPoints.length, 1);
     console.log('ok   SDK and XML agree on the five pages, their rows, controls and Back targets');
 }
@@ -458,7 +466,7 @@ async function main() {
         render._broadcast(render._status());
         assert(!logs.some((l) => /^error/.test(l)), logs.filter((l) => /^error/.test(l)).join('\n'));
         const bound = logs.filter((l) => l.startsWith('info: BIND OK: ')).map((l) => l.split(' ')[3]).sort();
-        assert.deepStrictEqual(bound, ['wocCapture', 'wocCardBc', 'wocCardDown', 'wocCardLeft', 'wocCardReset',
+        assert.deepStrictEqual(bound, ['wocAuraShiftedEdge', 'wocCapture', 'wocCardBc', 'wocCardDown', 'wocCardLeft', 'wocCardReset',
             'wocCardRight', 'wocCardSpeed', 'wocCardTrip', 'wocCardTurn', 'wocCardUp', 'wocFullscreenRetry', 'wocGuide', 'wocHudCentre',
             'wocHudDown', 'wocHudKeep', 'wocHudLeft', 'wocHudRight', 'wocHudUp', 'wocLogs', 'wocLogsSave',
             'wocLogsUsb', 'wocModeClassic', 'wocModeImmersive', 'wocModeMapExtension', 'wocModeSoftEdge', 'wocModeStandard',
@@ -519,6 +527,103 @@ async function main() {
         displayLanguage('ENGLISCH__US');
         await until('retry hidden when protection clears', () => !retry.visible && !retryHint.visible);
         console.log('ok   fullscreen retry is gated, localised, and waits for a manual restart');
+        const panelRenderer = byName.wocPanelRenderer, panelRendererHint = byName.wocPanelRendererHint;
+        assert(!panelRenderer.visible && !panelRendererHint.visible, 'older engines do not offer the renderer choice');
+        const panelStatus = (active, requested, phase, fields) => clusterStatus(phase, Object.assign({
+            id7_panel_renderer: active, id7_panel_renderer_requested: requested,
+            fullscreen_retry: 'locked', fullscreen_retry_allowed: 1,
+            fullview_map_extension: active === 'auramap' ? 0 : 1, fullview_soft_edge: 1, speed_limit_shade: 1
+        }, fields));
+        const panelPicks = () => patch.received.filter((m) => m.cmd === 'driver-display' && m.id7_panel_renderer);
+        const fullscreenActions = () => render.received.filter((m) => m.cmd === 'fullscreen-retry' || m.cmd === 'fullview').length;
+        const reboots = () => patch.received.filter((m) => m.cmd === 'reboot').length;
+        const actionsBefore = fullscreenActions(), rebootsBefore = reboots();
+        displayLanguage('RUSSISCH');
+        panelStatus('default', 'default', 'awaiting-display', {
+            target: 'panel', state: 'starting', fullscreen_retry: 'waiting', fullscreen_retry_allowed: 0
+        });
+        await until('ID7 default in Russian', () => panelRenderer.visible && panelRenderer.enabled &&
+            panelRenderer.shown() === 'Движок полного экрана: Обычный');
+        assert.deepStrictEqual([1, 2].map((n) => panelRenderer.cells[`${n}:ItemText`]),
+            ['Вариант2: прежние шейдеры', 'Вариант3: без растровой маски']);
+        assert(!panelRendererHint.visible, 'a panel still waiting to show is not considered a failure');
+        panelStatus('default', 'default', '', {
+            target: 'map', state: 'showing', fullview_mode: 'stock', fullscreen_retry_allowed: 0
+        });
+        await until('no renderer advice after returning to Standard', () => !retry.enabled && !panelRendererHint.visible);
+        // Same as a saved fullscreen request after a fallback to the working Standard map.
+        panelStatus('default', 'default', '', {
+            target: 'map', state: 'showing', target_rendering: 'verified', fullview_pending: 1
+        });
+        const lockedHint = 'Полный экран заблокирован. Попробуйте вариант 2 или 3.';
+        await until('a locked fullscreen request suggests the previous shaders', () =>
+            panelRendererHint.visible && panelRendererHint.text === lockedHint && retry.enabled);
+        panelRenderer.pick(1);
+        await until('option 2 saved through patchd', () => panelPicks().length === 1);
+        assert.strictEqual(panelPicks()[0].id7_panel_renderer, 'compatibility');
+        panelStatus('default', 'compatibility', 'fullscreen-locked');
+        await until('option 2 saved and waiting for next start', () => panelRenderer.cells.SelectedItem === 1 &&
+            panelRendererHint.visible && panelRendererHint.text === 'Применится при следующем запуске FULLMAP');
+        assert(retry.visible && retry.enabled && !byName.wocRestart.visible, 'engine choice leaves the protection UI alone');
+        await sleep(450);
+        panelRenderer.pick(2);
+        await until('option 3 saved through patchd', () => panelPicks().length === 2);
+        assert.strictEqual(panelPicks()[1].id7_panel_renderer, 'auramap');
+        panelStatus('default', 'auramap', 'fullscreen-locked');
+        await until('option 3 saved and waiting for next start', () => panelRenderer.cells.SelectedItem === 2 && panelRendererHint.visible);
+        assert(byName.wocModeMapExtension.visible && byName.wocSpeedLimitShade.visible,
+            'the active renderer still determines the available controls');
+        panelStatus('auramap', 'auramap', 'fullscreen-locked');
+        await until('option 3 active', () => !panelRendererHint.visible && !byName.wocModeMapExtension.visible &&
+            !byName.wocSpeedLimitShade.visible && byName.wocModeSoftEdge.visible);
+        const shifted = byName.wocAuraShiftedEdge;
+        assert(!shifted.visible, 'old renderers do not offer the experiment');
+        panelStatus('auramap', 'auramap', 'fullscreen-locked', { aura_shifted_edge: 0 });
+        await until('the separate experiment is initially off', () => shifted.visible && shifted.enabled &&
+            shifted.selected === false && shifted.text === 'Мягкий край при смещении (тест)');
+        shifted.press();
+        await until('only the experiment is saved for the next start', () => patch.layout.aura_shifted_edge === 1 &&
+            shifted.selected === true && panelRendererHint.text === 'Применится при следующем запуске FULLMAP');
+        assert.strictEqual(panelPicks().length, 2);
+        assert.strictEqual(fullscreenActions(), actionsBefore);
+        assert.strictEqual(reboots(), rebootsBefore);
+        panelStatus('auramap', 'auramap', 'fullscreen-locked', { aura_shifted_edge: 1 });
+        await until('the next start acknowledges the experiment', () => shifted.selected && !panelRendererHint.visible);
+        await sleep(450);
+        shifted.press();
+        await until('the experiment can be disabled again', () => patch.layout.aura_shifted_edge === 0 &&
+            !shifted.selected && panelRendererHint.visible);
+        panelStatus('auramap', 'auramap', 'fullscreen-locked', { aura_shifted_edge: 0 });
+        await until('the regular variant 3 is active again', () => !shifted.selected && !panelRendererHint.visible);
+        await sleep(450);
+        panelRenderer.pick(0);
+        await until('normal renderer can be restored', () => panelPicks().length === 3);
+        assert.strictEqual(panelPicks()[2].id7_panel_renderer, 'default');
+        panelStatus('auramap', 'default', 'fullscreen-locked');
+        await until('normal renderer queued and parametric controls still hidden',
+            () => panelRenderer.cells.SelectedItem === 0 && panelRendererHint.visible && !byName.wocModeMapExtension.visible);
+        panelStatus('default', 'default', 'fullscreen-locked');
+        await until('normal active again and still locked', () =>
+            panelRendererHint.visible && panelRendererHint.text === lockedHint && byName.wocModeMapExtension.visible);
+        panelStatus('default', 'default', '', {
+            target: 'panel', state: 'showing', target_rendering: 'verified', fullscreen_retry: 'off', fullscreen_retry_allowed: 0
+        });
+        await until('verified fullscreen clears the advice', () => !retry.visible && !panelRendererHint.visible);
+        panelStatus('default', 'default', 'fullscreen-locked', {
+            id7_panel_renderer_results: {default: 'link-lost', compatibility: 'worked', auramap: 'untested'}
+        });
+        await until('overall loss and per-variant observations', () =>
+            panelRenderer.shown() === 'Движок полного экрана: Обычный · Потеря связи');
+        assert.deepStrictEqual([1, 2].map((n) => panelRenderer.cells[`${n}:ItemText`]),
+            ['Вариант2: прежние шейдеры · Работал', 'Вариант3: без растровой маски · Не проверен']);
+        assert.strictEqual(panelRenderer.cells.SelectedItem, 0, 'history does not switch to a previously working renderer');
+        assert.strictEqual(panelPicks().length, 3, 'history never saves a choice');
+        assert.strictEqual(fullscreenActions(), actionsBefore, 'selection never activates or retries fullscreen');
+        assert.strictEqual(reboots(), rebootsBefore, 'selection never restarts the head unit');
+        displayLanguage('ENGLISCH__US');
+        retryStatus('off', false);
+        await until('older engine status hides the renderer choice again', () => !panelRenderer.visible && !panelRendererHint.visible);
+        console.log('ok   ID7 renderer choices persist, wait for the engine start and preserve fullscreen protection');
         const colours = byName.wocMapColours;
         patch._broadcast(Object.assign(patch._status(), { carplay_view: { supported: true, colours: 'auto' } }));
         await until('map colours enabled', () => colours.enabled && colours.shown() === 'Cluster map colours: Auto');
@@ -581,6 +686,57 @@ async function main() {
         await until('widget controls ready', () => byName.wocNavCards.enabled && byName.wocCardRight.enabled);
         byName.wocNavCards.press();
         await until('Widgets opened', () => rhmi.opened.includes('ST_OnlineApps_FullmapCards'));
+        const cardsState = byName.ST_OnlineApps_FullmapCards;
+        const turnSize = byName.wocTurnCardSize, turnPreview = byName.wocTurnCardPreview;
+        assert(!turnSize.visible, 'older engines do not offer turn card sizing');
+        mode.turn_card_size_pct = 100;
+        mode.phone_stream_active = 0;
+        render.announce('idle', '');
+        await until('turn size visible without the phone', () => turnSize.visible && turnSize.enabled &&
+            turnSize.shown() === 'Turn card size: 100 %');
+        assert(!turnPreview.visible && !turnPreview.cells['0:Graphic'], 'preview has not opened outside the Widgets page');
+        cardsState.emit('visible', { visible: true });
+        await until('sample generated on the Widgets page', () => turnPreview.visible && turnPreview.cells['0:Graphic'] &&
+            byName.wocTurnCardPreviewLabel.text === 'Turn card preview (sample)');
+        const normalImage = turnPreview.cells['0:Graphic'];
+        const normalPng = fs.readFileSync(normalImage);
+        const beforeSize = render.received.length, rebootsBeforeSize = patch.count('reboot');
+        turnSize.pick(15);
+        await until('150 percent saved and preview replaced', () => patch.layout.turn_card_size_pct === 150 &&
+            turnSize.shown() === 'Turn card size: 150 %' && turnPreview.cells['0:Graphic'] !== normalImage);
+        const largerPng = fs.readFileSync(turnPreview.cells['0:Graphic']);
+        assert.strictEqual(largerPng.readUInt32BE(16), normalPng.readUInt32BE(16), 'the preview canvas stays the same size');
+        assert(!normalPng.equals(largerPng), 'the sample changes with the selected size');
+        const largerImage = turnPreview.cells['0:Graphic'];
+        const resourceBundle = rhmi.getResourceBundle;
+        let failedImage;
+        rhmi.getResourceBundle = () => {
+            const bundle = resourceBundle();
+            const register = bundle.createResourceHandles;
+            bundle.createResourceHandles = (files) => {
+                if (!failedImage && /\/turn_/.test(files[0])) {
+                    failedImage = files[0];
+                    return Promise.reject(new Error('resource unavailable'));
+                }
+                return register(files);
+            };
+            return bundle;
+        };
+        await sleep(450);
+        turnSize.pick(0);
+        await until('failed sample registration removes its file', () => failedImage && !fs.existsSync(failedImage));
+        rhmi.getResourceBundle = resourceBundle;
+        render.announce('idle', '');
+        await until('75 percent saved and sample restored', () => patch.layout.turn_card_size_pct === 75 &&
+            turnSize.shown() === 'Turn card size: 75 %' && turnPreview.cells['0:Graphic'] !== largerImage);
+        assert(!rhmi.handles.has(failedImage), 'the failed image has no surviving handle');
+        assert.deepStrictEqual(render.received.slice(beforeSize), [], 'sizing and preview send no commands to the rendering engine');
+        assert.strictEqual(patch.count('reboot'), rebootsBeforeSize);
+        cardsState.emit('visible', { visible: false });
+        byName.ST_OnlineApps_Fullmap.emit('visible', { visible: true });
+        await until('sample hidden when the Widgets page closes', () => !turnPreview.visible);
+        console.log('ok   change the saved turn card size and preview a local sample without the phone or the cluster');
+        render.announce('showing', '');
         byName.wocCardWhich.pick(1);
         await until('the page has its card', () => byName.wocCardWhich.shown() === 'Adjust card: Turn card');
         byName.wocCardRight.press();
@@ -663,6 +819,18 @@ async function main() {
         size.turn(-1);
         size.turn(-1);
         await until('smaller', () => size.text === 'Size: 50 %' && render.hudWidth === 50);
+        const zoom = byName.wocHudZoom;
+        assert.strictEqual(zoom.visible, false, 'ordinary HUD has no zoom');
+        mode.hud_zoom_pct = 100;
+        render.announce(render.state, render.reason);
+        await until('compact HUD offers its separate zoom setting', () => zoom.visible && zoom.enabled &&
+            zoom.shown() === 'Map zoom: 100 %');
+        zoom.pick(6);
+        await until('160% is saved and leaves the HUD size at 50%', () => zoom.shown() === 'Map zoom: 160 %' &&
+            render.hudWidth === 50 && patch.received.some((m) => m.cmd === 'layout' && m.hud_zoom_pct === 160));
+        delete mode.hud_zoom_pct;
+        render.announce(render.state, render.reason);
+        await until('the zoom picker hides when the compact HUD is unavailable', () => !zoom.visible);
         byName.wocHudLeft.emit('action');
         await until('moved', () => byName.wocHudPos.text === 'Position: 10 px left' && byName.wocHudCentre.enabled === true);
         /* the HUD map over BMW's pop-ups: gives way by default; a press keeps it shown, the render's answer ticks it, patchd saves it */
@@ -869,8 +1037,10 @@ async function main() {
         console.log('ok   CarPlay Wi-Fi: 5 GHz alone, 2.4 GHz with the line under it; neither while the band is unknown');
 
         assert.deepStrictEqual([...shownOrHidden].filter((name) => !/^wocLogs/.test(name)).sort(),
-            ['wocCapture', 'wocCaptureStatus', 'wocFullscreenRetry', 'wocFullscreenRetryHint', 'wocMapScale',
-                'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocWifi', 'wocWifiHint'],
+            ['wocAuraShiftedEdge', 'wocCapture', 'wocCaptureStatus', 'wocFullscreenRetry', 'wocFullscreenRetryHint', 'wocHudZoom', 'wocMapScale',
+                'wocModeMapExtension', 'wocPanelRenderer', 'wocPanelRendererHint',
+                'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocTurnCardPreview', 'wocTurnCardPreviewLabel',
+                'wocTurnCardSize', 'wocWifi', 'wocWifiHint'],
             'only status rows and controls that depend on renderer support can change visibility');
         ['wocGuide', 'wocShowOn', 'wocProfile', 'wocHudSize', 'wocHudLeft', 'wocHudCentre', 'wocHudKeep']
             .forEach((n) => assert.deepStrictEqual([...byName[n].enabledSeen].sort(), [false, true], `${n} greyed and enabled in place`));

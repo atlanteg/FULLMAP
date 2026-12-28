@@ -107,6 +107,7 @@ const SAFE = '504x368+286+72';
  * whole), HUD_SIZE_STEPS of them. Standard (0) counts as HUD_STANDARD_PCT, about what the fitted box is. */
 const HUD_MIN_PCT = 30, HUD_MAX_PCT = 85, HUD_STEP_PCT = 5, HUD_STANDARD_PCT = 57;
 const HUD_SIZE_STEPS = (HUD_MAX_PCT - HUD_MIN_PCT) / HUD_STEP_PCT;
+const HUD_ZOOM_LEVELS = [100, 110, 120, 130, 140, 150, 160];
 /* Where the map can show, the choices in their order on the page. */
 const SHOWN_ON = ['cluster', 'hud', 'both', 'off'];
 const MAP_ZOOM_LEVELS = [100, 120, 140, 160];
@@ -159,8 +160,10 @@ const CARD_PRESETS = ['none', 'm', 'camera', 'both'];
 const CARD_PRESET_WORDS = { none: 'No badge', m: 'M badge', camera: 'Attention camera', both: 'Both' };
 const CARD_NAMES = ['speed', 'turn', 'trip'];
 const CARD_TOGGLE_NAMES = ['speed', 'turn', 'trip', 'bc'];
+const TURN_CARD_SIZES = Array.from({ length: 16 }, (_, i) => 75 + i * 5);
 const CARD_NAME_WORDS = { speed: 'Speed card', turn: 'Turn card', trip: 'Trip bar', bc: 'BC widget' };
 const MAP_COLOURS = ['auto', 'day', 'night'];
+const ID7_PANEL_RENDERERS = ['default', 'compatibility', 'auramap'];
 const CARD_OFFSET_KEYS = {
     speed: ['speed_pod_dx', 'speed_pod_dy'],
     turn: ['turn_pod_dx', 'turn_pod_dy'],
@@ -179,6 +182,7 @@ const PROFILE_ASKED_MS = 1800;
 function layoutDefaults() {
     return {
         layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1, card_bc: 1,
+        turn_card_size_pct: 100, hud_zoom_pct: 100, aura_shifted_edge: 0,
         speed_pod_dx: 0, speed_pod_dy: 0, turn_pod_dx: 0, turn_pod_dy: 0, trip_pod_dx: 0, trip_pod_dy: 0,
         map_turn_pod_dx: 0, map_turn_pod_dy: 0, map_trip_pod_dx: 0, map_trip_pod_dy: 0
     };
@@ -460,7 +464,8 @@ class WazeClusterControl extends EventEmitter {
     }
     speedLimitShade() {
         const status = this.renderStatus;
-        if (!status || (status.fullview_soft_edge !== 1 && status.fullview_map_extension !== 1)) return null;
+        if (!status || this.usesParametricPanelRenderer() ||
+            (status.fullview_soft_edge !== 1 && status.fullview_map_extension !== 1)) return null;
         return status.speed_limit_shade === 1 ? true : status.speed_limit_shade === 0 ? false : null;
     }
 
@@ -473,6 +478,74 @@ class WazeClusterControl extends EventEmitter {
         const setting = { cmd: 'driver-display', speed_limit_shade: this.speedLimitShade() ? 0 : 1 };
         return this._driver && this._driver.savedDisplay ? this._setDriverSetting(setting) : this.patch.send(setting);
     }
+
+    panelRenderer() {
+        const s = this.renderStatus;
+        if (!s || !ID7_PANEL_RENDERERS.includes(s.id7_panel_renderer) ||
+            !ID7_PANEL_RENDERERS.includes(s.id7_panel_renderer_requested)) return null;
+        return s.id7_panel_renderer_requested;
+    }
+
+    panelRendererResult(choice) {
+        const results = this.renderStatus && this.renderStatus.id7_panel_renderer_results;
+        switch (results && results[choice]) {
+        case 'worked': return t('Worked');
+        case 'link-lost': return t('Link lost');
+        case 'untested': return t('Not tested');
+        default: return '';
+        }
+    }
+
+    panelRendererHint() {
+        const choice = this.panelRenderer();
+        if (choice === null) return '';
+        const status = this.renderStatus;
+        const shifted = this.auraShiftedEdge();
+        if (status.id7_panel_renderer !== choice || (shifted !== null && Number(shifted) !== status.aura_shifted_edge))
+            return t('Applies the next time FULLMAP starts');
+        // A fullscreen lock survives a reboot and a return to Standard.
+        // Offer an alternative only while a fullscreen view is selected.
+        if (choice === 'default' && this.fullscreenRetryState() === 'locked' &&
+            status.fullscreen_retry_allowed === 1 && this.canSetPanelRenderer()) {
+            return t('Fullscreen locked. Try Option 2 or 3.');
+        }
+        return '';
+    }
+
+    usesParametricPanelRenderer() {
+        return !!this.renderStatus && this.renderStatus.id7_panel_renderer === 'auramap';
+    }
+
+    auraShiftedEdge() {
+        const active = this.renderStatus && this.renderStatus.aura_shifted_edge;
+        if ((active !== 0 && active !== 1) || this.panelRenderer() !== 'auramap') return null;
+        const saved = this._layout();
+        const pending = saved && saved.aura_shifted_edge;
+        return (pending === 0 || pending === 1 ? pending : active) === 1;
+    }
+
+    canSetAuraShiftedEdge() {
+        const saved = this.layoutStatus && this.layoutStatus.aura_shifted_edge;
+        return (saved === 0 || saved === 1) && this.auraShiftedEdge() !== null && this.canSetPanelRenderer();
+    }
+
+    toggleAuraShiftedEdge() {
+        if (this.canSetAuraShiftedEdge())
+            this._sendLayout({ aura_shifted_edge: this.auraShiftedEdge() ? 0 : 1 }, false);
+    }
+
+    canSetPanelRenderer() {
+        return this.panelRenderer() !== null && this.render.connected() &&
+            this.connectedPatch() && this.canEditDriverSettings();
+    }
+
+    setPanelRenderer(choice) {
+        if (!ID7_PANEL_RENDERERS.includes(choice) || !this.canSetPanelRenderer()) return false;
+        // Only patchd may persist this choice. Running layers stay on the current renderer.
+        const setting = { cmd: 'driver-display', id7_panel_renderer: choice };
+        return this._driver && this._driver.savedDisplay ? this._setDriverSetting(setting) : this.patch.send(setting);
+    }
+
     setFullmapHmiLanguage(language) {
         if (!NATIVE_LANGUAGES.has(language)) return;
         this._fullmapHmi = language;
@@ -675,6 +748,20 @@ class WazeClusterControl extends EventEmitter {
         this._askedHud = null;
     }
 
+    hudZoom() {
+        const reported = this.renderStatus && this.renderStatus.hud_zoom_pct;
+        if (!HUD_ZOOM_LEVELS.includes(reported))
+            return null;
+        const layout = this._layout();
+        return layout && HUD_ZOOM_LEVELS.includes(layout.hud_zoom_pct) ? layout.hud_zoom_pct : reported;
+    }
+
+    setHudZoom(pct) {
+        const current = this.hudZoom();
+        if (current !== null && this.canChangeHudSize() && HUD_ZOOM_LEVELS.includes(pct) && pct !== current)
+            this._sendLayout({ hud_zoom_pct: pct }, false);
+    }
+
     /* ---- where the HUD map is: moved from its centre, in HUD pixels ---- */
     hudOffset() {
         if (this._askedPos) {
@@ -727,6 +814,23 @@ class WazeClusterControl extends EventEmitter {
     cardOn(name) {
         const l = this._layout(), v = l && l[`card_${name}`];
         return v === 0 || v === 1 ? v === 1 : null;
+    }
+
+    turnCardSize() {
+        const reported = this.renderStatus && this.renderStatus.turn_card_size_pct;
+        if (!TURN_CARD_SIZES.includes(reported))
+            return null;
+        const l = this._layout();
+        return l && TURN_CARD_SIZES.includes(l.turn_card_size_pct) ? l.turn_card_size_pct : reported;
+    }
+
+    canSetTurnCardSize() {
+        return this.turnCardSize() !== null && this.canChangeCards() && this.render.connected();
+    }
+
+    setTurnCardSize(pct) {
+        if (TURN_CARD_SIZES.includes(pct) && this.canSetTurnCardSize() && pct !== this.turnCardSize())
+            this._sendLayout({ turn_card_size_pct: pct }, false);
     }
     _cardOffsetKeys(name) {
         return (this.fullviewMode() === 'stock' ? MAP_CARD_OFFSET_KEYS : CARD_OFFSET_KEYS)[name];
@@ -802,7 +906,7 @@ class WazeClusterControl extends EventEmitter {
     /* To the render at once (its control socket takes the strings its other
      * commands take) and to patchd, which saves them for the next start; the
      * render re-reads that file within a second either way. */
-    _sendLayout(change) {
+    _sendLayout(change, live = true) {
         const toRender = { cmd: 'layout' }, toPatch = { cmd: 'layout' };
         Object.keys(change).forEach((k) => {
             toRender[k] = String(change[k]);
@@ -814,7 +918,7 @@ class WazeClusterControl extends EventEmitter {
             this._askedLayout = null;
             this.emit('change');
         }, this._settingWait(CARD_ASKED_MS));
-        this._setDriverSetting(toPatch, toRender);
+        this._setDriverSetting(toPatch, live ? toRender : undefined);
         this.emit('change');
     }
 
@@ -1652,7 +1756,8 @@ class WazeClusterControl extends EventEmitter {
 module.exports = {
     WazeClusterControl, LineSocket,
     RENDER_PATH, PATCH_PATH, UPDATER_PATH, PENDING_PATH, AA_PENDING_PATH, BOOT_ID_PATH,
-    SIZE, SAFE, ZOOM_STEP, RESTART_FAILED, SHOWN_ON, MAP_ZOOM_LEVELS, HUD_SIZE_STEPS,
+    SIZE, SAFE, ZOOM_STEP, RESTART_FAILED, SHOWN_ON, MAP_ZOOM_LEVELS, HUD_SIZE_STEPS, HUD_ZOOM_LEVELS,
     FULLVIEW_MODES, FULLVIEW_MODE_WORDS, FULLVIEW_COMPAT_WORDS, FULLVIEW_SCALE_STEP, FULLVIEW_MOVE_PX,
-    CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, CARD_MOVE_PX, MAP_COLOURS
+    CARD_PRESETS, CARD_PRESET_WORDS, CARD_NAMES, CARD_TOGGLE_NAMES, CARD_NAME_WORDS, CARD_MOVE_PX, MAP_COLOURS,
+    ID7_PANEL_RENDERERS, TURN_CARD_SIZES
 };

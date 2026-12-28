@@ -19,7 +19,7 @@ if(telebimmer) {
 }
 const version=get('atlanteg_fullmap').version;
 assert.equal(get('atlanteg_fullmap').requires['fullmap-map'],version);
-assert.equal(get('fullmap-map').requires['cluster-render'],'0.11.0');
+assert.equal(get('fullmap-map').requires['cluster-render'],'0.11.1');
 assert(!get('cluster-render')); // Shared backend remains owned by its official source.
 assert.equal(get('atlanteg_fullmap').build,'unit');
 const source=sources.checkStored({id:'fullmap',type:'github',repo:'atlanteg/FULLMAP',channel:'releases'});
@@ -40,8 +40,8 @@ const reader=sources.reader(source,{
  assert(catalog.plan(entries,[]).every(r=>r.status==='available'));
  const installed=parsed.components.map(c=>({id:c.id,kind:c.kind,version:c.version}));
  // External backend has its own origin/version and is not a FULLMAP update.
- const backend={id:'cluster-render',kind:'tool',version:'0.11.0',title:'Cluster renderer',artifact:{size:1}};
- const shared=catalog.plan(entries.concat([{entry:backend,source:'idrive-apps'}]),installed.concat([{id:'cluster-render',kind:'tool',version:'0.11.0'}]));
+ const backend={id:'cluster-render',kind:'tool',version:'0.11.1',title:'Cluster renderer',artifact:{size:1}};
+ const shared=catalog.plan(entries.concat([{entry:backend,source:'idrive-apps'}]),installed.concat([{id:'cluster-render',kind:'tool',version:'0.11.1'}]));
  assert(shared.every(r=>r.status==='installed'));
  assert.equal(shared.find(r=>r.id==='cluster-render').source,'idrive-apps');
  assert(catalog.plan(entries,installed).every(r=>r.status==='installed'));
@@ -51,7 +51,7 @@ const reader=sources.reader(source,{
  future.components.filter(c=>ids.includes(c.id)).forEach(c=>{c.version=next.join('.');c.artifact.name=c.id+'@'+c.version+'.tgz';
   c.artifact.url='https://github.com/atlanteg/FULLMAP/releases/download/v'+c.version+'/'+c.artifact.name;
   Object.keys(c.requires).forEach(k=>{if(k==='fullmap-map')c.requires[k]=c.version;});});
- assert.equal(future.components.find(c=>c.id==='fullmap-map').requires['cluster-render'],'0.11.0');
+ assert.equal(future.components.find(c=>c.id==='fullmap-map').requires['cluster-render'],'0.11.1');
  const futureEntries=catalog.parse(JSON.stringify(future)).components.map(entry=>({entry,source:'fullmap'}));
  const updates=catalog.plan(futureEntries,installed).filter(r=>r.status==='update');
  assert.deepStrictEqual(updates.map(r=>r.id).sort(),ids);

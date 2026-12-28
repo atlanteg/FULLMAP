@@ -3,7 +3,7 @@
 Two host tools to see what FULLMAP puts on the 1920x720 cluster panel,
 without a car and without CarPlay.
 
-- `panel_bench.cpp` runs the shared renderer's service (`fullmap-render`) on
+- `panel_live_bench.cpp` runs the shared renderer's service (`fullmap-render`) on
   the fake display backends (`FakeGpu`, `FakePort`) in one process with the
   map feed (`MapFeeds`) and a vehicle profile, the way
   `test/map_feed_test.cpp` does. The map is fed a synthetic frame. For each
@@ -12,12 +12,15 @@ without a car and without CarPlay.
 - `panel_live.js` requires `patch/bc_feed.js` as a module (no SOME/IP is
   touched) and drives its own state machine from a local web page: BC
   presses on either steering-column channel, pages and data. It writes the
-  BC file with `formatSharedFile`, and `panel_bench --watch` redraws the
+  BC file with `formatSharedFile`, and `panel_live_bench --watch` redraws the
   panel from it.
+
+`panel_bench.cpp` beside them is a different tool: the panel and HUD layout
+test that `make test-panel-bench` and `make test` run (`panel_bench --check`).
 
 ## Build
 
-`panel_bench` builds on Linux only, like the map feed's host test. On macOS
+`panel_live_bench` builds on Linux only, like the map feed's host test. On macOS
 use Docker with the shared renderer's build image (Ubuntu 18.04, amd64).
 With Colima on Apple silicon:
 
@@ -36,9 +39,9 @@ Linux objects apart from any left in `build/` by a host build.
 ```sh
 docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
   -v "$PWD:/work" -v "$PWD/out:/out" -w /work/native/fullmap-map fullmap-build \
-  sh -c 'make -j4 BUILD=build-docker panel-bench &&
-         build-docker/host/panel_bench --profile vehicles/G20.conf \
-           --pages trip,tpms,media,energy,off --out /out 2>/out/panel_bench.log'
+  sh -c 'make -j4 BUILD=build-docker panel-live-bench &&
+         build-docker/host/panel_live_bench --profile vehicles/G20.conf \
+           --pages trip,tpms,media,energy,off --out /out 2>/out/panel_live_bench.log'
 ```
 
 This writes, per page, `out/panel-<page>.png` (the panel),
@@ -88,9 +91,9 @@ without a handler of its own):
 ```sh
 docker run --rm -it --init --platform linux/amd64 --user "$(id -u):$(id -g)" \
   -v "$PWD:/work" -v "$PWD/out:/out" -w /work/native/fullmap-map fullmap-build \
-  sh -c 'make -j4 BUILD=build-docker panel-bench &&
-         build-docker/host/panel_bench --profile vehicles/G20.conf \
-           --watch /out/bc-live.txt --out /out 2>/out/panel_bench.log'
+  sh -c 'make -j4 BUILD=build-docker panel-live-bench &&
+         build-docker/host/panel_live_bench --profile vehicles/G20.conf \
+           --watch /out/bc-live.txt --out /out 2>/out/panel_live_bench.log'
 ```
 
 In the second, the page on the host (Node 10.12 or newer, for the global
@@ -124,10 +127,10 @@ From the bottom up, each drawn when its file is in `out/`:
 
 | Layer | File | Made by |
 |---|---|---|
-| Bench panel | `panel.png` | `panel_bench --watch` |
-| BC card and pods | `panel-pods.png` | `panel_bench --watch` |
+| Bench panel | `panel.png` | `panel_live_bench --watch` |
+| BC card and pods | `panel-pods.png` | `panel_live_bench --watch` |
 | Map contour | `panel-contour-<edge>.png` | `panel_mask_preview.py --edge <edge>` |
-| Layer rects | `panel-layers.json` | `panel_bench --watch`; the BC layer yellow, the others green |
+| Layer rects | `panel-layers.json` | `panel_live_bench --watch`; the BC layer yellow, the others green |
 
 Turn the bench panel down to see the BC card and pods alone against the
 contour. The contour buttons pick the panel edge: `fullscreen`
@@ -161,7 +164,7 @@ root), `--port` (8090), `--page` (the starting page, `trip`). It listens on
 ```
 browser --POST JSON--> panel_live.js --writes--> out/bc-live.txt
    ^                                                   |
-   |  GET /state every 300 ms              panel_bench --watch polls it
+   |  GET /state every 300 ms              panel_live_bench --watch polls it
    |                                       (inode, size, mtime) every 100 ms
    +--GET /file/NAME <-- out/panel*.png, panel-layers.json <--+
 ```
@@ -170,7 +173,7 @@ browser --POST JSON--> panel_live.js --writes--> out/bc-live.txt
   `POST /data {...}` call `onStalk`, `selectPage` and `updateData`.
 - Each emit writes `bc-live.txt` atomically (temporary file, then rename),
   as `bc_feed.js` writes `/dev/shm/fullmap-map-bc`.
-- `panel_bench` reads it with `bc_read_shared`, runs the feed and the
+- `panel_live_bench` reads it with `bc_read_shared`, runs the feed and the
   service for `--settle` ms and replaces `panel-pods.png`,
   `panel-layers.json` and then `panel.png` whole.
 - `GET /state` returns each page file's mtime; the page fetches a file

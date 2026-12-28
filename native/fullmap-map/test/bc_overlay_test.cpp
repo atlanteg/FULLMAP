@@ -392,6 +392,15 @@ int main()
         oem.data.cover_rev = 0;
         check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba[wing_px + 2] < 100,
               "RGBA media uses the gradient when artwork is cleared");
+        const auto gradient = rgba;
+        const auto title = oem.data.title;
+        oem.data.title.clear();
+        check(woc::bc_overlay_draw_rgba(oem, &rgba) &&
+                  std::memcmp(rgba.data(), gradient.data(), (size_t)120 * oem.w * 4) != 0,
+              "RGBA media refreshes the placeholder glow when the track ends");
+        oem.data.title = title;
+        check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba == gradient,
+              "RGBA media restores the stronger placeholder glow when a track appears");
         oem.data.cover_rev = 7;
         check(woc::bc_overlay_draw_rgba(oem, &rgba) && rgba == blue,
               "RGBA media restores the artwork backdrop after the gradient");

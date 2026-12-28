@@ -13,6 +13,8 @@
 #                             every release's patcher and boot recovery against this one's patch
 #   make test-x86             the C++ host tests built and run with the unit's toolchain
 #                             in Docker (x86-64: the SSE2 paths against their scalar twins)
+#   make test-panel-bench     local panel/HUD layouts and F40 mask, on a fake renderer
+#   make panel-live-bench     the live BC page bench beside tools/panel_live.js (host only)
 #   make test-firmware ROOTFS=<dir>
 #                             DLT capture against the firmware's own dlt-daemon,
 #                             libdlt, dlt-receive, dlt-control and /etc/dlt.conf,
@@ -51,7 +53,7 @@ VERSION := $(shell sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' component.json)
 # The capture, decode and map feed (own files), the kit's atlas, packing and
 # geometry, and the shared renderer's client.
 WOC_SRC = src/main.cpp src/refused.cpp src/video_producer.cpp src/freeze_watch.cpp src/alt_screen.cpp src/map_feed.cpp src/stock_video_client.cpp src/map_feeds.cpp src/atlas_scale.cpp src/control.cpp src/map_transition.cpp src/h264_source.cpp \
-          src/fullview.cpp src/fullscreen_retry.cpp src/pod_layout.cpp src/guide_setting.cpp src/map_state.cpp src/speed_overlay.cpp src/bc_overlay.cpp \
+          src/fullview.cpp src/fullscreen_retry.cpp src/panel_renderer_history.cpp src/pod_layout.cpp src/guide_setting.cpp src/map_state.cpp src/speed_overlay.cpp src/bc_overlay.cpp \
           src/udp_source.cpp src/avb_source.cpp src/framing_probe.cpp src/rtp_h264.cpp src/sps_info.cpp \
           src/decoder_msdk.cpp src/nal_reader.cpp src/stream_health.cpp src/keyframe_ask.cpp src/layout_state.cpp $(KIT)/map_geometry.cpp $(KIT)/yuv_atlas.cpp \
           $(KIT)/block_pack.cpp
@@ -68,6 +70,7 @@ CPP_TESTS = $(BUILD)/host/nal_reader_test $(BUILD)/host/rtp_h264_test $(BUILD)/h
 		$(BUILD)/host/map_state_test $(BUILD)/host/atlas_scale_test $(BUILD)/host/sps_info_test \
 		$(BUILD)/host/speed_overlay_test \
 		$(BUILD)/host/bc_overlay_test \
+		$(BUILD)/host/panel_bench \
 		$(BUILD)/host/resolution_compat_test $(BUILD)/host/picture_pace_test \
 		$(BUILD)/host/pod_layout_test $(BUILD)/host/layout_state_test
 # The control socket (accept4) and the producer (pipe2) are Linux's: built and run on
@@ -147,6 +150,9 @@ test-cpp: $(CPP_TESTS)
 	$(BUILD)/host/sps_info_test
 	$(BUILD)/host/speed_overlay_test
 	$(BUILD)/host/bc_overlay_test
+	$(PYTHON) tools/f40_mask.py
+	sh test/f40_profile_install_test.sh
+	$(BUILD)/host/panel_bench --check
 	$(BUILD)/host/resolution_compat_test
 	$(BUILD)/host/pod_layout_test
 	$(if $(LINUX_TESTS),$(foreach t,$(LINUX_TESTS),$(t) &&) true,@echo 'refused_test, video_producer_test: Linux only (make test-x86)')
@@ -256,14 +262,23 @@ $(MF)/%.o: %.cpp
 $(BUILD)/host/map_feed_test: $(call objs,$(MF_SRC),$(MF))
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
 
-# The panel bench (tools/panel_bench.cpp): the map feed's objects without its test.
-PB_SRC = tools/panel_bench.cpp $(filter-out test/map_feed_test.cpp,$(MF_SRC))
+.PHONY: panel-bench test-panel-bench panel-live-bench
+panel-bench: $(BUILD)/host/panel_bench
 
-$(BUILD)/host/panel_bench: $(call objs,$(PB_SRC),$(MF))
+test-panel-bench: panel-bench
+	$(PYTHON) tools/f40_mask.py
+	sh test/f40_profile_install_test.sh
+	$(BUILD)/host/panel_bench --check
+
+$(BUILD)/host/panel_bench: $(call objs,tools/panel_bench.cpp $(filter-out test/map_feed_test.cpp,$(MF_SRC)),$(MF))
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
 
-.PHONY: panel-bench
-panel-bench: $(BUILD)/host/panel_bench
+# The live panel bench (tools/panel_live_bench.cpp, see tools/PANEL_BENCH.md):
+# a host-only debugging tool beside tools/panel_live.js, not part of the tests.
+$(BUILD)/host/panel_live_bench: $(call objs,tools/panel_live_bench.cpp $(filter-out test/map_feed_test.cpp,$(MF_SRC)),$(MF))
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
+
+panel-live-bench: $(BUILD)/host/panel_live_bench
 
 $(BUILD)/host/map_transition_test: test/map_transition_test.cpp src/map_transition.cpp src/map_transition.h src/control.cpp src/control.h $(CR)/src/log.cpp $(CR)/src/log.h
 	mkdir -p $(@D)
@@ -420,11 +435,16 @@ $(BUILD)/host/atlas_scale_test: test/atlas_scale_test.cpp src/atlas_scale.cpp sr
 	$(CXX) $(CXXFLAGS) -Isrc -I$(KIT) -o $@ test/atlas_scale_test.cpp src/atlas_scale.cpp $(KIT)/yuv_atlas.cpp -lpthread
 
 .PHONY: test-fullmap
-test-fullmap: $(BUILD)/host/fullmap_speed_test $(BUILD)/host/stock_video_client_test $(BUILD)/host/turnview_yield_test $(BUILD)/host/fullscreen_retry_test
+test-fullmap: $(BUILD)/host/fullmap_speed_test $(BUILD)/host/stock_video_client_test $(BUILD)/host/turnview_yield_test $(BUILD)/host/fullscreen_retry_test $(BUILD)/host/panel_renderer_history_test
 	$(BUILD)/host/fullmap_speed_test
 	$(BUILD)/host/stock_video_client_test
 	$(BUILD)/host/turnview_yield_test
 	$(BUILD)/host/fullscreen_retry_test
+	$(BUILD)/host/panel_renderer_history_test
+
+$(BUILD)/host/panel_renderer_history_test: test/panel_renderer_history_test.cpp src/panel_renderer_history.cpp src/panel_renderer_history.h src/keyframe_ask.cpp src/keyframe_ask.h src/dcsm2_link.h src/map_transition.h $(CR)/src/log.cpp
+	mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -Isrc -I$(CR)/src -o $@ $(filter %.cpp,$^) -lpthread
 
 $(BUILD)/host/fullscreen_retry_test: test/fullscreen_retry_test.cpp src/fullscreen_retry.cpp src/fullscreen_retry.h src/keyframe_ask.cpp src/keyframe_ask.h src/dcsm2_link.h src/map_transition.h
 	mkdir -p $(@D)

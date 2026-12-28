@@ -42,7 +42,8 @@ const RENDER_PAGE = 'Waze map';
 const RENDER_FPS = '30 updates/s';
 /* the keys a layout command carries (patchd, pod_layout.h) */
 const LAYOUT_KEYS = ['layout_preset', 'card_speed', 'card_turn', 'card_trip',
-    'speed_pod_dx', 'speed_pod_dy', 'turn_pod_dx', 'turn_pod_dy', 'trip_pod_dx', 'trip_pod_dy'];
+    'speed_pod_dx', 'speed_pod_dy', 'turn_pod_dx', 'turn_pod_dy', 'trip_pod_dx', 'trip_pod_dy', 'turn_card_size_pct',
+    'hud_zoom_pct', 'aura_shifted_edge'];
 
 class LineServer extends EventEmitter {
     constructor(path) {
@@ -233,7 +234,7 @@ class FakePatch extends LineServer {
         this.releaseAa = null;
         this.map = { cluster: 1, hud: 0, hud_width_pct: 0, hud_offset_x: 0, hud_offset_y: 0, hud_keep_shown: 0 };
         /* the cards, as patchd would have them in layout.conf */
-        this.layout = { layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1,
+        this.layout = { layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1, aura_shifted_edge: 0,
             speed_pod_dx: 0, speed_pod_dy: 0, turn_pod_dx: 0, turn_pod_dy: 0, trip_pod_dx: 0, trip_pod_dy: 0 };
         this.layoutDeny = null;    /* why the cards cannot be saved, when they cannot */
         this.shared = null;

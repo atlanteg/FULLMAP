@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* A live bench for the on-board computer pages, beside panel_bench --watch.
+/* A live bench for the on-board computer pages, beside panel_live_bench --watch.
  *
  * It runs bc_feed.js's own state machine (required as a module, so no
  * SOME/IP is touched), presses the BC button on either steering-column
  * channel with the timings asked for, and writes the shared file the way
- * bc_feed.js does (formatSharedFile). panel_bench --watch draws the panel
+ * bc_feed.js does (formatSharedFile). panel_live_bench --watch draws the panel
  * from that file into panel.png, which the page here shows.
  *
  * The page stacks, over the panel's 1920x720 pixels, whichever of these files

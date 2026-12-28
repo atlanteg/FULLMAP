@@ -130,6 +130,6 @@ for(const id of ['fullmap-map']){
  const text=fs.readFileSync(path.join(p,'systemd',id+'.service'),'utf8');assert(text.includes('ExecStartPre=/usr/bin/node /var/opt/'+id+'/current/namespace_guard.js'));
 }
 const map=JSON.parse(fs.readFileSync(path.join(base,'native/fullmap-map/component.json')));
-assert.equal(map.requires['cluster-render'],'0.11.0');assert(!map.requires['fullmap-render']);
+assert.equal(map.requires['cluster-render'],'0.11.1');assert(!map.requires['fullmap-render']);
 const conf=fs.readFileSync(path.join(base,'native/fullmap-map/fullmap-map.conf'),'utf8');assert(/^render_socket = \/dev\/shm\/cluster-render\/render.sock$/m.test(conf));assert(/^map_updates = 1$/m.test(conf));
 console.log('FULLMAP private map/app IDs/UUIDs, legacy-map guards and single shared official renderer: PASS');

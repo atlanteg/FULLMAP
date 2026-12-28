@@ -78,6 +78,7 @@ public:
     /* The HUD map's size and place as asked, kept for a HUD feed made
      * later; the status has the place as far as the HUD's feed puts it. */
     void set_hud_width(unsigned pct);
+    void set_hud_zoom(unsigned pct);
     void set_hud_offset(int dx, int dy);
     /* The HUD map kept shown over the stock HMI's pop-ups or not, kept for a
      * HUD feed made later. */
@@ -97,6 +98,7 @@ public:
     /* Where the cluster's cards sit (MapFeed::set_pod_shift), kept in the
      * feed's config so a cluster feed made later starts there. */
     void set_pod_shift(const PodShift &shift, const PodShift &map_shift = PodShift());
+    void set_turn_card_size(unsigned pct);
     /* Which cards are drawn at all (MapFeed::set_pod_switch), kept for the
      * same reason. */
     void set_pod_switch(const PodSwitch &sw);

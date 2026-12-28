@@ -434,7 +434,8 @@ var LAYOUT_CARDS = ['speed', 'turn', 'trip', 'bc'];
 var LAYOUT_SHIFT_KEYS = ['speed_pod_dx', 'speed_pod_dy', 'turn_pod_dx', 'turn_pod_dy', 'trip_pod_dx', 'trip_pod_dy',
                          'map_turn_pod_dx', 'map_turn_pod_dy', 'map_trip_pod_dx', 'map_trip_pod_dy'];
 var LAYOUT_MAX = 4096;
-var LAYOUT_DEFAULTS = { layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1, card_bc: 1 };
+var LAYOUT_DEFAULTS = { layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1, card_bc: 1,
+    turn_card_size_pct: 100, hud_zoom_pct: 100, aura_shifted_edge: 0 };
 LAYOUT_SHIFT_KEYS.forEach(function (k) { LAYOUT_DEFAULTS[k] = 0; });
 var LAYOUT_KEYS = Object.keys(LAYOUT_DEFAULTS);
 
@@ -448,6 +449,11 @@ function layoutNow() {
         var v = conf['card_' + c];
         if (v === '0' || v === '1') out['card_' + c] = Number(v);
     });
+    var turnSize = Number(conf.turn_card_size_pct);
+    if (/^\d+$/.test(conf.turn_card_size_pct) && isTurnCardSize(turnSize)) out.turn_card_size_pct = turnSize;
+    var hudZoom = Number(conf.hud_zoom_pct);
+    if (/^\d+$/.test(conf.hud_zoom_pct) && isHudZoom(hudZoom)) out.hud_zoom_pct = hudZoom;
+    if (conf.aura_shifted_edge === '1') out.aura_shifted_edge = 1;
     LAYOUT_SHIFT_KEYS.forEach(function (k) {
         var v = conf[k];
         if (typeof v === 'string' && /^-?\d+$/.test(v)) {
@@ -463,6 +469,14 @@ function isLayoutOffset(v) {
     return typeof v === 'number' && v === Math.floor(v) && v >= -LAYOUT_MAX && v <= LAYOUT_MAX;
 }
 
+function isTurnCardSize(v) {
+    return typeof v === 'number' && v >= 75 && v <= 150 && v % 5 === 0;
+}
+
+function isHudZoom(v) {
+    return typeof v === 'number' && v >= 100 && v <= 160 && v % 10 === 0;
+}
+
 /* The first visit by a recognized driver copies the shared settings.
  * PROFILES_FILE is written before the active files so they can be repaired
  * at startup. Until a profile exists, the active files hold the shared
@@ -470,6 +484,8 @@ function isLayoutOffset(v) {
  * selects its saved page using a derived file name. */
 var PROFILES_FILE = path.join(STATE_DIR, 'profiles.json');
 var DISPLAY_CONF = path.join(STATE_DIR, 'driver-display.conf');
+/* Older engines reject unknown keys in DISPLAY_CONF during rollback. */
+var PANEL_RENDERER_CONF = path.join(STATE_DIR, 'panel-renderer.conf');
 var BC_PROFILE = path.join(STATE_DIR, 'bc.profile');
 var PROFILE_ID = /^[A-Za-z0-9][A-Za-z0-9._:@+={}-]{0,127}$/;
 var MAX_OWN = 16;
@@ -477,8 +493,10 @@ var MAP_DEFAULTS = { cluster: 1, hud: 0, hud_width_pct: 0, hud_offset_x: 0, hud_
     fullview_mode: 'off', fullview_scale_pct: 100, fullview_offset_x: 0, fullview_offset_y: 0, fullview_panel_scale_pct: 100 };
 var LANGUAGES = ['auto', 'ru', 'en', 'mk', 'sr', 'de', 'he', 'ar', 'fr', 'fr-CA', 'zh-CN', 'zh-TW', 'hi', 'es', 'es-US', 'pt', 'pt-BR', 'ja', 'tr'];
 var DISPLAY_KEYS = ['language_mode', 'overspeed_glow', 'hide_guidance', 'speed_limit_shade'];
+var PANEL_RENDERER_KEYS = ['id7_panel_renderer'];
+var ID7_PANEL_RENDERERS = ['default', 'compatibility', 'auramap'];
 var PROFILE_COLOUR = 'map_colours';
-var PROFILE_GROUPS = [MAP_KEYS, LAYOUT_KEYS, DISPLAY_KEYS, [PROFILE_COLOUR]];
+var PROFILE_GROUPS = [MAP_KEYS, LAYOUT_KEYS, DISPLAY_KEYS, PANEL_RENDERER_KEYS, [PROFILE_COLOUR]];
 var PROFILE_KEYS = [].concat.apply([], PROFILE_GROUPS);
 var profiles = null;          /* PROFILES_FILE as read at the start, and changed since */
 var currentProfile;           /* the profile the app last told (null: none; undefined: not told since the start) */
@@ -497,10 +515,14 @@ function profileEntry(p) { return p.active ? p.own[p.active] : p.shared; }
  * and the FullView keys. Default those fields when absent and reject an
  * invalid value that was actually stored. */
 function displayValueOk(k, v) {
+    if (k === 'id7_panel_renderer') return ID7_PANEL_RENDERERS.indexOf(v) >= 0;
     return k === 'language_mode' ? LANGUAGES.indexOf(v) >= 0 :
         k === PROFILE_COLOUR ? VIEW_COLOURS.indexOf(v) >= 0 : v === 0 || v === 1;
 }
 function layoutValueOk(k, v) {
+    if (k === 'turn_card_size_pct') return isTurnCardSize(v);
+    if (k === 'hud_zoom_pct') return isHudZoom(v);
+    if (k === 'aura_shifted_edge') return v === 0 || v === 1;
     return k === 'layout_preset' ? LAYOUT_PRESETS.indexOf(v) >= 0 :
         k.indexOf('card_') === 0 ? v === 0 || v === 1 : isLayoutOffset(v);
 }
@@ -515,8 +537,12 @@ function profileSettings(o, fallback) {
         s[k] = value;
     }
     LAYOUT_KEYS.forEach(function (k) { s[k] = layoutValueOk(k, o[k]) ? o[k] : fallback[k]; });
+    if (!isTurnCardSize(o.turn_card_size_pct)) s.turn_card_size_pct = LAYOUT_DEFAULTS.turn_card_size_pct;
+    if (!isHudZoom(o.hud_zoom_pct)) s.hud_zoom_pct = LAYOUT_DEFAULTS.hud_zoom_pct;
+    if (!layoutValueOk('aura_shifted_edge', o.aura_shifted_edge)) s.aura_shifted_edge = 0;
     DISPLAY_KEYS.concat(PROFILE_COLOUR).forEach(function (k) { s[k] = displayValueOk(k, o[k]) ? o[k] : fallback[k]; });
     if (!displayValueOk('speed_limit_shade', o.speed_limit_shade)) s.speed_limit_shade = 1;
+    s.id7_panel_renderer = displayValueOk('id7_panel_renderer', o.id7_panel_renderer) ? o.id7_panel_renderer : 'default';
     return s;
 }
 /* The settings MAP_STATE holds and what waits to be written there, the
@@ -535,14 +561,18 @@ function displaySettingsNow() {
     var guide = readConf(path.join(legacyDir, 'fullmap-map.state.conf')).hide_bmw_guidance;
     if (guide === undefined) guide = readConf(LOCAL_CONF).hide_bmw_guidance;
     if (guide === undefined) guide = readConf(TEX_CONF).hide_bmw_guidance;
+    var panelRenderer = readConf(PANEL_RENDERER_CONF).id7_panel_renderer;
     var s = { language_mode: LANGUAGES.indexOf(lang) >= 0 ? lang : 'auto',
         overspeed_glow: (readText(path.join(legacyDir, 'overspeed-alert')) || '').trim() === '1' ? 1 : 0,
-        hide_guidance: guide === '0' ? 0 : 1, speed_limit_shade: 1, map_colours: carplayView.colours };
+        hide_guidance: guide === '0' ? 0 : 1, speed_limit_shade: 1,
+        id7_panel_renderer: displayValueOk('id7_panel_renderer', panelRenderer) ? panelRenderer : 'default',
+        map_colours: carplayView.colours };
     DISPLAY_KEYS.forEach(function (k) {
         var v = k === 'language_mode' ? conf[k] : /^(0|1)$/.test(conf[k]) ? Number(conf[k]) : undefined;
         if (displayValueOk(k, v)) s[k] = v;
     });
-    if (mapSave) DISPLAY_KEYS.concat(PROFILE_COLOUR).forEach(function (k) { if (k in mapSave.settings) s[k] = mapSave.settings[k]; });
+    if (mapSave) DISPLAY_KEYS.concat(PANEL_RENDERER_KEYS, PROFILE_COLOUR)
+        .forEach(function (k) { if (k in mapSave.settings) s[k] = mapSave.settings[k]; });
     return s;
 }
 function settingsNow() { return Object.assign(mapSettingsNow(), layoutNow(), displaySettingsNow()); }
@@ -560,7 +590,8 @@ function changedSettings(want, now) {
 }
 function sameSettings(a, b) { return PROFILE_KEYS.every(function (k) { return a[k] === b[k]; }); }
 function writeDriverSettings(settings, driverChanged) {
-    [[MAP_STATE, MAP_KEYS], [LAYOUT_CONF, LAYOUT_KEYS], [DISPLAY_CONF, DISPLAY_KEYS]].forEach(function (target) {
+    [[MAP_STATE, MAP_KEYS], [LAYOUT_CONF, LAYOUT_KEYS], [DISPLAY_CONF, DISPLAY_KEYS],
+        [PANEL_RENDERER_CONF, PANEL_RENDERER_KEYS]].forEach(function (target) {
         var values = groupValues(target[1], settings);
         if (Object.keys(values).length) rewriteConf(target[0], values, []);
     });
@@ -2249,13 +2280,28 @@ function handle(line, sock) {
             if (!isLayoutOffset(v)) layWhy = k + ' must be a whole number from -' + LAYOUT_MAX + ' to ' + LAYOUT_MAX;
             else lay[k] = v;
         });
+        if (!layWhy && 'turn_card_size_pct' in msg) {
+            layGiven = true;
+            if (!isTurnCardSize(msg.turn_card_size_pct)) layWhy = 'turn_card_size_pct must be 75..150 in steps of 5';
+            else lay.turn_card_size_pct = msg.turn_card_size_pct;
+        }
+        if (!layWhy && 'hud_zoom_pct' in msg) {
+            layGiven = true;
+            if (!isHudZoom(msg.hud_zoom_pct)) layWhy = 'hud_zoom_pct must be 100..160 in steps of 10';
+            else lay.hud_zoom_pct = msg.hud_zoom_pct;
+        }
+        if (!layWhy && 'aura_shifted_edge' in msg) {
+            layGiven = true;
+            if (!layoutValueOk('aura_shifted_edge', msg.aura_shifted_edge)) layWhy = 'aura_shifted_edge must be 0 or 1';
+            else lay.aura_shifted_edge = msg.aura_shifted_edge;
+        }
         if (layWhy) { reply(sock, { ev: 'layout-reply', ok: false, reason: layWhy, layout: layoutNow() }); return; }
         if (!layGiven) { reply(sock, { ev: 'layout-reply', ok: true, layout: layoutNow() }); return; }
         saveMapSettings(sock, 'layout-reply', lay, 'where the cards sit');
         return;
     }
     if (msg.cmd === 'driver-display') {
-        var display = groupValues(DISPLAY_KEYS, msg);
+        var display = groupValues(DISPLAY_KEYS.concat(PANEL_RENDERER_KEYS), msg);
         var displayKeys = Object.keys(display);
         if (!displayKeys.length || !displayKeys.every(function (k) { return displayValueOk(k, display[k]); })) {
             reply(sock, { ev: 'driver-display-reply', ok: false, reason: 'invalid display setting' });

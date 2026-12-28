@@ -17,7 +17,7 @@ const rows=[];
 for(const id of ['fullmap-map']) {
  const dir='native/'+id,c=JSON.parse(fs.readFileSync(dir+'/component.json'));
  if(c.id!==id||c.kind!=='tool'||c.version!==version)throw Error('Inconsistent tool identity/version: '+id);
- if(c.requires['cluster-render']!=='0.11.0')throw Error('Renderer dependency differs');
+ if(c.requires['cluster-render']!=='0.11.1')throw Error('Renderer dependency differs');
  if(!c.activate||c.activate.indexOf('namespace_guard.js')<0)throw Error('Missing namespace guard: '+id);
  const file=buildArtifact(dir,out,{prebuilt:true});rows.push({c,file});
 }

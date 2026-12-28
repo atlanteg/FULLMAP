@@ -60,6 +60,9 @@ struct PodLayout {
     PodShift adjust;                      /* on top of the full-panel preset */
     PodShift map_adjust;                  /* on top of the small-map preset */
     PodSwitch cards;                      /* which cards are drawn at all */
+    unsigned turn_card_size_pct = 100;
+    unsigned hud_zoom_pct = 100;
+    bool aura_shifted_edge = false;        /* applied when FULLMAP starts */
 
     /* The preset in force plus the adjustment: what the cards move by. */
     PodShift shift(bool small_map = false) const
@@ -80,6 +83,16 @@ struct PodLayout {
     /* False (and no change) for a name that is not a preset. */
     bool select(const std::string &name);
 };
+
+inline bool valid_turn_card_size(unsigned pct)
+{
+    return pct >= 75 && pct <= 150 && pct % 5 == 0;
+}
+
+inline bool valid_hud_zoom(unsigned pct)
+{
+    return pct >= 100 && pct <= 160 && pct % 10 == 0;
+}
 
 /* "sx,sy, tx,ty, rx,ry" -- the three cards in order, spaces and tabs
  * allowed -- into *out. Null on success, or why the text cannot be used. */

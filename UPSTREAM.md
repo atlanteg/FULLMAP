@@ -13,7 +13,7 @@ and upright fixed-size digital speed using an OFL font.
 FULLMAP2.2.0 kept the legacy package IDs. FULLMAP3.0.0 uses `atlanteg_fullmap`,
 `fullmap-map`; mapping is recorded in FULLMAP_NAMESPACE.json. The public catalog
 contains only these two FULLMAP packages. The external official `cluster-render`
-≥0.11.0 from `robertnisipeanu/idrive-apps` is shared with other clients. The
+≥0.11.1 from `robertnisipeanu/idrive-apps` is shared with other clients. The
 inherited `native/fullmap-render` source is retained for reference/build input,
 not published as an installed FULLMAP backend. Hardware scene identities are
 retained and a single renderer owns the physical channel. The fork version

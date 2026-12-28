@@ -119,6 +119,35 @@ bool apply_pod_layout_text(const std::string &text, PodLayout *in, std::string *
             }
             continue;
         }
+        if (key == "turn_card_size_pct") {
+            int pct = 0;
+            if (!whole(value, &pct) || !valid_turn_card_size(pct)) {
+                if (err)
+                    *err = "line " + std::to_string(line_no) + ": turn_card_size_pct must be 75..150 in steps of 5";
+                return false;
+            }
+            work.turn_card_size_pct = pct;
+            continue;
+        }
+        if (key == "hud_zoom_pct") {
+            int pct = 0;
+            if (!whole(value, &pct) || !valid_hud_zoom(pct)) {
+                if (err)
+                    *err = "line " + std::to_string(line_no) + ": hud_zoom_pct must be 100..160 in steps of 10";
+                return false;
+            }
+            work.hud_zoom_pct = pct;
+            continue;
+        }
+        if (key == "aura_shifted_edge") {
+            if (value != "0" && value != "1") {
+                if (err)
+                    *err = "line " + std::to_string(line_no) + ": aura_shifted_edge must be 0 or 1";
+                return false;
+            }
+            work.aura_shifted_edge = value == "1";
+            continue;
+        }
         if (key.compare(0, 11, "map_layout_") == 0) {
             const unsigned idx = PodLayout::index_of(key.substr(11));
             if (idx >= kLayoutPresets)

@@ -100,10 +100,37 @@ bool whole_number(const std::string &text, long lo, long hi, long *out)
 volatile sig_atomic_t g_stop;
 void on_signal(int) { g_stop = 1; }
 
+const char *id7_panel_renderer_name(Id7PanelRenderer renderer)
+{
+    switch (renderer) {
+    case Id7PanelRenderer::Default: return "default";
+    case Id7PanelRenderer::Compatibility: return "compatibility";
+    case Id7PanelRenderer::AuraMap: return "auramap";
+    }
+    return "default";
+}
+
+std::string panel_history_version()
+{
+    char target[128];
+    const auto n = readlink("/var/opt/cluster-render/current", target, sizeof target);
+    if (n <= 0 || n == sizeof target)
+        return WOC_VERSION;
+    const std::string version(target, n);
+    return version.find_first_of("\r\n") == std::string::npos ? WOC_VERSION " " + version : WOC_VERSION;
+}
+
 std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_card, bool turnview_paused,
                         bool overspeed_alert, const FullscreenRetry &retry, bool retry_allowed,
-                        const char *cluster_phase, Dcsm2Link link, bool live, bool renderer_recovering)
+                        const char *cluster_phase, Dcsm2Link link, bool live, bool renderer_recovering,
+                        bool id7_supported, Id7PanelRenderer id7_active, Id7PanelRenderer id7_requested,
+                        const PanelRendererHistory &panel_history, bool aura_shifted_edge)
 {
+    const std::string panel_results = id7_supported
+        ? std::string("{\"default\":") + json_escape(panel_history.result(Id7PanelRenderer::Default)) +
+          ",\"compatibility\":" + json_escape(panel_history.result(Id7PanelRenderer::Compatibility)) +
+          ",\"auramap\":" + json_escape(panel_history.result(Id7PanelRenderer::AuraMap)) + "}"
+        : "{}";
     const char *link_state = "unknown";
     switch (link) {
     case Dcsm2Link::Unknown: break;
@@ -133,10 +160,12 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"guide_disabled\":" + (s.guide_disabled ? "1" : "0") +
            ",\"phone_layout\":" + (phone_layout ? "1" : "0") +
            ",\"phone_turn_card\":" + (phone_turn_card ? "1" : "0") +
+           ",\"turn_card_size_pct\":" + std::to_string(s.turn_card_size_pct) +
            ",\"cluster\":" + (s.cluster ? "1" : "0") +
            ",\"turnview_paused\":" + (turnview_paused ? "1" : "0") + ",\"hud\":" + (s.hud ? "1" : "0") + ",\"hud_state\":" + json_escape(s.hud_state) +
            ",\"hud_waiting_for_display\":" + (s.hud_waiting_for_display ? "1" : "0") +
            ",\"hud_width_pct\":" + std::to_string(s.hud_width_pct) +
+           ",\"hud_zoom_pct\":" + std::to_string(s.hud_zoom_pct) +
            ",\"hud_standard_width_pct\":" + std::to_string(s.hud_standard_width_pct) +
            ",\"hud_x\":" + std::to_string(s.hud_offset_x) + ",\"hud_y\":" + std::to_string(s.hud_offset_y) +
            /* The app's Full view section reads these and nothing else: it
@@ -147,7 +176,12 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"fullview_mode\":" + json_escape(s.fullview_mode) +
            ",\"fullview_pending\":" + (s.fullview_pending ? "1" : "0") +
            ",\"fullview_soft_edge\":" + (s.fullview_soft_edge ? "1" : "0") +
-           ",\"fullview_map_extension\":" + (s.fullview_map_extension ? "1" : "0") +
+           ",\"fullview_map_extension\":" +
+                (s.fullview_map_extension && !(id7_supported && id7_active == Id7PanelRenderer::AuraMap) ? "1" : "0") +
+           ",\"id7_panel_renderer\":" + json_escape(id7_supported ? id7_panel_renderer_name(id7_active) : "") +
+           ",\"id7_panel_renderer_requested\":" + json_escape(id7_supported ? id7_panel_renderer_name(id7_requested) : "") +
+           ",\"aura_shifted_edge\":" + (id7_supported ? (aura_shifted_edge ? "1" : "0") : "-1") +
+           ",\"id7_panel_renderer_results\":" + panel_results +
            ",\"speed_limit_shade\":" + (s.speed_limit_shade ? "1" : "0") +
            ",\"fullview_car\":" + json_escape(s.fullview_car) +
            ",\"fullview_compatibility\":" + json_escape(s.fullview_compatibility) +
@@ -695,11 +729,18 @@ static bool read_whole_file(const std::string &path, std::string *out)
 /* Settings are replaced atomically and can change twice in the same second. */
 class SettingsFile {
 public:
-    bool changed(const std::string &path)
+    bool changed(const std::string &path, bool detect_removal = false)
     {
-        struct stat next;
-        if (path.empty() || stat(path.c_str(), &next) != 0)
+        if (path.empty())
             return false;
+        struct stat next;
+        if (stat(path.c_str(), &next) != 0) {
+            if (detect_removal && errno == ENOENT && stamp_.st_ino != 0) {
+                stamp_ = {};
+                return true;
+            }
+            return false;
+        }
         if (next.st_ino == stamp_.st_ino && next.st_mtime == stamp_.st_mtime &&
             next.st_mtim.tv_nsec == stamp_.st_mtim.tv_nsec)
             return false;
@@ -734,12 +775,32 @@ static void apply_driver_display(const std::string &path, GuideSetting *guide, b
         *limit_shade = shade == "1";
 }
 
+static void read_panel_renderer(const std::string &path, Id7PanelRenderer *renderer)
+{
+    *renderer = Id7PanelRenderer::Default;
+    Config saved;
+    saved.define("id7_panel_renderer", "default");
+    std::string err;
+    if (!saved.load(path, &err)) {
+        if (access(path.c_str(), F_OK) == 0 || errno != ENOENT)
+            log_warn("ID7 panel renderer settings: %s", err.c_str());
+        return;
+    }
+    const auto &name = saved.str("id7_panel_renderer");
+    if (name == "compatibility")
+        *renderer = Id7PanelRenderer::Compatibility;
+    else if (name == "auramap")
+        *renderer = Id7PanelRenderer::AuraMap;
+    else if (name != "default")
+        log_warn("ID7 panel renderer settings: invalid id7_panel_renderer");
+}
+
 int serve(Config cfg)
 {
     if (cfg.has("log_file"))
         log_to_file(cfg.str("log_file"), log_file_cap(cfg.num("log_file_kb")), "fullmap-map", WOC_VERSION);
     const Config defaults = cfg;
-    SettingsFile map_file, display_file, layout_file;
+    SettingsFile map_file, display_file, layout_file, panel_renderer_file;
     map_file.changed(cfg.str("map_state_file"));
     load_map_state(&cfg, cfg.str("map_state_file"));
 
@@ -954,6 +1015,18 @@ int serve(Config cfg)
         apply_driver_display(cfg.str("driver_display_file"), &guide, &fc.overspeed_alert, &limit_shade);
         fc.fullview.set_speed_limit_shade(limit_shade);
     }
+    const bool id7_supported = fc.fullview.profile().car_code == "ID7" && fc.fullview.profile().shape.arch == 400;
+    const auto &panel_renderer_path = cfg.str("panel_renderer_file");
+    Id7PanelRenderer id7_requested = Id7PanelRenderer::Default;
+    if (id7_supported && panel_renderer_file.changed(panel_renderer_path, true))
+        read_panel_renderer(panel_renderer_path, &id7_requested);
+    fc.id7_panel_renderer = id7_requested;
+    if (id7_supported) {
+        std::string text, layout_error;
+        PodLayout saved_layout;
+        if (read_whole_file(cfg.str("layout_file"), &text) && apply_pod_layout_text(text, &saved_layout, &layout_error))
+            fc.aura_shifted_edge = saved_layout.aura_shifted_edge;
+    }
     fc.guide_hold = guide.hide();
 
     /* Lives at function scope: its address is stored in vc.res_compat /
@@ -976,8 +1049,11 @@ int serve(Config cfg)
     VideoProducer producer(vc);
     TurnViewYield turnview(cfg.num("cluster") == 1);
     turnview.poll(now_ms());
-    const std::string panel_lock = cfg.str("state_file").empty()
-        ? "/var/opt/fullmap-map/state/fullmap-map.state.conf.panel_lock" : cfg.str("state_file") + ".panel_lock";
+    const std::string panel_state = cfg.str("state_file").empty()
+        ? "/var/opt/fullmap-map/state/fullmap-map.state.conf" : cfg.str("state_file");
+    const std::string panel_lock = panel_state + ".panel_lock";
+    PanelRendererHistory panel_history(id7_supported ? panel_state + ".panel-results" : std::string(),
+                                       id7_supported ? panel_history_version() : std::string(), fc.id7_panel_renderer);
     std::string boot_id;
     std::ifstream("/proc/sys/kernel/random/boot_id") >> boot_id;
     FullscreenRetry retry(panel_lock, boot_id, cfg.num("cluster") == 1 && fc.fullview.target_name() == "panel");
@@ -992,6 +1068,8 @@ int serve(Config cfg)
     PodLayout layout = fc.fullview.profile().layout;
     feed.set_pod_shift(layout.shift(false), layout.shift(true));
     feed.set_pod_switch(layout.cards);
+    feed.set_turn_card_size(layout.turn_card_size_pct);
+    feed.set_hud_zoom(layout.hud_zoom_pct);
     const std::string phone_card_path = cfg.str("state_file").empty() ? std::string() : cfg.str("state_file") + ".phone_card";
     bool phone_turn_card = true;
     {
@@ -1149,6 +1227,9 @@ int serve(Config cfg)
                 if (hide != guide.hide())
                     feed.set_guide_hold(guide.hide());
             }
+            // The saved renderer is reported now, but only a new process uses it.
+            if (id7_supported && panel_renderer_file.changed(panel_renderer_path, true))
+                read_panel_renderer(panel_renderer_path, &id7_requested);
             const std::string &lpath = cfg.str("layout_file");
             if (layout_file.changed(lpath)) {
                 std::string text, lerr;
@@ -1156,12 +1237,17 @@ int serve(Config cfg)
                     log_warn("layout: %s cannot be read; kept the last good places", lpath.c_str());
                 } else {
                     PodLayout next = layout;
+                    next.turn_card_size_pct = 100;
+                    next.hud_zoom_pct = 100;
+                    next.aura_shifted_edge = false;
                     if (apply_pod_layout_text(text, &next, &lerr)) {
                         layout = next;
                         const PodShift s = layout.shift(false);
                         const PodShift ms = layout.shift(true);
                         feed.set_pod_shift(s, ms);
                         feed.set_pod_switch(layout.cards);
+                        feed.set_turn_card_size(layout.turn_card_size_pct);
+                        feed.set_hud_zoom(layout.hud_zoom_pct);
                         log_info("layout: %s: preset %s, cards at speed %+d,%+d turn %+d,%+d trip %+d,%+d; "
                                  "on %d%d%d",
                                  lpath.c_str(), layout.preset.c_str(), s.speed_dx, s.speed_dy, s.turn_dx,
@@ -1197,6 +1283,13 @@ int serve(Config cfg)
         const bool panel_selected = turnview.cluster_requested() && feed.fullview().target_name() == "panel";
         const auto link = turnview.dcsm2_link();
         const bool renderer_recovering = turnview.renderer_recovering();
+        const auto observed_panel_layer = [&] {
+            return id7_supported && live && turnview.cluster_enabled() && feed.cluster()
+                ? feed.cluster()->id7_panel_layer() : 0;
+        };
+        const uint32_t lost_panel_layer = link == Dcsm2Link::Lost || link == Dcsm2Link::Starting
+            ? observed_panel_layer() : 0;
+        bool guard_released_panel = false;
         if (retry.locked()) {
             const auto map = feed.cluster() ? feed.cluster()->presentation() : MapPresentation{};
             const bool renderer_held = renderer_recovering || !turnview.renderer_quarantine().empty() ||
@@ -1208,21 +1301,26 @@ int serve(Config cfg)
                 log_info("fullscreen guard: starting the scheduled retry");
             } else if (result == FullscreenRetry::Action::Relock) {
                 feed.lock_panel();
+                guard_released_panel = true;
                 log_warn("fullscreen guard: retry ended before confirmation; fullscreen locked");
             } else if (result == FullscreenRetry::Action::Confirm) {
                 log_info("fullscreen guard: retry confirmed after stable fullscreen presentation");
             }
         }
         if (!retry.trying() && feed.update_panel_access(link, live)) {
+            guard_released_panel = true;
             log_warn("fullscreen guard: Dcsm2 link reset with a live panel; released FULLMAP display layers");
             std::string why;
             if (!retry.record_lock(&why))
                 log_warn("fullscreen guard: could not save the lock: %s", why.c_str());
         }
+        if (guard_released_panel && lost_panel_layer)
+            panel_history.guarded_link_loss(now, lost_panel_layer);
         producer.set_live(live, now);
         producer.set_pictures(feed.wants_frames());
         const Picture picture = producer.picture(now);
-        feed.set_stream(live, producer.frozen(now), picture);
+        const bool frozen = producer.frozen(now);
+        feed.set_stream(live, frozen, picture);
         feed.poll(now);
         producer.retry_sources(now);
         FeedStatus fs = feed.status(producer.decode_status(), producer.stream_reason());
@@ -1230,6 +1328,11 @@ int serve(Config cfg)
         fs.presentation.renderer_quarantine = feed.renderer_quarantine();
         if (fs.presentation.renderer_quarantine.empty())
             fs.presentation.renderer_quarantine = turnview.renderer_quarantine();
+        if (id7_supported) {
+            const uint32_t eligible_layer = !renderer_recovering && fs.presentation.renderer_quarantine.empty() &&
+                picture == Picture::Shown && !frozen ? observed_panel_layer() : 0;
+            panel_history.observe(now, eligible_layer, fs.presentation, link, producer.last_frame_ms());
+        }
         const char *cluster_phase = "";
         if (fs.cluster && !fs.presentation.renderer_quarantine.empty()) {
             cluster_phase = "renderer-quarantined";
@@ -1263,7 +1366,9 @@ int serve(Config cfg)
         }
         const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(),
                                                feed.overspeed_alert(), retry, retry.can_arm(panel_selected),
-                                               cluster_phase, link, live, renderer_recovering);
+                                               cluster_phase, link, live, renderer_recovering,
+                                               id7_supported, fc.id7_panel_renderer, id7_requested, panel_history,
+                                               fc.aura_shifted_edge);
         /* The frame rate changes the status every second; the log keeps
          * to its state, reason and target, so the app's last lines are not
          * all status. */
@@ -1479,6 +1584,7 @@ void define_keys(Config *cfg)
     cfg->define("state_file", "/var/opt/fullmap-map/state/fullmap-map.state.conf");
     cfg->define("map_state_file", "/var/opt/fullmap-map/map.state.conf");
     cfg->define("driver_display_file", "/var/opt/fullmap-map/driver-display.conf");
+    cfg->define("panel_renderer_file", "/var/opt/fullmap-map/panel-renderer.conf");
     /* Where the cards sit on this bezel: `preset = camera` and the six
      * dx,dy keys, read again within a second of a change, so a place is
      * settled on the car without a restart. Empty: the profile alone. */

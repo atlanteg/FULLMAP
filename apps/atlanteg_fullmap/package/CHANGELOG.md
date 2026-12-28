@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 3.1.26
+
+- Поднята полноэкранная карточка БК «Поездка» вместе со строкой общего пробега (ODO).
+- Move the fullscreen Trip computer card up, including the ODO row.
+
+## 3.1.25
+
+- Add an optional test setting for the soft edge of an offset map when using the ID7 renderer without a bitmap mask. It applies the next time FULLMAP starts.
+
+## 3.1.24
+
+- Zoom the map from 100% to 160% on a compact ID7 HUD while keeping its map area and guidance cards in place.
+- Adjust the cluster turn card from 75% to 150% and preview its size in the Widgets menu. The driver profile remembers the size.
+- Add an optional BMW F40 profile with its own map contour and a map-only 480×240 HUD.
+- Reuse the media widget's background and artwork when its playback position changes.
+
+## 3.1.23
+
+- On compatible ID7 clusters, suggest either alternative renderer when fullscreen is selected, the Normal renderer is active and fullscreen protection has locked the panel.
+- Remember observed fullscreen results for each ID7 renderer. Record stable verified rendering after 30 seconds or a guarded link loss after a verified presentation, and show the last result in the renderer menu.
+
+## 3.1.22
+
+- Add an ID7 fullscreen renderer setting with the current renderer by default, the 3.1.15 shaders, and a parametric contour without a bitmap mask. The choice applies the next time FULLMAP starts and preserves fullscreen protection.
+
+## 3.1.21
+
+- Require the official shared cluster-render 0.11.1 or later for the Dcsm2
+  fix that matches replies to their original requests after a loss or delay.
+
 ## 3.1.20
 
 - Pause CarPlay recovery requests while neither the cluster nor HUD needs the map.
