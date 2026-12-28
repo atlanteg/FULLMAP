@@ -10,6 +10,7 @@
     "Normal": "Normal",
     "Option 2: previous shaders": "Seçenek 2: önceki gölgelendiriciler",
     "Option 3: no bitmap mask": "Seçenek 3: bit eşlem maskesi olmadan",
+    "Test soft edge for shifted map": "Kaydırılan haritada yumuşak kenarı dene",
     "Applies the next time FULLMAP starts": "FULLMAP bir sonraki açıldığında uygulanır",
     "Fullscreen locked. Try Option 2 or 3.": "Tam ekran kilitli. Seçenek 2 veya 3’ü deneyin.",
     "Worked": "Çalıştı",

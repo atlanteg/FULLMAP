@@ -184,16 +184,21 @@ const char *map_edge_block_shader(PanelEdge edge, bool static_edge)
     static const std::string common = std::string(kBlockHeader) + kBlockSample + kPanelClearance;
     if (edge == PanelEdge::None)
         return kBlockFragmentShader;
-    if (edge == PanelEdge::AuraContour) {
+    if (edge == PanelEdge::AuraContour || edge == PanelEdge::AuraContourAdjusted) {
         // AuraMap 2.1.1's kit/shape_mask.h uses the same cluster_arc field with u_mask_on=0.
         // The fullscreen arc skips the generic fade, so apply Soft in panel coordinates.
-        static const std::string contour = common + "uniform float u_aura_soft_edge;\n" +
-            kBlockCoords + kBlockColor + scene + clearance +
-            "    float sign_clear = smoothstep(45.0, 51.0, length(scene - vec2(538.0, 621.0)));\n"
-            "    float soft = 1.0 - u_aura_soft_edge * smoothstep(520.0, 601.0, scene.y);\n"
+        static const std::string start = common + "uniform float u_aura_soft_edge;\n";
+        static const char *const sign = "    float sign_clear = smoothstep(45.0, 51.0, length(scene - vec2(538.0, 621.0)));\n";
+        static const std::string result =
             "    mask *= sign_clear * soft;\n"
-            "    alert *= sign_clear * soft;\n" + kBlockOutput;
-        return contour.c_str();
+            "    alert *= sign_clear * soft;\n" + std::string(kBlockOutput);
+        static const std::string contour = start + kBlockCoords + kBlockColor + scene + clearance + sign +
+            "    float soft = 1.0 - u_aura_soft_edge * smoothstep(520.0, 601.0, scene.y);\n" + result;
+        // The fade follows the map, while the clearances stay at the instruments.
+        static const std::string adjusted = start + "uniform vec4 u_aura_panel;\n" + kBlockCoords + kBlockColor +
+            "    vec2 scene = u_aura_panel.xy + v_uv * u_aura_panel.zw;\n" + std::string(clearance) + sign +
+            "    float soft = 1.0 - u_aura_soft_edge * smoothstep(520.0, 601.0, 32.0 + v_uv.y * 608.0);\n" + result;
+        return (edge == PanelEdge::AuraContour ? contour : adjusted).c_str();
     }
     if (static_edge) {
         // Same three programs as 3.1.15 for the ID7 bench comparison.

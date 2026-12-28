@@ -430,6 +430,20 @@
             { "ItemText": { "value": "Option 3: no bitmap mask", "type": "Text" } }
           ]
         },
+        "424": {
+          "type": "checkBox",
+          "name": "wocAuraShiftedEdge",
+          "properties": {
+            "Visible": { "value": 0, "type": "UInt" },
+            "Focusable": { "value": 3, "type": "UInt" }
+          },
+          "rows": [
+            {
+              "Text": { "value": "Test soft edge for shifted map", "type": "Text" },
+              "eParam_RowSelected": { "value": false, "type": "Bool" }
+            }
+          ]
+        },
         "419": {
           "type": "label",
           "name": "wocPanelRendererHint",

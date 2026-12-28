@@ -10,6 +10,7 @@
     "Normal": "Běžné",
     "Option 2: previous shaders": "Varianta 2: předchozí shadery",
     "Option 3: no bitmap mask": "Varianta 3: bez bitmapové masky",
+    "Test soft edge for shifted map": "Test měkkého okraje posunuté mapy",
     "Applies the next time FULLMAP starts": "Použije se při příštím spuštění FULLMAP",
     "Fullscreen locked. Try Option 2 or 3.": "Celá obrazovka je zablokovaná. Zkuste možnost 2 nebo 3.",
     "Worked": "Fungoval",

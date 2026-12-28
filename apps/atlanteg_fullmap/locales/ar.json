@@ -10,6 +10,7 @@
     "Normal": "عادي",
     "Option 2: previous shaders": "الخيار 2: برامج التظليل السابقة",
     "Option 3: no bitmap mask": "الخيار 3: بدون قناع نقطي",
+    "Test soft edge for shifted map": "اختبار الحافة الناعمة عند إزاحة الخريطة",
     "Applies the next time FULLMAP starts": "يُطبّق عند تشغيل FULLMAP في المرة التالية",
     "Fullscreen locked. Try Option 2 or 3.": "تم قفل ملء الشاشة. جرّب الخيار 2 أو 3.",
     "Worked": "عمل",

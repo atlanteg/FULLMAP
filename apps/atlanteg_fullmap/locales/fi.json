@@ -10,6 +10,7 @@
     "Normal": "Normaali",
     "Option 2: previous shaders": "Vaihtoehto 2: aiemmat varjostimet",
     "Option 3: no bitmap mask": "Vaihtoehto 3: ilman bittikarttamaskia",
+    "Test soft edge for shifted map": "Testaa siirretyn kartan pehmeää reunaa",
     "Applies the next time FULLMAP starts": "Otetaan käyttöön, kun FULLMAP käynnistyy seuraavan kerran",
     "Fullscreen locked. Try Option 2 or 3.": "Koko näyttö on lukittu. Kokeile vaihtoehtoa 2 tai 3.",
     "Worked": "Toimi",

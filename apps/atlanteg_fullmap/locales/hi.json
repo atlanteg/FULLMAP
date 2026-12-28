@@ -6,6 +6,7 @@
     "Normal": "सामान्य",
     "Option 2: previous shaders": "विकल्प 2: पिछले शेडर",
     "Option 3: no bitmap mask": "विकल्प 3: बिटमैप मास्क के बिना",
+    "Test soft edge for shifted map": "खिसके हुए नक्शे के नरम किनारे की जाँच",
     "Applies the next time FULLMAP starts": "FULLMAP के अगली बार शुरू होने पर लागू होगा",
     "Fullscreen locked. Try Option 2 or 3.": "फ़ुलस्क्रीन लॉक है। विकल्प 2 या 3 आज़माएँ।",
     "Worked": "काम किया",

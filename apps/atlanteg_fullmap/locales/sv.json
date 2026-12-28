@@ -10,6 +10,7 @@
     "Normal": "Normal",
     "Option 2: previous shaders": "Alternativ 2: tidigare shaders",
     "Option 3: no bitmap mask": "Alternativ 3: utan bitmappsmask",
+    "Test soft edge for shifted map": "Testa mjuk kant på förskjuten karta",
     "Applies the next time FULLMAP starts": "Tillämpas nästa gång FULLMAP startar",
     "Fullscreen locked. Try Option 2 or 3.": "Helskärmsläget är låst. Prova alternativ 2 eller 3.",
     "Worked": "Fungerade",

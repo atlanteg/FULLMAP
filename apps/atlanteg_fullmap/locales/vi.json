@@ -10,6 +10,7 @@
     "Normal": "Bình thường",
     "Option 2: previous shaders": "Tùy chọn 2: bộ đổ bóng trước đây",
     "Option 3: no bitmap mask": "Tùy chọn 3: không dùng mặt nạ bitmap",
+    "Test soft edge for shifted map": "Thử viền mềm khi dịch bản đồ",
     "Applies the next time FULLMAP starts": "Áp dụng vào lần khởi động FULLMAP tiếp theo",
     "Fullscreen locked. Try Option 2 or 3.": "Chế độ toàn màn hình đã bị khóa. Hãy thử tùy chọn 2 hoặc 3.",
     "Worked": "Đã hoạt động",

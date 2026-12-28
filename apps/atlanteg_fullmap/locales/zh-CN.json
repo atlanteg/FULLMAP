@@ -12,6 +12,7 @@
     "Normal": "常规",
     "Option 2: previous shaders": "选项 2：旧版着色器",
     "Option 3: no bitmap mask": "选项 3：不使用位图蒙版",
+    "Test soft edge for shifted map": "测试地图偏移后的柔和边缘",
     "Applies the next time FULLMAP starts": "下次启动 FULLMAP 时生效",
     "Fullscreen locked. Try Option 2 or 3.": "全屏已锁定。试用选项 2 或 3。",
     "Worked": "已正常显示",

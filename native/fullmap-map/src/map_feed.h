@@ -126,6 +126,7 @@ struct FeedConfig {
     bool always_packed = false;
     unsigned turn_card_size_pct = 100;
     Id7PanelRenderer id7_panel_renderer = Id7PanelRenderer::Default;
+    bool aura_shifted_edge = false;
 };
 
 /* The status the Waze app shows (its render socket's "status" event), with

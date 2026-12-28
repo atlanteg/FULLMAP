@@ -10,6 +10,7 @@
     "Normal": "Normală",
     "Option 2: previous shaders": "Opțiunea 2: shaderele anterioare",
     "Option 3: no bitmap mask": "Opțiunea 3: fără mască bitmap",
+    "Test soft edge for shifted map": "Testează marginea estompată a hărții deplasate",
     "Applies the next time FULLMAP starts": "Se aplică la următoarea pornire a aplicației FULLMAP",
     "Fullscreen locked. Try Option 2 or 3.": "Ecranul complet este blocat. Încercați opțiunea 2 sau 3.",
     "Worked": "A funcționat",

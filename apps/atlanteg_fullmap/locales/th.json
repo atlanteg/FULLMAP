@@ -10,6 +10,7 @@
     "Normal": "ปกติ",
     "Option 2: previous shaders": "ตัวเลือก 2: เชดเดอร์เดิม",
     "Option 3: no bitmap mask": "ตัวเลือก 3: ไม่มีมาสก์บิตแมป",
+    "Test soft edge for shifted map": "ทดสอบขอบนุ่มเมื่อเลื่อนแผนที่",
     "Applies the next time FULLMAP starts": "จะใช้เมื่อเปิด FULLMAP ครั้งถัดไป",
     "Fullscreen locked. Try Option 2 or 3.": "โหมดเต็มหน้าจอถูกล็อก ลองใช้ตัวเลือก 2 หรือ 3",
     "Worked": "ใช้งานได้",

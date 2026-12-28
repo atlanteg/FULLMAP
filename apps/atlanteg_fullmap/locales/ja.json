@@ -10,6 +10,7 @@
     "Normal": "通常",
     "Option 2: previous shaders": "オプション2：以前のシェーダー",
     "Option 3: no bitmap mask": "オプション3：ビットマップマスクなし",
+    "Test soft edge for shifted map": "位置をずらした地図のソフトエッジを試す",
     "Applies the next time FULLMAP starts": "次回のFULLMAP起動時に適用されます",
     "Fullscreen locked. Try Option 2 or 3.": "全画面表示はロックされています。オプション2または3をお試しください。",
     "Worked": "動作確認済み",

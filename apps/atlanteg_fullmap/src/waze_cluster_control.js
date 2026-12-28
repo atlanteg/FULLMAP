@@ -182,7 +182,7 @@ const PROFILE_ASKED_MS = 1800;
 function layoutDefaults() {
     return {
         layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1, card_bc: 1,
-        turn_card_size_pct: 100, hud_zoom_pct: 100,
+        turn_card_size_pct: 100, hud_zoom_pct: 100, aura_shifted_edge: 0,
         speed_pod_dx: 0, speed_pod_dy: 0, turn_pod_dx: 0, turn_pod_dy: 0, trip_pod_dx: 0, trip_pod_dy: 0,
         map_turn_pod_dx: 0, map_turn_pod_dy: 0, map_trip_pod_dx: 0, map_trip_pod_dy: 0
     };
@@ -500,7 +500,9 @@ class WazeClusterControl extends EventEmitter {
         const choice = this.panelRenderer();
         if (choice === null) return '';
         const status = this.renderStatus;
-        if (status.id7_panel_renderer !== choice) return t('Applies the next time FULLMAP starts');
+        const shifted = this.auraShiftedEdge();
+        if (status.id7_panel_renderer !== choice || (shifted !== null && Number(shifted) !== status.aura_shifted_edge))
+            return t('Applies the next time FULLMAP starts');
         // A fullscreen lock survives a reboot and a return to Standard.
         // Offer an alternative only while a fullscreen view is selected.
         if (choice === 'default' && this.fullscreenRetryState() === 'locked' &&
@@ -512,6 +514,24 @@ class WazeClusterControl extends EventEmitter {
 
     usesParametricPanelRenderer() {
         return !!this.renderStatus && this.renderStatus.id7_panel_renderer === 'auramap';
+    }
+
+    auraShiftedEdge() {
+        const active = this.renderStatus && this.renderStatus.aura_shifted_edge;
+        if ((active !== 0 && active !== 1) || this.panelRenderer() !== 'auramap') return null;
+        const saved = this._layout();
+        const pending = saved && saved.aura_shifted_edge;
+        return (pending === 0 || pending === 1 ? pending : active) === 1;
+    }
+
+    canSetAuraShiftedEdge() {
+        const saved = this.layoutStatus && this.layoutStatus.aura_shifted_edge;
+        return (saved === 0 || saved === 1) && this.auraShiftedEdge() !== null && this.canSetPanelRenderer();
+    }
+
+    toggleAuraShiftedEdge() {
+        if (this.canSetAuraShiftedEdge())
+            this._sendLayout({ aura_shifted_edge: this.auraShiftedEdge() ? 0 : 1 }, false);
     }
 
     canSetPanelRenderer() {

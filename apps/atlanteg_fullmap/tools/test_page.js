@@ -331,7 +331,8 @@ function checkShippedLayout() {
     const menu = {
         1: ['wocTitle', 'wocHeadGeneral', 'wocShowOn', 'wocFullmapLanguage', 'wocOverspeedAlert',
             'wocGuide', 'wocMapColours', 'wocHeadFullview', 'wocClusterStatus', 'wocModeImmersive', 'wocModeSoftEdge',
-            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocPanelRenderer', 'wocPanelRendererHint',
+            'wocModeMapExtension', 'wocModeStandard', 'wocModeClassic', 'wocPanelRenderer', 'wocAuraShiftedEdge',
+            'wocPanelRendererHint',
             'wocFullscreenRetry', 'wocFullscreenRetryHint',
             'wocMapScale', 'wocSpeedLimitShade', 'wocNavCards', 'wocNavHud',
             'wocLogs', 'wocNavAbout'],
@@ -400,7 +401,7 @@ function checkShippedLayout() {
         assert.deepStrictEqual(desc.rows.map((row) => row.ItemText.value), choices[name], name);
     });
     ['wocGuide', 'wocOverspeedAlert', 'wocProfile', 'wocHudKeep', 'wocLogsUsb', 'wocCardSpeed', 'wocCardTurn',
-        'wocCardTrip', 'wocCardBc'].forEach((name) => assert.strictEqual(widgets[name], 'LT_CheckBox_1Row', name));
+        'wocCardTrip', 'wocCardBc', 'wocAuraShiftedEdge'].forEach((name) => assert.strictEqual(widgets[name], 'LT_CheckBox_1Row', name));
     assert.strictEqual(widgets.wocHudSize, 'LT_Slider_LeftJustified_Fill_Steps');
     assert.deepStrictEqual(['MinValue', 'MaxValue', 'NumberOfSteps'].map((key) => byName.wocHudSize.desc.rows[0][key].value),
         [0, HUD_SIZE_STEPS, HUD_SIZE_STEPS], 'the slider: one step for each 5 %');
@@ -465,7 +466,7 @@ async function main() {
         render._broadcast(render._status());
         assert(!logs.some((l) => /^error/.test(l)), logs.filter((l) => /^error/.test(l)).join('\n'));
         const bound = logs.filter((l) => l.startsWith('info: BIND OK: ')).map((l) => l.split(' ')[3]).sort();
-        assert.deepStrictEqual(bound, ['wocCapture', 'wocCardBc', 'wocCardDown', 'wocCardLeft', 'wocCardReset',
+        assert.deepStrictEqual(bound, ['wocAuraShiftedEdge', 'wocCapture', 'wocCardBc', 'wocCardDown', 'wocCardLeft', 'wocCardReset',
             'wocCardRight', 'wocCardSpeed', 'wocCardTrip', 'wocCardTurn', 'wocCardUp', 'wocFullscreenRetry', 'wocGuide', 'wocHudCentre',
             'wocHudDown', 'wocHudKeep', 'wocHudLeft', 'wocHudRight', 'wocHudUp', 'wocLogs', 'wocLogsSave',
             'wocLogsUsb', 'wocModeClassic', 'wocModeImmersive', 'wocModeMapExtension', 'wocModeSoftEdge', 'wocModeStandard',
@@ -575,6 +576,25 @@ async function main() {
         panelStatus('auramap', 'auramap', 'fullscreen-locked');
         await until('option 3 active', () => !panelRendererHint.visible && !byName.wocModeMapExtension.visible &&
             !byName.wocSpeedLimitShade.visible && byName.wocModeSoftEdge.visible);
+        const shifted = byName.wocAuraShiftedEdge;
+        assert(!shifted.visible, 'old renderers do not offer the experiment');
+        panelStatus('auramap', 'auramap', 'fullscreen-locked', { aura_shifted_edge: 0 });
+        await until('the separate experiment is initially off', () => shifted.visible && shifted.enabled &&
+            shifted.selected === false && shifted.text === 'Мягкий край при смещении (тест)');
+        shifted.press();
+        await until('only the experiment is saved for the next start', () => patch.layout.aura_shifted_edge === 1 &&
+            shifted.selected === true && panelRendererHint.text === 'Применится при следующем запуске FULLMAP');
+        assert.strictEqual(panelPicks().length, 2);
+        assert.strictEqual(fullscreenActions(), actionsBefore);
+        assert.strictEqual(reboots(), rebootsBefore);
+        panelStatus('auramap', 'auramap', 'fullscreen-locked', { aura_shifted_edge: 1 });
+        await until('the next start acknowledges the experiment', () => shifted.selected && !panelRendererHint.visible);
+        await sleep(450);
+        shifted.press();
+        await until('the experiment can be disabled again', () => patch.layout.aura_shifted_edge === 0 &&
+            !shifted.selected && panelRendererHint.visible);
+        panelStatus('auramap', 'auramap', 'fullscreen-locked', { aura_shifted_edge: 0 });
+        await until('the regular variant 3 is active again', () => !shifted.selected && !panelRendererHint.visible);
         await sleep(450);
         panelRenderer.pick(0);
         await until('normal renderer can be restored', () => panelPicks().length === 3);
@@ -1017,7 +1037,7 @@ async function main() {
         console.log('ok   CarPlay Wi-Fi: 5 GHz alone, 2.4 GHz with the line under it; neither while the band is unknown');
 
         assert.deepStrictEqual([...shownOrHidden].filter((name) => !/^wocLogs/.test(name)).sort(),
-            ['wocCapture', 'wocCaptureStatus', 'wocFullscreenRetry', 'wocFullscreenRetryHint', 'wocHudZoom', 'wocMapScale',
+            ['wocAuraShiftedEdge', 'wocCapture', 'wocCaptureStatus', 'wocFullscreenRetry', 'wocFullscreenRetryHint', 'wocHudZoom', 'wocMapScale',
                 'wocModeMapExtension', 'wocPanelRenderer', 'wocPanelRendererHint',
                 'wocRestart', 'wocRestartStatus', 'wocSpeedLimitShade', 'wocTurnCardPreview', 'wocTurnCardPreviewLabel',
                 'wocTurnCardSize', 'wocWifi', 'wocWifiHint'],

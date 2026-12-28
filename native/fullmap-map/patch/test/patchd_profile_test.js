@@ -134,7 +134,7 @@ function settings(cluster, hud, pct, x, y, mode, scale, fx, fy, keep, panelScale
 /* Older assertions cover the original map keys. New assertions below also
  * check the fields and files introduced with the expanded profiles. */
 function legacyFields(key, value) {
-    if (/^(language_mode|overspeed_glow|hide_guidance|speed_limit_shade|id7_panel_renderer|map_colours|layout_preset|turn_card_size_pct|hud_zoom_pct|card_\w+|\w+_pod_d[xy])$/.test(key)) return undefined;
+    if (/^(language_mode|overspeed_glow|hide_guidance|speed_limit_shade|id7_panel_renderer|map_colours|layout_preset|turn_card_size_pct|hud_zoom_pct|aura_shifted_edge|card_\w+|\w+_pod_d[xy])$/.test(key)) return undefined;
     return value;
 }
 function same(a, b) { return JSON.stringify(a, legacyFields) === JSON.stringify(b, legacyFields); }
@@ -573,7 +573,7 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     fs.writeFileSync(path.join(legacy, 'fullmap-language'), 'fr\nen\n');
     fs.writeFileSync(path.join(legacy, 'overspeed-alert'), '1\n');
     fs.writeFileSync(path.join(legacy, 'fullmap-map.state.conf'), 'hide_bmw_guidance = 0\n');
-    fs.writeFileSync(layout, 'layout_preset = m\ncard_trip = 0\nturn_card_size_pct = 120\nhud_zoom_pct = 140\n');
+    fs.writeFileSync(layout, 'layout_preset = m\ncard_trip = 0\nturn_card_size_pct = 120\nhud_zoom_pct = 140\naura_shifted_edge = 1\n');
     fs.writeFileSync(display, 'language_mode = fr\n');
     fs.writeFileSync(panelRenderer, 'id7_panel_renderer = auramap\n');
     await start();
@@ -588,6 +588,8 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
         r.settings.turn_card_size_pct === 100 && /^turn_card_size_pct = 100$/m.test(fs.readFileSync(layout, 'utf8')));
     ok('older profiles default their HUD zoom to 100 percent, independently of the last projection',
         r.settings.hud_zoom_pct === 100 && /^hud_zoom_pct = 100$/m.test(fs.readFileSync(layout, 'utf8')));
+    ok('older profiles keep the shifted edge experiment off',
+        r.settings.aura_shifted_edge === 0 && /^aura_shifted_edge = 0$/m.test(fs.readFileSync(layout, 'utf8')));
 
     const panelLock = path.join(legacy, 'fullmap-map.state.conf.panel_lock');
     const lockRecord = 'dcsm2-link-reset\n';
@@ -648,7 +650,7 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     r = await ask({ cmd: 'driver-display', driver_id: A, language_mode: 'ja' });
     ok('late command from A is refused after switching to B', r.ev === 'refused' && r.reason === 'driver profile changed');
     const bEdits = await askAll([{ cmd: 'driver-display', driver_id: B, language_mode: 'auto', id7_panel_renderer: 'auramap' },
-        { cmd: 'layout', driver_id: B, turn_card_size_pct: 75, hud_zoom_pct: 120 },
+        { cmd: 'layout', driver_id: B, turn_card_size_pct: 75, hud_zoom_pct: 120, aura_shifted_edge: 1 },
         { cmd: 'fullview', driver_id: B, mode: 'panel-safe' }, { cmd: 'hud-size', driver_id: B, hud_width_pct: 65 }]);
     ok('AuraMap is saved and projected for B, independently of A and the shared settings',
         bEdits.every((response) => response.ok) && fs.readFileSync(panelRenderer, 'utf8') === 'id7_panel_renderer = auramap\n' &&
@@ -662,6 +664,11 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
         profiles().own[A].hud_zoom_pct === 160 && profiles().own[B].hud_zoom_pct === 120 &&
         profiles().shared.hud_zoom_pct === 100 && profiles().own[B].hud_width_pct === 65 &&
         /^hud_zoom_pct = 120$/m.test(fs.readFileSync(layout, 'utf8')));
+    ok('the experiment is separate by driver and keeps Variant 3 as the saved renderer',
+        profiles().own[A].aura_shifted_edge === 0 && profiles().own[B].aura_shifted_edge === 1 &&
+        profiles().shared.aura_shifted_edge === 0 &&
+        /^aura_shifted_edge = 1$/m.test(fs.readFileSync(layout, 'utf8')) &&
+        fs.readFileSync(panelRenderer, 'utf8') === 'id7_panel_renderer = auramap\n');
     r = await select(guest);
     ok('guest has a separate settings and BC slot', r.ok && r.own && r.settings.language_mode === 'fr' &&
         fs.readFileSync(bcProfile, 'utf8').trim() === slot(guest));
@@ -706,7 +713,8 @@ var A = 'a1b2c3d4-0000-4000-8000-000000000001', B = 'a1b2c3d4-0000-4000-8000-000
     r = await select(B);
     ok('B retains automatic language, mode and HUD after restart', r.settings.language_mode === 'auto' &&
         r.settings.fullview_mode === 'panel-safe' && r.settings.hud_width_pct === 65 && r.settings.layout_preset === 'm' &&
-        r.settings.id7_panel_renderer === 'auramap' && r.settings.turn_card_size_pct === 75 && r.settings.hud_zoom_pct === 120);
+        r.settings.id7_panel_renderer === 'auramap' && r.settings.turn_card_size_pct === 75 && r.settings.hud_zoom_pct === 120 &&
+        r.settings.aura_shifted_edge === 1);
     r = await ask({ cmd: 'driver-display', driver_id: B, id7_panel_renderer: 'default' });
     ok('B can restore the default renderer without changing the fullscreen mode',
         r.ok && r.id7_panel_renderer === 'default' && profiles().own[B].id7_panel_renderer === 'default' &&

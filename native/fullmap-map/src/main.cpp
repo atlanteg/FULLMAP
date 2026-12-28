@@ -124,7 +124,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
                         bool overspeed_alert, const FullscreenRetry &retry, bool retry_allowed,
                         const char *cluster_phase, Dcsm2Link link, bool live, bool renderer_recovering,
                         bool id7_supported, Id7PanelRenderer id7_active, Id7PanelRenderer id7_requested,
-                        const PanelRendererHistory &panel_history)
+                        const PanelRendererHistory &panel_history, bool aura_shifted_edge)
 {
     const std::string panel_results = id7_supported
         ? std::string("{\"default\":") + json_escape(panel_history.result(Id7PanelRenderer::Default)) +
@@ -180,6 +180,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
                 (s.fullview_map_extension && !(id7_supported && id7_active == Id7PanelRenderer::AuraMap) ? "1" : "0") +
            ",\"id7_panel_renderer\":" + json_escape(id7_supported ? id7_panel_renderer_name(id7_active) : "") +
            ",\"id7_panel_renderer_requested\":" + json_escape(id7_supported ? id7_panel_renderer_name(id7_requested) : "") +
+           ",\"aura_shifted_edge\":" + (id7_supported ? (aura_shifted_edge ? "1" : "0") : "-1") +
            ",\"id7_panel_renderer_results\":" + panel_results +
            ",\"speed_limit_shade\":" + (s.speed_limit_shade ? "1" : "0") +
            ",\"fullview_car\":" + json_escape(s.fullview_car) +
@@ -1020,6 +1021,12 @@ int serve(Config cfg)
     if (id7_supported && panel_renderer_file.changed(panel_renderer_path, true))
         read_panel_renderer(panel_renderer_path, &id7_requested);
     fc.id7_panel_renderer = id7_requested;
+    if (id7_supported) {
+        std::string text, layout_error;
+        PodLayout saved_layout;
+        if (read_whole_file(cfg.str("layout_file"), &text) && apply_pod_layout_text(text, &saved_layout, &layout_error))
+            fc.aura_shifted_edge = saved_layout.aura_shifted_edge;
+    }
     fc.guide_hold = guide.hide();
 
     /* Lives at function scope: its address is stored in vc.res_compat /
@@ -1232,6 +1239,7 @@ int serve(Config cfg)
                     PodLayout next = layout;
                     next.turn_card_size_pct = 100;
                     next.hud_zoom_pct = 100;
+                    next.aura_shifted_edge = false;
                     if (apply_pod_layout_text(text, &next, &lerr)) {
                         layout = next;
                         const PodShift s = layout.shift(false);
@@ -1359,7 +1367,8 @@ int serve(Config cfg)
         const std::string status = status_line(fs, phone_layout, phone_turn_card, turnview.paused(),
                                                feed.overspeed_alert(), retry, retry.can_arm(panel_selected),
                                                cluster_phase, link, live, renderer_recovering,
-                                               id7_supported, fc.id7_panel_renderer, id7_requested, panel_history);
+                                               id7_supported, fc.id7_panel_renderer, id7_requested, panel_history,
+                                               fc.aura_shifted_edge);
         /* The frame rate changes the status every second; the log keeps
          * to its state, reason and target, so the app's last lines are not
          * all status. */

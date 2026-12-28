@@ -94,6 +94,7 @@ const HEAD_FULLVIEW_NAME = 'wocHeadFullview';
 const FULLSCREEN_RETRY_NAME = 'wocFullscreenRetry';
 const FULLSCREEN_RETRY_HINT = 'wocFullscreenRetryHint';
 const PANEL_RENDERER_NAME = 'wocPanelRenderer';
+const AURA_SHIFTED_EDGE_NAME = 'wocAuraShiftedEdge';
 const PANEL_RENDERER_HINT = 'wocPanelRendererHint';
 const SPEED_LIMIT_SHADE_NAME = 'wocSpeedLimitShade';
 const FULLVIEW_CAR_NAME = 'wocFullviewCar';
@@ -289,6 +290,7 @@ class WazeClusterApp extends OnlineApp {
         names.forEach((name) => { this._components[name] = rhmi.getByName(name); });
         this._components[MAP_COLOURS_NAME] = rhmi.getByName(MAP_COLOURS_NAME);
         this._components[PANEL_RENDERER_NAME] = rhmi.getByName(PANEL_RENDERER_NAME);
+        this._components[AURA_SHIFTED_EDGE_NAME] = rhmi.getByName(AURA_SHIFTED_EDGE_NAME);
         this._components[PANEL_RENDERER_HINT] = rhmi.getByName(PANEL_RENDERER_HINT);
         [HUD_ZOOM_NAME, TURN_CARD_SIZE, TURN_CARD_PREVIEW_LABEL, TURN_CARD_PREVIEW].forEach((name) => {
             this._components[name] = rhmi.getByName(name);
@@ -342,6 +344,13 @@ class WazeClusterApp extends OnlineApp {
                 this._control.setPanelRenderer(ID7_PANEL_RENDERERS[ev && ev.row]);
                 this._render();
             }));
+        }
+        if (this._components[AURA_SHIFTED_EDGE_NAME]) {
+            this._bind(AURA_SHIFTED_EDGE_NAME, () => {
+                delete this._written[`selected:${AURA_SHIFTED_EDGE_NAME}`];
+                this._control.toggleAuraShiftedEdge();
+                this._render();
+            });
         }
         this._components[FULLMAP_LANGUAGE_NAME].on('action', (ev) => this._press(FULLMAP_LANGUAGE_NAME, () => {
             delete this._written[`cell:${FULLMAP_LANGUAGE_NAME}:SelectedItem`];
@@ -820,6 +829,13 @@ class WazeClusterApp extends OnlineApp {
             this._writeDropDown(PANEL_RENDERER_NAME, t('Fullscreen renderer'), items, ID7_PANEL_RENDERERS.indexOf(panelRenderer));
             this._setVisibleComp(PANEL_RENDERER_NAME, panelRenderer !== null);
             this._setEnabled(PANEL_RENDERER_NAME, c.canSetPanelRenderer());
+        }
+        if (this._components[AURA_SHIFTED_EDGE_NAME]) {
+            const shifted = c.auraShiftedEdge();
+            this._write(AURA_SHIFTED_EDGE_NAME, t('Test soft edge for shifted map'));
+            this._setVisibleComp(AURA_SHIFTED_EDGE_NAME, shifted !== null);
+            this._setSelected(AURA_SHIFTED_EDGE_NAME, shifted === true);
+            this._setEnabled(AURA_SHIFTED_EDGE_NAME, c.canSetAuraShiftedEdge());
         }
         if (this._components[PANEL_RENDERER_HINT]) {
             const rendererHint = c.panelRendererHint();

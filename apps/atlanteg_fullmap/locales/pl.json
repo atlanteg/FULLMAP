@@ -10,6 +10,7 @@
     "Normal": "Zwykłe",
     "Option 2: previous shaders": "Opcja 2: poprzednie shadery",
     "Option 3: no bitmap mask": "Opcja 3: bez maski rastrowej",
+    "Test soft edge for shifted map": "Przetestuj miękką krawędź przesuniętej mapy",
     "Applies the next time FULLMAP starts": "Zostanie zastosowane przy następnym uruchomieniu FULLMAP",
     "Fullscreen locked. Try Option 2 or 3.": "Pełny ekran jest zablokowany. Wypróbuj opcję 2 lub 3.",
     "Worked": "Działał",

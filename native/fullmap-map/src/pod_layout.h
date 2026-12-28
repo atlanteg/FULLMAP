@@ -62,6 +62,7 @@ struct PodLayout {
     PodSwitch cards;                      /* which cards are drawn at all */
     unsigned turn_card_size_pct = 100;
     unsigned hud_zoom_pct = 100;
+    bool aura_shifted_edge = false;        /* applied when FULLMAP starts */
 
     /* The preset in force plus the adjustment: what the cards move by. */
     PodShift shift(bool small_map = false) const

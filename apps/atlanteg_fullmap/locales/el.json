@@ -10,6 +10,7 @@
     "Normal": "Κανονική",
     "Option 2: previous shaders": "Επιλογή 2: προηγούμενοι shaders",
     "Option 3: no bitmap mask": "Επιλογή 3: χωρίς μάσκα bitmap",
+    "Test soft edge for shifted map": "Δοκιμή απαλού άκρου σε μετατοπισμένο χάρτη",
     "Applies the next time FULLMAP starts": "Εφαρμόζεται την επόμενη φορά που θα ξεκινήσει το FULLMAP",
     "Fullscreen locked. Try Option 2 or 3.": "Η πλήρης οθόνη έχει κλειδωθεί. Δοκιμάστε την επιλογή 2 ή 3.",
     "Worked": "Λειτούργησε",

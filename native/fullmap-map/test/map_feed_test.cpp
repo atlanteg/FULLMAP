@@ -1694,6 +1694,7 @@ static void id7_panel_renderers()
             cfg.video.h = 608;
             cfg.video.level_bits = 0;
             cfg.id7_panel_renderer = renderer;
+            cfg.aura_shifted_edge = aura && scenario.shade;
             std::string err;
             const bool prepared = cfg.fullview.load_profile(profile, &err) &&
                                   cfg.fullview.set_mode(scenario.mode, &err) &&
@@ -1781,6 +1782,53 @@ static void id7_panel_renderers()
        aura.find("mask *= sign_clear * soft") != std::string::npos &&
        aura.find("u_aura_soft_edge * smoothstep(520.0, 601.0, scene.y)") != std::string::npos &&
        aura.find("u_panel_edge") == std::string::npos && aura.find("extend_map_edge") == std::string::npos);
+
+    Rig rig;
+    FeedConfig cfg;
+    cfg.socket = rig.path;
+    cfg.target = "panel";
+    cfg.video.w = 1632;
+    cfg.video.h = 608;
+    cfg.id7_panel_renderer = Id7PanelRenderer::AuraMap;
+    std::string err;
+    const bool ready = cfg.fullview.load_profile(profile, &err) &&
+        cfg.fullview.set_mode("panel-safe", &err) && cfg.fullview.set_offset(0, 20, &err);
+    ok("id7 wire: AuraMap test moves the fullscreen rectangle off its calibrated origin", ready &&
+        !cfg.fullview.plan(1920, 720, 1632, 608).refine_panel_edge);
+    if (!ready)
+        return;
+    rig.feed.reset(new MapFeed(cfg));
+    rig.feed->set_stream(true, false, Picture::Shown);
+    const std::vector<uint8_t> atlas(1632u * (608u + 304u), 96);
+    rig.pump(1300, &atlas);
+    const auto *layer = rig.map_layer();
+    FullViewEngine shifted_soft = cfg.fullview;
+    const bool soft_ready = shifted_soft.set_mode("panel-soft", &err);
+    ok("id7 wire: Variant 3 keeps the released shifted layer when the experiment is off",
+       layer && !rig.feed->has_live_panel_edge() && !rig.feed->id7_panel_layer() &&
+       shown_uniform(rig.gpu.graph("panel"), layer, "u_aura_panel").empty() &&
+       soft_ready && !rig.feed->set_panel_fullview(shifted_soft));
+    cfg.aura_shifted_edge = true;
+    rig.feed.reset(new MapFeed(cfg));
+    rig.feed->set_stream(true, false, Picture::Shown);
+    rig.pump(1300, &atlas);
+    layer = rig.map_layer();
+    const auto id = layer ? layer->id() : 0;
+    const auto panel = shown_uniform(rig.gpu.graph("panel"), layer, "u_aura_panel");
+    ok("id7 wire: AuraMap uses the shifted placement for the factory clearances",
+       id && layer->params.rect.y == 52 && panel == std::vector<float>{144, 52, 1632, 608} &&
+       has_uniform(rig.gpu.graph("panel"), layer, "u_aura_soft_edge", {0}));
+    const bool switched = soft_ready && rig.feed->set_panel_fullview(shifted_soft);
+    rig.pump(150);
+    layer = rig.map_layer();
+    auto *graph = rig.gpu.graph("panel");
+    bool raster_mask = false;
+    if (graph)
+        for (const auto &buffer : graph->shown.buffers)
+            raster_mask |= buffer.second.f == crs::TexFormat::R8 && buffer.second.w == 816 && buffer.second.h == 304;
+    ok("id7 wire: AuraMap Soft on a shifted panel applies live on the same layer without a raster mask",
+       switched && layer && layer->id() == id && graph && !raster_mask && !rig.feed->id7_panel_layer() &&
+       has_uniform(graph, layer, "u_aura_panel", panel) && has_uniform(graph, layer, "u_aura_soft_edge", {1}));
 }
 
 static void id7_guidance_visibility_and_crop()

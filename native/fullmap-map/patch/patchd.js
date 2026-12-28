@@ -435,7 +435,7 @@ var LAYOUT_SHIFT_KEYS = ['speed_pod_dx', 'speed_pod_dy', 'turn_pod_dx', 'turn_po
                          'map_turn_pod_dx', 'map_turn_pod_dy', 'map_trip_pod_dx', 'map_trip_pod_dy'];
 var LAYOUT_MAX = 4096;
 var LAYOUT_DEFAULTS = { layout_preset: 'none', card_speed: 1, card_turn: 1, card_trip: 1, card_bc: 1,
-    turn_card_size_pct: 100, hud_zoom_pct: 100 };
+    turn_card_size_pct: 100, hud_zoom_pct: 100, aura_shifted_edge: 0 };
 LAYOUT_SHIFT_KEYS.forEach(function (k) { LAYOUT_DEFAULTS[k] = 0; });
 var LAYOUT_KEYS = Object.keys(LAYOUT_DEFAULTS);
 
@@ -453,6 +453,7 @@ function layoutNow() {
     if (/^\d+$/.test(conf.turn_card_size_pct) && isTurnCardSize(turnSize)) out.turn_card_size_pct = turnSize;
     var hudZoom = Number(conf.hud_zoom_pct);
     if (/^\d+$/.test(conf.hud_zoom_pct) && isHudZoom(hudZoom)) out.hud_zoom_pct = hudZoom;
+    if (conf.aura_shifted_edge === '1') out.aura_shifted_edge = 1;
     LAYOUT_SHIFT_KEYS.forEach(function (k) {
         var v = conf[k];
         if (typeof v === 'string' && /^-?\d+$/.test(v)) {
@@ -521,6 +522,7 @@ function displayValueOk(k, v) {
 function layoutValueOk(k, v) {
     if (k === 'turn_card_size_pct') return isTurnCardSize(v);
     if (k === 'hud_zoom_pct') return isHudZoom(v);
+    if (k === 'aura_shifted_edge') return v === 0 || v === 1;
     return k === 'layout_preset' ? LAYOUT_PRESETS.indexOf(v) >= 0 :
         k.indexOf('card_') === 0 ? v === 0 || v === 1 : isLayoutOffset(v);
 }
@@ -537,6 +539,7 @@ function profileSettings(o, fallback) {
     LAYOUT_KEYS.forEach(function (k) { s[k] = layoutValueOk(k, o[k]) ? o[k] : fallback[k]; });
     if (!isTurnCardSize(o.turn_card_size_pct)) s.turn_card_size_pct = LAYOUT_DEFAULTS.turn_card_size_pct;
     if (!isHudZoom(o.hud_zoom_pct)) s.hud_zoom_pct = LAYOUT_DEFAULTS.hud_zoom_pct;
+    if (!layoutValueOk('aura_shifted_edge', o.aura_shifted_edge)) s.aura_shifted_edge = 0;
     DISPLAY_KEYS.concat(PROFILE_COLOUR).forEach(function (k) { s[k] = displayValueOk(k, o[k]) ? o[k] : fallback[k]; });
     if (!displayValueOk('speed_limit_shade', o.speed_limit_shade)) s.speed_limit_shade = 1;
     s.id7_panel_renderer = displayValueOk('id7_panel_renderer', o.id7_panel_renderer) ? o.id7_panel_renderer : 'default';
@@ -2286,6 +2289,11 @@ function handle(line, sock) {
             layGiven = true;
             if (!isHudZoom(msg.hud_zoom_pct)) layWhy = 'hud_zoom_pct must be 100..160 in steps of 10';
             else lay.hud_zoom_pct = msg.hud_zoom_pct;
+        }
+        if (!layWhy && 'aura_shifted_edge' in msg) {
+            layGiven = true;
+            if (!layoutValueOk('aura_shifted_edge', msg.aura_shifted_edge)) layWhy = 'aura_shifted_edge must be 0 or 1';
+            else lay.aura_shifted_edge = msg.aura_shifted_edge;
         }
         if (layWhy) { reply(sock, { ev: 'layout-reply', ok: false, reason: layWhy, layout: layoutNow() }); return; }
         if (!layGiven) { reply(sock, { ev: 'layout-reply', ok: true, layout: layoutNow() }); return; }

@@ -10,6 +10,7 @@
     "Normal": "Звичайний",
     "Option 2: previous shaders": "Варіант 2: попередні шейдери",
     "Option 3: no bitmap mask": "Варіант 3: без растрової маски",
+    "Test soft edge for shifted map": "М’який край при зміщенні (тест)",
     "Applies the next time FULLMAP starts": "Застосується під час наступного запуску FULLMAP",
     "Fullscreen locked. Try Option 2 or 3.": "Повноекранний режим заблоковано. Спробуйте варіант 2 або 3.",
     "Worked": "Працював",

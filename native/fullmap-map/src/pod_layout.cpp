@@ -139,6 +139,15 @@ bool apply_pod_layout_text(const std::string &text, PodLayout *in, std::string *
             work.hud_zoom_pct = pct;
             continue;
         }
+        if (key == "aura_shifted_edge") {
+            if (value != "0" && value != "1") {
+                if (err)
+                    *err = "line " + std::to_string(line_no) + ": aura_shifted_edge must be 0 or 1";
+                return false;
+            }
+            work.aura_shifted_edge = value == "1";
+            continue;
+        }
         if (key.compare(0, 11, "map_layout_") == 0) {
             const unsigned idx = PodLayout::index_of(key.substr(11));
             if (idx >= kLayoutPresets)

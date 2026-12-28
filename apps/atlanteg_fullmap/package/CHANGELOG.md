@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.1.25
+
+- Add an optional test setting for the soft edge of an offset map when using the ID7 renderer without a bitmap mask. It applies the next time FULLMAP starts.
+
 ## 3.1.24
 
 - Zoom the map from 100% to 160% on a compact ID7 HUD while keeping its map area and guidance cards in place.

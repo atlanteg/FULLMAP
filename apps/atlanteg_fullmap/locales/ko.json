@@ -10,6 +10,7 @@
     "Normal": "일반",
     "Option 2: previous shaders": "옵션 2: 이전 셰이더",
     "Option 3: no bitmap mask": "옵션 3: 비트맵 마스크 없음",
+    "Test soft edge for shifted map": "이동한 지도의 부드러운 가장자리 테스트",
     "Applies the next time FULLMAP starts": "다음 FULLMAP 시작 시 적용됩니다",
     "Fullscreen locked. Try Option 2 or 3.": "전체 화면이 잠겼습니다. 옵션 2 또는 3을 사용해 보세요.",
     "Worked": "작동 확인",

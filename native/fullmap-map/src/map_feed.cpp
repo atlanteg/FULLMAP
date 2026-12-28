@@ -431,6 +431,13 @@ static crk::QuadRect resize_hud_map(crk::QuadRect q, unsigned pct)
     return crk::QuadRect{q.x + (((q.w - w) / 2) & ~1u), q.y + (((q.h - h) / 2) & ~1u), w, h};
 }
 
+static bool aura_fullscreen(const FullViewEngine &fullview, const FullViewPlan &plan)
+{
+    const auto mode = fullview.resolved_mode();
+    return plan.enabled && plan.target == "panel" && plan.shape.arch == 400 && fullview.profile().car_code == "ID7" &&
+        (mode == FullViewMode::PanelSafe || mode == FullViewMode::PanelSoft || mode == FullViewMode::PanelExtended);
+}
+
 void MapFeed::make_layer()
 {
     alert_capable_ = false;
@@ -579,7 +586,9 @@ void MapFeed::make_layer()
     const bool id7_panel = fv.refine_panel_edge && profile.car_code == "ID7" &&
         cfg_.target == "panel" && fv.target == "panel" && !hosted();
     const bool static_panel_edge = id7_panel && cfg_.id7_panel_renderer == Id7PanelRenderer::Compatibility;
-    const bool aura_contour = id7_panel && cfg_.id7_panel_renderer == Id7PanelRenderer::AuraMap;
+    const bool shifted_aura = cfg_.aura_shifted_edge && cfg_.target == "panel" &&
+        !hosted() && tw == 1920 && th == 720 && aura_fullscreen(cfg_.fullview, fv);
+    const bool aura_contour = cfg_.id7_panel_renderer == Id7PanelRenderer::AuraMap && (id7_panel || shifted_aura);
     if (!static_panel_edge && !aura_contour && fv.refine_panel_edge && profile.shape_mask_overlay) {
         mask_plan.shape_mask = profile.shape_mask;
         mask_plan.shape_mask_w = profile.shape_mask_w;
@@ -869,7 +878,8 @@ void MapFeed::make_layer()
         ? cfg_.fullview.settings().panel_scale_pct : 100;
     crk::PanelEdge edge = crk::PanelEdge::None;
     if (aura_contour) {
-        edge = crk::PanelEdge::AuraContour;
+        const bool calibrated = q.x == 144 && q.y == 32 && q.w == 1632 && q.h == 608;
+        edge = shifted_aura && !calibrated ? crk::PanelEdge::AuraContourAdjusted : crk::PanelEdge::AuraContour;
     } else if (fv.refine_panel_edge && lo_.target == "panel" && !hosted()) {
         edge = crk::PanelEdge::Fullscreen;
         if (fv.extend_map_edge)
@@ -878,7 +888,8 @@ void MapFeed::make_layer()
             edge = crk::PanelEdge::Soft;
     }
     layer_ = client_.video(lo_, vo, edge, panel_zoom_, static_panel_edge);
-    id7_panel_layer_ = id7_panel && edge != crk::PanelEdge::None;
+    // Keep an experimental shader's result out of the usual Variant 3 history.
+    id7_panel_layer_ = id7_panel && edge != crk::PanelEdge::None && edge != crk::PanelEdge::AuraContourAdjusted;
     live_panel_edge_ = layer_ && edge != crk::PanelEdge::None && !static_panel_edge;
     aura_contour_ = layer_ && aura_contour;
     extension_selected_ = layer_ && edge == crk::PanelEdge::Extended;
@@ -2404,7 +2415,10 @@ bool MapFeed::set_panel_fullview(const FullViewEngine &fullview)
     const FullViewPlan plan = fullview.plan(1920, 720, cfg_.video.w, cfg_.video.h);
     const auto &old = cfg_.fullview.settings();
     const auto &next = fullview.settings();
-    if (!plan.refine_panel_edge || fullview.profile().car_code != cfg_.fullview.profile().car_code ||
+    const bool supported = plan.refine_panel_edge ||
+        (aura_contour_ && cfg_.aura_shifted_edge && aura_fullscreen(fullview, plan));
+    if (!supported ||
+        fullview.profile().car_code != cfg_.fullview.profile().car_code ||
         next.panel_scale_pct != old.panel_scale_pct || next.keep_aspect != old.keep_aspect ||
         next.transparent != old.transparent || next.offset_x != old.offset_x || next.offset_y != old.offset_y)
         return false;

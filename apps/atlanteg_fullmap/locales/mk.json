@@ -6,6 +6,7 @@
     "Normal": "Нормално",
     "Option 2: previous shaders": "Опција 2: претходни шејдери",
     "Option 3: no bitmap mask": "Опција 3: без растерска маска",
+    "Test soft edge for shifted map": "Тестирај мек раб на поместената карта",
     "Applies the next time FULLMAP starts": "Се применува при следното стартување на FULLMAP",
     "Fullscreen locked. Try Option 2 or 3.": "Целиот екран е заклучен. Пробајте ја опцијата 2 или 3.",
     "Worked": "Работеше",
