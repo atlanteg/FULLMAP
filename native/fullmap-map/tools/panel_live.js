@@ -37,7 +37,7 @@ var OUT_DIR = path.resolve(argValue('--out', path.join(__dirname, '..', '..', '.
 var PORT = parseInt(argValue('--port', '8090'), 10);
 var BC_FILE = path.join(OUT_DIR, 'bc-live.txt');
 var PNG_FILE = path.join(OUT_DIR, 'panel.png');
-var EDGES = ['fullscreen', 'extended', 'soft'];
+var EDGES = ['fullscreen', 'extended', 'soft', 'aura', 'aura-soft'];
 /* the files the page may fetch, by name, from OUT_DIR */
 var FILES = ['panel.png', 'panel-pods.png', 'panel-layers.json'].concat(
     EDGES.map(function (e) { return 'panel-contour-' + e + '.png'; }));

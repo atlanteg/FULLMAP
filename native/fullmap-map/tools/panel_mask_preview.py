@@ -8,7 +8,16 @@ panel edge the map feed sends as u_panel_edge (MapFeed::apply_panel_edge):
 
   fullscreen  panel-safe, u_panel_edge = 1 (the default);
   extended    "More map", panel-extended, u_panel_edge = 3;
-  soft        panel-soft, u_panel_edge = 2.
+  soft        panel-soft, u_panel_edge = 2;
+  aura        the ID7 fullscreen renderer setting on the parametric contour
+              (Id7PanelRenderer::AuraMap, PanelEdge::AuraContour) in
+              panel-safe or panel-extended: u_aura_soft_edge = 0;
+  aura-soft   the same in panel-soft: u_aura_soft_edge = 1.
+
+PanelEdge::AuraContourAdjusted, the "soft edge for shifted map" test, is the
+aura program for a map moved or scaled off the calibrated quad: the contour
+follows the quad, the clearances stay on the panel. At the calibrated quad
+modelled here it draws as aura / aura-soft.
 
 The steps:
 
@@ -25,6 +34,9 @@ The steps:
      soft:       no kPanelEdge; the profile's r8 mask
                  (masks/ID7-sign-clearance-816x304.r8) multiplies the alpha
                  unless --no-sign-shade (FullView::plan, u_mask_on);
+     aura, aura-soft: no kPanelEdge and no r8 mask; the speed-limit sign is
+                 always kept clear (radius 45-51 px at 538,621) and aura-soft
+                 fades the map out from y 520 to 601;
      then, in every mode, panel_badge_clearance() * speedometer_clearance()
      (kPanelClearance).
 
@@ -38,7 +50,7 @@ Writes, into --out:
                          map is half visible (alpha 0.5), cyan where it is gone
                          (alpha 0.03); tools/panel_live.js lays it over the panel
 
-Usage: python panel_mask_preview.py [--out DIR] [--edge fullscreen|extended|soft]
+Usage: python panel_mask_preview.py [--out DIR] [--edge fullscreen|extended|soft|aura|aura-soft]
                                     [--no-sign-shade]
 """
 import argparse
@@ -49,6 +61,9 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+EDGES = ("fullscreen", "extended", "soft", "aura", "aura-soft")
+EDGE_UNIFORM = {"fullscreen": "u_panel_edge 1", "soft": "u_panel_edge 2", "extended": "u_panel_edge 3",
+                "aura": "AuraContour, u_aura_soft_edge 0", "aura-soft": "AuraContour, u_aura_soft_edge 1"}
 SIGN_MASK = os.path.join(HERE, "..", "vehicles", "masks", "ID7-sign-clearance-816x304.r8")
 
 QX, QY, QW, QH = 144, 32, 1632, 608
@@ -180,6 +195,11 @@ def default_alpha(edge="fullscreen", sign_shade=True):
     elif edge == "extended":
         step2 = panel_edge_alpha(x, y, px, py, d, step1, 32.0)
         step2 = extend_map_edge(x, y, step2, sign_shade)
+    elif edge in ("aura", "aura-soft"):
+        # map_edge_block_shader(), PanelEdge::AuraContour
+        sign_clear = smoothstep(45.0, 51.0, np.hypot(x - 538.0, y - 621.0))
+        soft = 1.0 - smoothstep(520.0, 601.0, y) if edge == "aura-soft" else 1.0
+        step2 = step1 * sign_clear * soft
     else:
         step2 = step1 * sign_mask() if sign_shade else step1
     step2 = step2 * panel_badge_clearance(x, y) * speedometer_clearance(x, y)
@@ -212,9 +232,10 @@ def load_contour_preview():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=".")
-    ap.add_argument("--edge", choices=("fullscreen", "extended", "soft"), default="fullscreen")
+    ap.add_argument("--edge", choices=EDGES, default="fullscreen")
     ap.add_argument("--no-sign-shade", action="store_true",
-                    help="the speed-limit shade setting off: no sign clearance (extended, soft)")
+                    help="the speed-limit shade setting off: no sign clearance (extended, soft; "
+                         "the aura edges always keep the sign clear)")
     a = ap.parse_args()
 
     step1, step2 = default_alpha(a.edge, not a.no_sign_shade)
@@ -237,9 +258,10 @@ def main():
 
     opaque = float((step2 > 0.99).mean())
     soft = float(((step2 > 0.01) & (step2 < 0.99)).mean())
-    edge_id = {"fullscreen": 1, "soft": 2, "extended": 3}[a.edge]
-    print("quad %ux%u at %u,%u, %s, u_panel_edge %d, sign shade %s" %
-          (QW, QH, QX, QY, a.edge, edge_id, "off" if a.no_sign_shade else "on"))
+    shade = "on" if a.edge.startswith("aura") or not a.no_sign_shade else "off"
+    if a.edge == "fullscreen":
+        shade = "not used"
+    print("quad %ux%u at %u,%u, %s (%s), sign shade %s" % (QW, QH, QX, QY, a.edge, EDGE_UNIFORM[a.edge], shade))
     print("opaque %.1f%%   feathered %.1f%%   clear %.1f%%   changed by step 2 %.2f%%" %
           (opaque * 100, soft * 100, (1 - opaque - soft) * 100, float(changed.mean()) * 100))
     print("wrote panel-mask-alpha.png, panel-mask-steps.png, panel-mask-panel.png, "

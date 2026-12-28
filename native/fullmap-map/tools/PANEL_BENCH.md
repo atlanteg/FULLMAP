@@ -134,13 +134,13 @@ From the bottom up, each drawn when its file is in `out/`:
 
 Turn the bench panel down to see the BC card and pods alone against the
 contour. The contour buttons pick the panel edge: `fullscreen`
-(panel-safe), `extended` ("More map") or `soft`; the page starts on
-`extended`.
+(panel-safe), `extended` ("More map"), `soft`, `aura` or `aura-soft`; the
+page starts on `extended`.
 
 The map contour, from the repository root (Python 3 with numpy and Pillow):
 
 ```sh
-for e in fullscreen extended soft; do
+for e in fullscreen extended soft aura aura-soft; do
   python3 native/fullmap-map/tools/panel_mask_preview.py --out out --edge $e
 done
 ```
@@ -154,6 +154,16 @@ bottom: `extended` bends the contour deeper under the position marker
 the factory speed-limit sign; `soft` has no bend and uses the profile's r8
 mask instead. Pick the one the car runs, or the contour will not match
 what the car shows.
+
+`aura` and `aura-soft` are the ID7 fullscreen renderer setting that draws
+the parametric contour without a bitmap mask (`PanelEdge::AuraContour`).
+They keep the base contour and the M badge and speedometer clearances, have
+no bend under the marker and no extension, and always keep the speed-limit
+sign clear. `aura` is panel-safe and "More map" with that renderer;
+`aura-soft` is panel-soft, which fades the map out from y 520 to 601. The
+"soft edge for shifted map" test (`AuraContourAdjusted`) moves the contour
+with a map that is offset or scaled; at the calibrated quad the preview
+draws it as `aura` or `aura-soft`.
 
 `panel_live.js` options: `--out DIR` (default `out/` at the repository
 root), `--port` (8090), `--page` (the starting page, `trip`). It listens on
