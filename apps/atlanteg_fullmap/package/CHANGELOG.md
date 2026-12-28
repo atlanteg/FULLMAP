@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.1.26
+
+- Поднята полноэкранная карточка БК «Поездка» вместе со строкой общего пробега (ODO).
+- Move the fullscreen Trip computer card up, including the ODO row.
+
 ## 3.1.25
 
 - Add an optional test setting for the soft edge of an offset map when using the ID7 renderer without a bitmap mask. It applies the next time FULLMAP starts.

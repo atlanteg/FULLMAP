@@ -899,13 +899,13 @@ static void draw_bc_glass_card(std::vector<uint8_t> *rgba, uint32_t w, uint32_t 
 
 void draw_oem_trip_rgba(std::vector<uint8_t> *rgba, uint32_t w, uint32_t h, const BcData &d)
 {
-    const RwFrame f = rw_frame(w, h);
+    RwFrame f = rw_frame(w, h);
+    f.oy -= 24.0 * f.s;
     const int mid_x = f.X(194);
     const int left_x = f.X(48);
     const int right_x = f.X(340);
     const int full_w = right_x - left_x;
 
-    /* Single trip-card-style frosted liquid-glass panel, centered vertically in the right dial. */
     draw_bc_glass_card(rgba, w, h, f, 32, 136, 324, 352);
 
     rgba_text_bold(rgba, w, h, fullmap_text("Поездка", "Trip computer"), mid_x, f.Y(164), f.cap(21), f.han(21),
