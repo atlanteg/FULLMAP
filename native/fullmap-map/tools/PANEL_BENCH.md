@@ -41,7 +41,12 @@ docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
            --pages trip,tpms,media,energy,off --out /out 2>/out/panel_bench.log'
 ```
 
-This writes `out/panel-<page>.png` and prints a table per page:
+This writes, per page, `out/panel-<page>.png` (the panel),
+`out/panel-<page>-pods.png` (the image layers alone, RGBA over a transparent
+panel: the BC widget and the glass pods as they reach the KOMBI) and
+`out/panel-<page>-layers.json` (the drawn layers and their rects, a layer
+named by its profile pod, `bc`, `speed`, `guidance` or `trip`, when its rect
+is the profile's). It prints a table per page:
 
 ```
 == page=trip  map=showing target=panel  bc_store_page=trip
@@ -72,7 +77,7 @@ This writes `out/panel-<page>.png` and prints a table per page:
 | `--lang CODE` | card language, one of `kFullmapLanguages` |
 | `--mode MODE` | FullView mode, default `panel-safe` |
 | `--warmup MS`, `--settle MS` | simulated time before the first page and per page (default 1500 and 1000) |
-| `--watch FILE` | keep running and redraw `DIR/panel.png` whenever FILE changes |
+| `--watch FILE` | keep running and redraw `DIR/panel.png`, `panel-pods.png` and `panel-layers.json` whenever FILE changes |
 
 ## Live bench
 
@@ -108,7 +113,44 @@ Then open <http://127.0.0.1:8090>. The page has:
 - the log: every channel event (marked `counted as a press` when the state
   machine takes it) and the `[bc_feed] page=... reason=... source=...`
   lines in the unit's format;
-- the panel, reloaded when `panel.png` changes.
+- the panel, reloaded when its files change, as a stack of layers, each
+  with a checkbox and an opacity slider (see below);
+- under the panel, the pointer's position in panel pixels and inside the
+  layer under it, e.g. `panel 1400,300   in bc 156,212`.
+
+### Layers on the page
+
+From the bottom up, each drawn when its file is in `out/`:
+
+| Layer | File | Made by |
+|---|---|---|
+| Bench panel | `panel.png` | `panel_bench --watch` |
+| BC card and pods | `panel-pods.png` | `panel_bench --watch` |
+| Map contour | `panel-contour-<edge>.png` | `panel_mask_preview.py --edge <edge>` |
+| Layer rects | `panel-layers.json` | `panel_bench --watch`; the BC layer yellow, the others green |
+
+Turn the bench panel down to see the BC card and pods alone against the
+contour. The contour buttons pick the panel edge: `fullscreen`
+(panel-safe), `extended` ("More map") or `soft`; the page starts on
+`extended`.
+
+The map contour, from the repository root (Python 3 with numpy and Pillow):
+
+```sh
+for e in fullscreen extended soft; do
+  python3 native/fullmap-map/tools/panel_mask_preview.py --out out --edge $e
+done
+```
+
+Each picture has two lines: magenta where the map is half visible
+(alpha 0.5), cyan where it is gone (alpha 0.03), so cyan is the map's outer
+edge and the map fades out between the two. The page has a legend for the
+lines and the layer rects. The edges differ at the
+bottom: `extended` bends the contour deeper under the position marker
+(depth 32 against 29) and carries the map down to the left of it, around
+the factory speed-limit sign; `soft` has no bend and uses the profile's r8
+mask instead. Pick the one the car runs, or the contour will not match
+what the car shows.
 
 `panel_live.js` options: `--out DIR` (default `out/` at the repository
 root), `--port` (8090), `--page` (the starting page, `trip`). It listens on
@@ -121,7 +163,7 @@ browser --POST JSON--> panel_live.js --writes--> out/bc-live.txt
    ^                                                   |
    |  GET /state every 300 ms              panel_bench --watch polls it
    |                                       (inode, size, mtime) every 100 ms
-   +--GET /panel.png <-- out/panel.png <--writes-------+
+   +--GET /file/NAME <-- out/panel*.png, panel-layers.json <--+
 ```
 
 - `POST /press {"mode","hold","delay"}`, `POST /page {"name"}` and
@@ -129,7 +171,11 @@ browser --POST JSON--> panel_live.js --writes--> out/bc-live.txt
 - Each emit writes `bc-live.txt` atomically (temporary file, then rename),
   as `bc_feed.js` writes `/dev/shm/fullmap-map-bc`.
 - `panel_bench` reads it with `bc_read_shared`, runs the feed and the
-  service for `--settle` ms and replaces `panel.png` whole.
+  service for `--settle` ms and replaces `panel-pods.png`,
+  `panel-layers.json` and then `panel.png` whole.
+- `GET /state` returns each page file's mtime; the page fetches a file
+  again through `GET /file/NAME` when its mtime changes. Only the files in
+  the table above are served.
 
 ## What the picture shows
 

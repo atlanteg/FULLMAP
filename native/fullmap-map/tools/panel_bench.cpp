@@ -15,7 +15,11 @@
  *               [--mode panel-safe] [--warmup MS] [--settle MS] --out DIR
  *
  * --watch FILE keeps running instead: whenever FILE changes (a BC file, as
- * tools/panel_live.js writes it) the panel is drawn again into DIR/panel.png. */
+ * tools/panel_live.js writes it) the panel is drawn again into DIR/panel.png.
+ *
+ * Next to each panel PNG: NAME-pods.png, the image layers alone over a
+ * transparent panel (the BC card and the other glass pods as they reach the
+ * KOMBI), and NAME-layers.json, the panel's drawn layers and their rects. */
 #include <poll.h>
 #include <signal.h>
 #include <sys/stat.h>
@@ -135,13 +139,16 @@ void put_chunk(std::vector<uint8_t> *png, const char *type, const std::vector<ui
     put_be32(png, crc32_of(body.data(), body.size()));
 }
 
-bool write_png(const std::string &path, const std::vector<uint8_t> &rgb, uint32_t w, uint32_t h)
+/* channels: 3 for RGB, 4 for RGBA with straight alpha */
+bool write_png(const std::string &path, const std::vector<uint8_t> &px, uint32_t w, uint32_t h,
+               uint32_t channels = 3)
 {
+    const size_t stride = (size_t)w * channels;
     std::vector<uint8_t> raw;
-    raw.reserve((size_t)(w * 3 + 1) * h);
+    raw.reserve((stride + 1) * h);
     for (uint32_t y = 0; y < h; y++) {
         raw.push_back(0);
-        raw.insert(raw.end(), rgb.begin() + (size_t)y * w * 3, rgb.begin() + (size_t)(y + 1) * w * 3);
+        raw.insert(raw.end(), px.begin() + (size_t)y * stride, px.begin() + (size_t)(y + 1) * stride);
     }
     std::vector<uint8_t> z = {0x78, 0x01};
     for (size_t off = 0; off < raw.size() || off == 0;) {
@@ -168,7 +175,7 @@ bool write_png(const std::string &path, const std::vector<uint8_t> &rgb, uint32_
     std::vector<uint8_t> ihdr;
     put_be32(&ihdr, w);
     put_be32(&ihdr, h);
-    ihdr.insert(ihdr.end(), {8, 2, 0, 0, 0});   /* 8-bit RGB */
+    ihdr.insert(ihdr.end(), {8, (uint8_t)(channels == 4 ? 6 : 2), 0, 0, 0});   /* 8-bit RGB or RGBA */
     put_chunk(&png, "IHDR", ihdr);
     put_chunk(&png, "IDAT", z);
     put_chunk(&png, "IEND", {});
@@ -253,6 +260,7 @@ struct Bench {
     std::unique_ptr<crs::Service> svc;
     std::unique_ptr<MapFeeds> feeds;
     int panel = -1;
+    const FullViewProfile *profile = nullptr;
     int64_t now = 200000;
     std::vector<uint8_t> frame, spare, map_rgb;
 
@@ -339,7 +347,9 @@ std::vector<Drawn> drawn_layers(Bench &b, std::vector<const crs::Layer *> *all)
     return out;
 }
 
-void blend_image(std::vector<uint8_t> *dst, const crs::FakeGraph &g, const crs::FakeQuad &q)
+/* Blends an image layer into dst: RGB (channels 3) as the panel shows it, or
+ * RGBA (channels 4), source over, keeping straight alpha. */
+void blend_image(std::vector<uint8_t> *dst, const crs::FakeGraph &g, const crs::FakeQuad &q, uint32_t channels = 3)
 {
     const auto tex = q.textures.find("u_image");
     if (tex == q.textures.end())
@@ -364,7 +374,14 @@ void blend_image(std::vector<uint8_t> *dst, const crs::FakeGraph &g, const crs::
             const uint32_t sx = (uint32_t)((uint64_t)x * b.w / q.r.w);
             const uint8_t *s = &b.px[((size_t)sy * b.w + sx) * 4];
             const float a = s[3] / 255.0f * opacity;
-            uint8_t *d = &(*dst)[((size_t)py * kPanelW + (size_t)px) * 3];
+            uint8_t *d = &(*dst)[((size_t)py * kPanelW + (size_t)px) * channels];
+            if (channels == 4) {
+                const float da = d[3] / 255.0f, oa = a + da * (1.0f - a);
+                for (int c = 0; c < 3 && oa > 0.0f; c++)
+                    d[c] = clamp8((s[c] * a + d[c] * da * (1.0f - a)) / oa);
+                d[3] = clamp8(oa * 255.0f);
+                continue;
+            }
             for (int c = 0; c < 3; c++)
                 d[c] = clamp8(d[c] * (1.0f - a) + s[c] * a);
         }
@@ -416,7 +433,64 @@ std::string rect_text(const crs::Rect &r)
     return s;
 }
 
-bool snapshot(Bench &b, const std::string &name, const std::string &png)
+/* Which profile pod a layer is, by its rect; empty when none matches (a
+ * layout preset can move a pod off its profile rect). */
+std::string pod_name(const Bench &b, const crs::Rect &r)
+{
+    if (!b.profile)
+        return std::string();
+    const FullViewProfile &p = *b.profile;
+    const struct {
+        const char *name;
+        bool on;
+        MapRect rect;
+    } pods[] = {{"bc", p.bc_pod.enabled, p.bc_pod.rect},
+                {"speed", p.speed_pod.enabled, p.speed_pod.rect},
+                {"guidance", p.guidance_pod.enabled, p.guidance_pod.rect},
+                {"trip", p.trip_pod.enabled, p.trip_pod.rect}};
+    for (const auto &pod : pods)
+        if (pod.on && (int64_t)pod.rect.x == r.x && (int64_t)pod.rect.y == r.y && pod.rect.w == r.w &&
+            pod.rect.h == r.h)
+            return pod.name;
+    return std::string();
+}
+
+bool write_layers_json(const std::string &path, const Bench &b, const std::vector<const crs::Layer *> &all,
+                       const std::vector<Drawn> &shown)
+{
+    std::string j = "{\"panel\":[1920,720],\"layers\":[";
+    for (size_t i = 0; i < all.size(); i++) {
+        const crs::Layer *l = all[i];
+        bool drawn = false;
+        for (const Drawn &x : shown)
+            drawn = drawn || x.layer == l;
+        const crs::Rect &r = l->drawn_params().rect;
+        char row[256];
+        std::snprintf(row, sizeof row,
+                      "%s{\"id\":%u,\"kind\":\"%s\",\"class\":\"%s\",\"pod\":\"%s\",\"rect\":[%d,%d,%u,%u],"
+                      "\"wanted\":%s,\"drawn\":%s}",
+                      i ? "," : "", l->id(), l->kind(), crs::klass_name(l->params.klass), pod_name(b, r).c_str(),
+                      r.x, r.y, r.w, r.h, l->params.visible ? "true" : "false", drawn ? "true" : "false");
+        j += row;
+    }
+    j += "]}\n";
+    FILE *f = std::fopen(path.c_str(), "wb");
+    if (!f)
+        return false;
+    const bool ok = std::fwrite(j.data(), 1, j.size(), f) == j.size();
+    return std::fclose(f) == 0 && ok;
+}
+
+/* NAME.png -> NAME-pods.png, NAME-layers.json */
+std::string beside(const std::string &png, const char *suffix)
+{
+    const std::string base = png.size() > 4 && png.compare(png.size() - 4, 4, ".png") == 0
+        ? png.substr(0, png.size() - 4) : png;
+    return base + suffix;
+}
+
+bool snapshot(Bench &b, const std::string &name, const std::string &png, const std::string &pods_png,
+              const std::string &layers_json)
 {
     std::vector<const crs::Layer *> all;
     const std::vector<Drawn> shown = drawn_layers(b, &all);
@@ -439,12 +513,14 @@ bool snapshot(Bench &b, const std::string &name, const std::string &png)
     }
 
     std::vector<uint8_t> rgb((size_t)kPanelW * kPanelH * 3, 0);
+    std::vector<uint8_t> pods((size_t)kPanelW * kPanelH * 4, 0);
     crs::FakeGraph *g = b.gpu.graph("panel");
     for (const Drawn &d : shown) {
         const std::string kind = d.layer->kind();
-        if (kind == "image" && g)
+        if (kind == "image" && g) {
             blend_image(&rgb, *g, *d.quad);
-        else if (d.layer->params.klass == crs::Klass::Content)
+            blend_image(&pods, *g, *d.quad, 4);
+        } else if (d.layer->params.klass == crs::Klass::Content)
             draw_map(&rgb, b.map_rgb, d.layer->drawn_params().rect);
         else
             draw_frame(&rgb, d.layer->drawn_params().rect, 255, 196, 0);
@@ -453,7 +529,29 @@ bool snapshot(Bench &b, const std::string &name, const std::string &png)
         std::fprintf(stderr, "panel_bench: cannot write %s\n", png.c_str());
         return false;
     }
+    if (!pods_png.empty() && !write_png(pods_png, pods, kPanelW, kPanelH, 4)) {
+        std::fprintf(stderr, "panel_bench: cannot write %s\n", pods_png.c_str());
+        return false;
+    }
+    if (!layers_json.empty() && !write_layers_json(layers_json, b, all, shown)) {
+        std::fprintf(stderr, "panel_bench: cannot write %s\n", layers_json.c_str());
+        return false;
+    }
     return true;
+}
+
+/* Moves the snapshot's three files from their .tmp names into place; the PNG
+ * last, as panel_live.js reloads on its mtime. */
+bool publish(const std::string &png)
+{
+    const std::string files[] = {beside(png, "-pods.png"), beside(png, "-layers.json"), png};
+    bool ok = true;
+    for (const std::string &f : files)
+        if (std::rename((f + ".tmp").c_str(), f.c_str()) != 0) {
+            std::fprintf(stderr, "panel_bench: cannot replace %s\n", f.c_str());
+            ok = false;
+        }
+    return ok;
 }
 
 volatile sig_atomic_t g_stop = 0;
@@ -470,7 +568,7 @@ bool same_file_state(const struct stat &a, const struct stat &b)
  * on its mtime; the PNG is replaced whole, so a reader never sees half of it. */
 int watch_loop(Bench &b, const Args &a)
 {
-    const std::string png = a.out + "/panel.png", tmp = a.out + "/panel.png.tmp";
+    const std::string png = a.out + "/panel.png";
     struct stat last;
     std::memset(&last, 0, sizeof last);
     bool seen = false;
@@ -491,11 +589,10 @@ int watch_loop(Bench &b, const Args &a)
         }
         BcStore::instance().set(next);
         b.pump(a.settle_ms);
-        if (!snapshot(b, "page=" + std::string(bc_page_name(next.page)), tmp))
+        if (!snapshot(b, "page=" + std::string(bc_page_name(next.page)), png + ".tmp",
+                      beside(png, "-pods.png") + ".tmp", beside(png, "-layers.json") + ".tmp"))
             continue;
-        if (std::rename(tmp.c_str(), png.c_str()) != 0)
-            std::fprintf(stderr, "panel_bench: cannot replace %s\n", png.c_str());
-        else
+        if (publish(png))
             std::printf("   -> %s\n", png.c_str());
     }
     return 0;
@@ -545,6 +642,7 @@ int main(int argc, char **argv)
     }
 
     Bench b;
+    b.profile = &fv.profile();
     if (!b.start(&err)) {
         std::fprintf(stderr, "panel_bench: service: %s\n", err.c_str());
         return 1;
@@ -578,7 +676,7 @@ int main(int argc, char **argv)
         b.pump(a.settle_ms);
         const std::string label = names[i].empty() ? std::string(bc_page_name(bc.page)) : names[i];
         const std::string png = a.out + (names[i].empty() ? "/panel.png" : "/panel-" + names[i] + ".png");
-        if (snapshot(b, "page=" + label, png))
+        if (snapshot(b, "page=" + label, png, beside(png, "-pods.png"), beside(png, "-layers.json")))
             std::printf("   -> %s\n", png.c_str());
         else
             rc = 1;
