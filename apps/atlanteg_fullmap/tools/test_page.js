@@ -542,7 +542,7 @@ async function main() {
         panelStatus('default', 'default', 'awaiting-display', {
             target: 'panel', state: 'starting', fullscreen_retry: 'waiting', fullscreen_retry_allowed: 0
         });
-        await until('ID7 default in Russian', () => panelRenderer.visible && panelRenderer.enabled &&
+        await until('ID7 default in Russian, while a test is waiting', () => panelRenderer.visible && !panelRenderer.enabled &&
             panelRenderer.shown() === 'Движок полного экрана: Обычный');
         assert.deepStrictEqual([1, 2].map((n) => panelRenderer.cells[`${n}:ItemText`]),
             ['Вариант2: прежние шейдеры', 'Вариант3: без растровой маски']);
@@ -550,14 +550,27 @@ async function main() {
         panelStatus('default', 'default', '', {
             target: 'map', state: 'showing', fullview_mode: 'stock', fullscreen_retry_allowed: 0
         });
-        await until('no renderer advice after returning to Standard', () => !retry.enabled && !panelRendererHint.visible);
+        await until('Standard is shown and the lock remains visible', () => !retry.enabled && panelRendererHint.visible &&
+            panelRendererHint.text === 'Полный экран отключён защитой' &&
+            mapStatus.text === 'Карта на приборах: Стандартный вид' &&
+            retryHint.text === 'Сначала выберите полный экран для приборки');
         // Same as a saved fullscreen request after a fallback to the working Standard map.
         panelStatus('default', 'default', '', {
-            target: 'map', state: 'showing', target_rendering: 'verified', fullview_pending: 1
+            target: 'map', state: 'showing', target_rendering: 'verified', fullview_pending: 1,
+            fullview_active_mode: 'stock'
+        });
+        await until('option 1 can be checked while Standard still shows', () =>
+            !panelRendererHint.visible && retry.enabled && retry.text === 'Проверить полный экран · вариант 1' &&
+            retryHint.text === 'Нажмите «Проверить», затем перезапустите МГУ' &&
+            mapStatus.text === 'Карта на приборах: Стандартный вид');
+        panelStatus('default', 'default', '', {
+            target: 'map', state: 'showing', fullview_pending: 1, fullview_active_mode: 'classic',
+            id7_panel_renderer_results: {default: 'link-lost'}
         });
         const lockedHint = 'Полный экран заблокирован. Попробуйте вариант 2 или 3.';
-        await until('a locked fullscreen request suggests the previous shaders', () =>
-            panelRendererHint.visible && panelRendererHint.text === lockedHint && retry.enabled);
+        await until('advice follows a recorded link loss, and Classic is distinct from Standard', () =>
+            panelRendererHint.visible && panelRendererHint.text === lockedHint && retry.enabled &&
+            mapStatus.text === 'Карта на приборах: Показывается');
         panelRenderer.pick(1);
         await until('option 2 saved through patchd', () => panelPicks().length === 1);
         assert.strictEqual(panelPicks()[0].id7_panel_renderer, 'compatibility');
@@ -570,7 +583,8 @@ async function main() {
         await until('option 3 saved through patchd', () => panelPicks().length === 2);
         assert.strictEqual(panelPicks()[1].id7_panel_renderer, 'auramap');
         panelStatus('default', 'auramap', 'fullscreen-locked');
-        await until('option 3 saved and waiting for next start', () => panelRenderer.cells.SelectedItem === 2 && panelRendererHint.visible);
+        await until('option 3 saved and waiting for next start', () => panelRenderer.cells.SelectedItem === 2 &&
+            panelRendererHint.visible && retry.text === 'Проверить полный экран · вариант 3');
         assert(byName.wocModeMapExtension.visible && byName.wocSpeedLimitShade.visible,
             'the active renderer still determines the available controls');
         panelStatus('auramap', 'auramap', 'fullscreen-locked');
@@ -602,7 +616,9 @@ async function main() {
         panelStatus('auramap', 'default', 'fullscreen-locked');
         await until('normal renderer queued and parametric controls still hidden',
             () => panelRenderer.cells.SelectedItem === 0 && panelRendererHint.visible && !byName.wocModeMapExtension.visible);
-        panelStatus('default', 'default', 'fullscreen-locked');
+        panelStatus('default', 'default', 'fullscreen-locked', {
+            id7_panel_renderer_results: {default: 'link-lost'}
+        });
         await until('normal active again and still locked', () =>
             panelRendererHint.visible && panelRendererHint.text === lockedHint && byName.wocModeMapExtension.visible);
         panelStatus('default', 'default', '', {
@@ -620,6 +636,35 @@ async function main() {
         assert.strictEqual(panelPicks().length, 3, 'history never saves a choice');
         assert.strictEqual(fullscreenActions(), actionsBefore, 'selection never activates or retries fullscreen');
         assert.strictEqual(reboots(), rebootsBefore, 'selection never restarts the head unit');
+        const checksBefore = requests();
+        await sleep(450);
+        retry.press();
+        await until('checking option 1 sends exactly one guarded request', () => requests() === checksBefore + 1);
+        panelStatus('auramap', 'auramap', 'fullscreen-locked', { fullscreen_retry_outcome: 'failed' });
+        await until('failed option 3 check gives the fallback', () =>
+            panelRendererHint.text === 'Проверка полного экрана не удалась' &&
+            retryHint.text === 'Выберите «Стандартный вид»' && retry.text === 'Проверить полный экран · вариант 3');
+        await sleep(450);
+        retry.press();
+        await until('checking option 3 sends exactly one guarded request', () => requests() === checksBefore + 2);
+        panelStatus('auramap', 'auramap', 'fullscreen-locked', {
+            fullscreen_retry: 'armed', fullscreen_retry_allowed: 0
+        });
+        await until('a scheduled check locks its selection until the restart', () =>
+            !panelRenderer.enabled && !retry.enabled && retryHint.text === 'Перезапустите МГУ для одной попытки');
+        panelStatus('auramap', 'auramap', '', {
+            target: 'panel', state: 'showing', fullscreen_retry: 'trying', fullscreen_retry_allowed: 0
+        });
+        await until('a test in progress shows that the result is still pending', () =>
+            !panelRenderer.enabled && retryHint.text === 'Проверка полного экрана');
+        panelStatus('auramap', 'auramap', '', {
+            target: 'panel', state: 'showing', fullscreen_retry: 'off', fullscreen_retry_allowed: 0,
+            fullscreen_retry_outcome: 'confirmed'
+        });
+        await until('confirmed check shows the result after protection clears', () =>
+            !retry.visible && retryHint.text === 'Проверка полного экрана пройдена');
+        assert.strictEqual(reboots(), rebootsBefore, 'a fullscreen check never restarts the head unit');
+        assert.strictEqual(requests(), checksBefore + 2, 'results do not queue another test');
         displayLanguage('ENGLISCH__US');
         retryStatus('off', false);
         await until('older engine status hides the renderer choice again', () => !panelRenderer.visible && !panelRendererHint.visible);

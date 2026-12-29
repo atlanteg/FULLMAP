@@ -857,7 +857,7 @@ class WazeClusterApp extends OnlineApp {
             this._write(name, t(MODE_WORDS[mode]) + (pending ? ` ${t('(after restart)')}` : ''));
             this._setEnabled(name, c.canChooseFullviewMode(mode) && mapMode && mode !== selectedMode);
         });
-        this._write(FULLSCREEN_RETRY_NAME, t('Retry fullscreen'));
+        this._write(FULLSCREEN_RETRY_NAME, c.fullscreenRetryText());
         this._setVisibleComp(FULLSCREEN_RETRY_NAME, c.fullscreenRetryState() !== 'off');
         this._setEnabled(FULLSCREEN_RETRY_NAME, c.canRetryFullscreen());
         const retryHint = c.fullscreenRetryHint();

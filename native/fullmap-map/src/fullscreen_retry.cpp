@@ -128,6 +128,7 @@ bool FullscreenRetry::arm(bool selected, std::string *err)
         return false;
     }
     phase_ = Phase::Armed;
+    outcome_ = Outcome::None;
     return true;
 }
 
@@ -135,6 +136,7 @@ bool FullscreenRetry::record_lock(std::string *err)
 {
     locked_ = true;
     phase_ = Phase::Idle;
+    outcome_ = Outcome::None;
     return write_request(lock_path_, kLockRecord, err) && sync_path(lock_path_, 0, err) &&
            sync_parent(lock_path_, err);
 }
@@ -150,6 +152,16 @@ const char *FullscreenRetry::status() const
     return "off";
 }
 
+const char *FullscreenRetry::outcome() const
+{
+    switch (outcome_) {
+    case Outcome::Confirmed: return "confirmed";
+    case Outcome::Failed: return "failed";
+    case Outcome::None: return "";
+    }
+    return "";
+}
+
 FullscreenRetry::Action FullscreenRetry::observe(int64_t now, Dcsm2Link link, bool selected, bool live,
                                                 const MapPresentation &map, bool renderer_held)
 {
@@ -158,6 +170,7 @@ FullscreenRetry::Action FullscreenRetry::observe(int64_t now, Dcsm2Link link, bo
         // Consume durably before the first display request, also across daemon restarts.
         if (!remove_record(request_path_, &err)) {
             phase_ = Phase::Idle;
+            outcome_ = Outcome::Failed;
             return Action::Relock;
         }
         phase_ = Phase::Trying;
@@ -172,6 +185,7 @@ FullscreenRetry::Action FullscreenRetry::observe(int64_t now, Dcsm2Link link, bo
     if (!selected || !live || link == Dcsm2Link::Lost || link == Dcsm2Link::Starting ||
         (connected_ && !map.connected) || (layer_ && map.layer != layer_)) {
         phase_ = Phase::Idle;
+        outcome_ = Outcome::Failed;
         return Action::Relock;
     }
     // The common renderer can block us between a clear status snapshot and our hello.
@@ -182,6 +196,7 @@ FullscreenRetry::Action FullscreenRetry::observe(int64_t now, Dcsm2Link link, bo
     }
     if (now - started_at_ >= kTryMs) {
         phase_ = Phase::Idle;
+        outcome_ = Outcome::Failed;
         return Action::Relock;
     }
     if (map.target == "panel" && map.layer)
@@ -202,9 +217,11 @@ FullscreenRetry::Action FullscreenRetry::observe(int64_t now, Dcsm2Link link, bo
     std::string err;
     if (!remove_record(lock_path_, &err)) {
         record_lock(&err);
+        outcome_ = Outcome::Failed;
         return Action::Relock;
     }
     locked_ = false;
+    outcome_ = Outcome::Confirmed;
     return Action::Confirm;
 }
 

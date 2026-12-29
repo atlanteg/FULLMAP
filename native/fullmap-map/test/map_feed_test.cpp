@@ -1599,6 +1599,9 @@ static void panel_hud_cards_only_and_bc()
     start_map(fv_stock);
     pump(400, &f1);
     ok("p0: save panel-safe from stock", feeds.set_fullview(fv_panel, &err) && feeds.fullview_pending());
+    const auto pending_panel = feeds.status("decode");
+    ok("p0: report the active Standard view separately from the requested fullscreen",
+       pending_panel.fullview_active_mode == "stock" && pending_panel.fullview_mode == "panel-safe");
     start_map(fv_panel);
     pump(1200, &f1);
     panel_map = find_layer(1, crs::Klass::Content, 1632);

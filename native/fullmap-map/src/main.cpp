@@ -156,6 +156,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
            ",\"overspeed_alert\":" + (overspeed_alert ? "1" : "0") +
            ",\"fullscreen_retry\":" + json_escape(retry.status()) +
            ",\"fullscreen_retry_allowed\":" + (retry_allowed ? "1" : "0") +
+           ",\"fullscreen_retry_outcome\":" + json_escape(retry.outcome()) +
            ",\"hide_bmw_guidance\":" + (s.guide_hold ? "1" : "0") +
            ",\"guide_disabled\":" + (s.guide_disabled ? "1" : "0") +
            ",\"phone_layout\":" + (phone_layout ? "1" : "0") +
@@ -174,6 +175,7 @@ std::string status_line(const FeedStatus &s, bool phone_layout, bool phone_turn_
             * car/compat line from fullview_car. Only the y offset used to be
             * published here, so the whole section sat disabled on the unit. */
            ",\"fullview_mode\":" + json_escape(s.fullview_mode) +
+           ",\"fullview_active_mode\":" + json_escape(s.fullview_active_mode) +
            ",\"fullview_pending\":" + (s.fullview_pending ? "1" : "0") +
            ",\"fullview_soft_edge\":" + (s.fullview_soft_edge ? "1" : "0") +
            ",\"fullview_map_extension\":" +

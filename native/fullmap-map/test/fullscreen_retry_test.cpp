@@ -28,6 +28,7 @@ int main()
     assert(!normal.arm(false, &err));
     assert(normal.arm(true, &err) && normal.arm(true, &err));
     assert(normal.locked() && std::string(normal.status()) == "armed");
+    assert(std::string(normal.outcome()).empty());
     assert(normal.observe(0, Dcsm2Link::Ready, true, true, blank) == Action::None);
 
     FullscreenRetry same_boot(lock, first, true);
@@ -56,6 +57,7 @@ int main()
     assert(next_boot.observe(6500, Dcsm2Link::Lost, true, true, blank) == Action::Relock);
     assert(next_boot.observe(7000, Dcsm2Link::Ready, true, true, blank) == Action::None);
     assert(next_boot.locked() && access(lock.c_str(), F_OK) == 0);
+    assert(std::string(next_boot.outcome()) == "failed");
 
     assert(interrupted.arm(true, &err));
     FullscreenRetry success(lock, third, true);
@@ -71,8 +73,10 @@ int main()
     assert(success.observe(40000, Dcsm2Link::Ready, true, true, shown) == Action::None);
     assert(success.observe(70000, Dcsm2Link::Ready, true, true, shown) == Action::Confirm);
     assert(!success.locked() && access(lock.c_str(), F_OK) != 0);
+    assert(std::string(success.outcome()) == "confirmed");
 
     assert(success.record_lock(&err) && success.arm(true, &err));
+    assert(std::string(success.outcome()).empty());
     FullscreenRetry verifying(lock, first, true);
     assert(verifying.observe(1000, Dcsm2Link::Ready, true, true, blank) == Action::Start);
     // A global guard can intervene between the clear snapshot and our hello.
@@ -124,6 +128,9 @@ int main()
     FullscreenRetry no_frame(lock, first, true);
     assert(no_frame.observe(0, Dcsm2Link::Ready, true, true, blank) == Action::Start);
     assert(no_frame.observe(90000, Dcsm2Link::Ready, true, true, blank) == Action::Relock);
+    assert(std::string(no_frame.outcome()) == "failed");
+    assert(no_frame.arm(true, &err) && std::string(no_frame.outcome()).empty());
+    assert(unlink(request.c_str()) == 0);
 
     assert(unlink(lock.c_str()) == 0);
     assert(rmdir(dir) == 0);

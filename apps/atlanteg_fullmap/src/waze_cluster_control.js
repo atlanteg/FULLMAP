@@ -503,11 +503,12 @@ class WazeClusterControl extends EventEmitter {
         const shifted = this.auraShiftedEdge();
         if (status.id7_panel_renderer !== choice || (shifted !== null && Number(shifted) !== status.aura_shifted_edge))
             return t('Applies the next time FULLMAP starts');
-        // A fullscreen lock survives a reboot and a return to Standard.
-        // Offer an alternative only while a fullscreen view is selected.
-        if (choice === 'default' && this.fullscreenRetryState() === 'locked' &&
-            status.fullscreen_retry_allowed === 1 && this.canSetPanelRenderer()) {
-            return t('Fullscreen locked. Try Option 2 or 3.');
+        if (this.fullscreenRetryState() === 'locked') {
+            if (status.fullscreen_retry_outcome === 'failed') return t('Fullscreen test failed');
+            if (status.fullscreen_retry_allowed !== 1) return t('Fullscreen paused by protection');
+            const results = status.id7_panel_renderer_results;
+            if (choice === 'default' && results && results.default === 'link-lost' && this.canSetPanelRenderer())
+                return t('Fullscreen locked. Try Option 2 or 3.');
         }
         return '';
     }
@@ -536,7 +537,8 @@ class WazeClusterControl extends EventEmitter {
 
     canSetPanelRenderer() {
         return this.panelRenderer() !== null && this.render.connected() &&
-            this.connectedPatch() && this.canEditDriverSettings();
+            this.connectedPatch() && this.canEditDriverSettings() &&
+            !['armed', 'waiting', 'trying'].includes(this.fullscreenRetryState());
     }
 
     setPanelRenderer(choice) {
@@ -1076,6 +1078,14 @@ class WazeClusterControl extends EventEmitter {
             this.renderStatus.fullscreen_retry_allowed === 1;
     }
 
+    fullscreenRetryText() {
+        const phase = this.fullscreenRetryState();
+        const renderer = phase === 'waiting' || phase === 'trying'
+            ? this.renderStatus.id7_panel_renderer : this.panelRenderer();
+        const index = ID7_PANEL_RENDERERS.indexOf(renderer);
+        return index >= 0 ? t('Test fullscreen: option {0}', index + 1) : t('Retry fullscreen');
+    }
+
     retryFullscreen() {
         if (this.canRetryFullscreen()) {
             this._fullscreenRetryError = false;
@@ -1085,14 +1095,24 @@ class WazeClusterControl extends EventEmitter {
     }
 
     fullscreenRetryHint() {
+        const status = this.renderStatus;
+        const choice = this.panelRenderer();
+        const outcome = status && (choice === null || status.id7_panel_renderer === choice)
+            ? status.fullscreen_retry_outcome : '';
         switch (this.fullscreenRetryState()) {
         case 'armed': return t('Restart the head unit for one fullscreen retry');
         case 'waiting': return t('Fullscreen retry is waiting for the map and cluster');
         case 'trying': return t('Checking fullscreen');
         case 'locked':
             if (this._fullscreenRetryError) return t('Could not schedule the fullscreen retry');
-            if (this.renderStatus.fullscreen_retry_allowed !== 1) return t('Select a fullscreen view on the cluster first');
-            return this.renderStatus.cluster_phase === 'fullscreen-locked' ? t('Select Standard view') : '';
+            if (status.fullscreen_retry_allowed !== 1) return t('Select a fullscreen view on the cluster first');
+            if (choice !== null && outcome !== 'failed')
+                return t('Press Test, then restart the head unit');
+            return status.cluster_phase === 'fullscreen-locked' ? t('Select Standard view') : '';
+        case 'off':
+            if (outcome === 'confirmed' && status.state === 'showing' && status.target === 'panel')
+                return t('Fullscreen test passed');
+            return '';
         default: return '';
         }
     }
@@ -1301,6 +1321,9 @@ class WazeClusterControl extends EventEmitter {
         case 'starting':
             return t('Starting…');
         case 'showing':
+            if (rs.target === 'map' && (rs.fullview_active_mode || rs.fullview_mode) === 'stock' &&
+                this.panelRenderer() !== null && this.fullscreenRetryState() === 'locked')
+                return t('Standard view');
             return t('Showing');
         case 'error':
             return t('Error');

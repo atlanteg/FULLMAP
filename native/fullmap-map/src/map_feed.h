@@ -155,6 +155,7 @@ struct FeedStatus {
     int hud_offset_x = 0, hud_offset_y = 0;   /* and where it is moved to from the centre */
     /* FullView Engine's setting as the render has it (mode off: inactive). */
     std::string fullview_mode;
+    std::string fullview_active_mode;
     bool fullview_soft_edge = false;
     bool fullview_map_extension = false;
     bool speed_limit_shade = true;

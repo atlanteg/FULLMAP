@@ -535,6 +535,7 @@ FeedStatus MapFeeds::status(const std::string &decode, const std::string &stream
         s.fullview_offset_y = base_.fullview.settings().offset_y;
     }
     s.speed_limit_shade = base_.fullview.settings().speed_limit_shade;
+    s.fullview_active_mode = s.fullview_mode;
     s.fullview_pending = fullview_pending();
     if (s.fullview_pending) {
         s.fullview_mode = pending_fullview_->mode_name();
