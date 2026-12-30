@@ -57,6 +57,12 @@ TurnView или другим приложениям. Порядок перехо
   архивы FULLMAP в папку `FULLMAP-logs` на флешке и дописывает текущий журнал
   в отдельный файл. Опция выключена по умолчанию. FULLMAP проверяет наличие
   накопителя раз в 10 секунд и дописывает журнал примерно раз в 30 секунд.
+- **Журналы → Отправить журналы разработчику** собирает свежий архив и отправляет
+  его вместе с VIN на указанный в меню сервер. Для этого нужен доступ в интернет.
+  После прерывания откройте «Журналы», чтобы продолжить отправку из очереди.
+  Номер отчёта появляется после подтверждения сервера. Архив также можно
+  забрать с флешки или скачать через QR-код. Кнопка
+  появляется после настройки [приёмника](../../tools/FULLMAP_SUPPORT.md).
 
 При показе TurnView на приборке FULLMAP уступает ему вывод и возвращает выбранный
 вид после закрытия TurnView. Названия улиц и голосовые подсказки задаёт приложение
@@ -120,6 +126,11 @@ See the [migration instructions](../../README.md#переход-с-обычны�
   into `FULLMAP-logs` on the USB drive and appends the live journal to a separate
   file. The option is off by default. FULLMAP checks for a drive every 10 seconds
   and appends the journal about every 30 seconds.
+- **Logs → Send logs to developer** collects a new archive and sends it with the
+  VIN to the server shown in the menu. Reopen Logs to resume a queued report
+  after an interruption. A receipt appears when the server confirms the upload.
+  The archive is also saved for USB or QR download. This action needs internet
+  access and a configured [receiver](../../tools/FULLMAP_SUPPORT.md).
 
 FULLMAP yields the cluster to TurnView and restores the chosen map view when
 TurnView closes. The phone app supplies street names and spoken directions.

@@ -421,7 +421,7 @@ class FakeLogs extends LineServer {
 
     state() {
         return { ev: 'state', url: this.url, saving: this.saving, error: this.error, saved: this.saved,
-            archives: this.archives };
+            archives: this.archives, support: this.support || null };
     }
 
     announce() {

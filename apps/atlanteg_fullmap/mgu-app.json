@@ -1,14 +1,17 @@
 {
   "schema": 1,
   "id": "atlanteg_fullmap",
-  "version": "3.1.27",
+  "version": "3.1.28",
   "tree": "package",
+  "internet": true,
   "modules": [
     "src/atlanteg_fullmap.js",
     "src/i18n.js",
     "src/locales.js",
     "src/waze_cluster_control.js",
     "src/logs_control.js",
+    "src/support_upload.js",
+    "src/support_queue.js",
     "src/qr.js",
     "src/turn_card_preview.js",
     "src/qrcodegen.js",
@@ -18,6 +21,7 @@
   "sdk": [
     "oap-sdk/src/core/OnlineApp.js",
     "oap-sdk/src/logging/logging",
-    "oap-sdk/src/someip/someipBuilders"
+    "oap-sdk/src/someip/someipBuilders",
+    "oap-sdk/src/utils/getVin"
   ]
 }

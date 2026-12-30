@@ -1,0 +1,24 @@
+[Unit]
+Description=FULLMAP private diagnostic report receiver
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=fullmap-support
+StateDirectoryMode=0700
+UMask=0077
+Environment=FULLMAP_REPORTS_DIR=/var/lib/fullmap-support/reports
+ExecStart=/usr/bin/python3 -I /opt/fullmap-support/fullmap_support_receiver.py
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

@@ -228,10 +228,33 @@ const someipBuilders = {
 /* The speed watcher is its own module with its own test (test_speed.js): the
  * page's assertions count every command sent to the render socket, so a
  * background 2 s tick would otherwise look like a stray press. */
+let finishSupportReport;
+const supportUpload = require('../src/support_upload.js');
+const { SupportQueue } = require('../src/support_queue.js');
+supportUpload.capture = (source, done) => {
+    assert.strictEqual(source, 'http://127.0.0.1:1234/0123456789abcdef0123456789abcdef/woc-logs-20261229T000000Z.tar.gz');
+    done(Buffer.from([0x1f, 0x8b, 0x08]));
+    return () => {};
+};
+SupportQueue.prototype.stage = function (route, vin, data) {
+    assert.strictEqual(route.primary, 'https://support.example.invalid/v1/fullmap/reports');
+    assert.strictEqual(route.backup, null);
+    assert.strictEqual(vin, 'ZZZ00000000000001');
+    assert.strictEqual(data.length, 3);
+    this.pending = { primary: route.primary, backup: null };
+    finishSupportReport = () => {
+        this.pending = null;
+        this.receipt = { primary: route.primary, id: '1234567890abcdef' };
+        this.change();
+    };
+    return true;
+};
+SupportQueue.prototype.start = function () {};
 const FAKE_MODULES = {
     'oap-sdk/src/core/OnlineApp.js': OnlineApp,
     'oap-sdk/src/someip/someipBuilders': someipBuilders,
     'oap-sdk/src/logging/logging': { getSDKLogger: () => logger },
+    'oap-sdk/src/utils/getVin': () => Promise.resolve('ZZZ00000000000001'),
     './speed_source.js': { watch: () => ({ stop() {}, speed: () => null }) },
     fs: Object.assign({}, fs, { existsSync: (p) => p !== '/dev/shm' && fs.existsSync(p) }),
     os: Object.assign({}, os, { tmpdir: () => QR_TMP })
@@ -338,7 +361,7 @@ function checkShippedLayout() {
             'wocLogs', 'wocNavAbout'],
         2: ['wocLogsTitle', 'wocHeadCarPlay', 'wocFullviewCar', 'wocStatus', 'wocWifi', 'wocWifiHint',
             'wocProfile', 'wocRestart', 'wocRestartStatus', 'wocCapture', 'wocCaptureStatus', 'wocLogsSave',
-            'wocLogsUsb', 'wocLogsStatus', 'wocLogsQr', 'wocLogsUrl', 'wocLogsRow1', 'wocLogsRow2',
+            'wocLogsUsb', 'wocLogsSendInfo', 'wocLogsSend', 'wocLogsSendStatus', 'wocLogsStatus', 'wocLogsQr', 'wocLogsUrl', 'wocLogsRow1', 'wocLogsRow2',
             'wocLogsRow3', 'wocLogsRow4', 'wocLogsRow5'],
         3: ['wocCardsTitle', 'wocHeadCards', 'wocCardPreset', 'wocCardSpeed', 'wocCardTurn',
             'wocTurnCardSize', 'wocTurnCardPreviewLabel', 'wocTurnCardPreview', 'wocCardTrip',
@@ -469,7 +492,7 @@ async function main() {
         assert.deepStrictEqual(bound, ['wocAuraShiftedEdge', 'wocCapture', 'wocCardBc', 'wocCardDown', 'wocCardLeft', 'wocCardReset',
             'wocCardRight', 'wocCardSpeed', 'wocCardTrip', 'wocCardTurn', 'wocCardUp', 'wocFullscreenRetry', 'wocGuide', 'wocHudCentre',
             'wocHudDown', 'wocHudKeep', 'wocHudLeft', 'wocHudRight', 'wocHudUp', 'wocLogs', 'wocLogsSave',
-            'wocLogsUsb', 'wocModeClassic', 'wocModeImmersive', 'wocModeMapExtension', 'wocModeSoftEdge', 'wocModeStandard',
+            'wocLogsSend', 'wocLogsUsb', 'wocModeClassic', 'wocModeImmersive', 'wocModeMapExtension', 'wocModeSoftEdge', 'wocModeStandard',
             'wocNavAbout', 'wocNavCards', 'wocNavHud', 'wocOverspeedAlert', 'wocProfile', 'wocRestart', 'wocSpeedLimitShade'],
             'each button and checkbox is bound');
         assert.strictEqual(byName.wocRestart.visible, false, 'restart button hidden while the map shows');
@@ -1125,6 +1148,34 @@ async function main() {
         assert.strictEqual(lserver.count('save'), 1);
         assert.strictEqual(byName.wocLogsRow2.text, '');
         console.log('ok   Save logs saves once and lists the archive');
+
+        const send = byName.wocLogsSend;
+        assert(!send.visible, 'old log service and unconfigured server hide the send button');
+        const support = { host: 'support.example.invalid', url: 'https://support.example.invalid/v1/fullmap/reports',
+            state: 'ready', ready: true };
+        lserver.support = support;
+        lserver.announce();
+        await until('send action with VIN disclosure', () => send.visible && send.enabled &&
+            byName.wocLogsSendInfo.text === 'Sends VIN and logs to support.example.invalid');
+        assert.strictEqual(lserver.count('send-support'), 0);
+        send.press();
+        await until('explicit support send', () => lserver.count('send-support') === 1);
+        assert.deepStrictEqual(lserver.received.find((msg) => msg.cmd === 'send-support'),
+            { cmd: 'send-support' });
+        lserver.support = Object.assign({}, support, { state: 'sending', ready: false });
+        lserver.announce();
+        await until('in-progress send', () => !send.enabled && byName.wocLogsSendStatus.text === 'Sending logs…');
+        lserver._broadcast({ ev: 'support-archive',
+            source: 'http://127.0.0.1:1234/0123456789abcdef0123456789abcdef/woc-logs-20261229T000000Z.tar.gz',
+            destination: 'https://support.example.invalid/v1/fullmap/reports' });
+        await until('archive persisted before network sends', () => !!finishSupportReport && lserver.count('support-result') === 1);
+        assert.deepStrictEqual(lserver.received.find((msg) => msg.cmd === 'support-result'),
+            { cmd: 'support-result', queued: true });
+        lserver.support = support;
+        lserver.announce();
+        finishSupportReport();
+        await until('support receipt', () => byName.wocLogsSendStatus.text === 'Logs sent: 1234567890abcdef');
+        console.log('ok   support sends only on request, discloses VIN and destination, and shows the receipt');
 
         lserver.url = 'http://172.16.222.97:8475/fedcba9876543210fedcba9876543210/';
         lserver.announce();

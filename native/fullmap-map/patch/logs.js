@@ -9,6 +9,8 @@
  *
  * Socket (newline-delimited JSON):
  *   app -> logs   {"cmd":"save"}
+ *   app -> logs   {"cmd":"send-support"} | {"cmd":"support-result","queued":true|false}
+ *   logs -> app   {"ev":"support-archive","source":"<local URL>","destination":"<HTTPS URL>"}
  *   logs -> app   {"ev":"state","url":"http://<address>:8475/<token>/"|null,"saving":bool,
  *                  "error":null|"no-space"|"too-large"|"failed","saved":"<name>"|null,
  *                  "archives":[{"name","size","mtime"}]}   (newest first)
@@ -41,6 +43,7 @@ var http = require('http');
 var crypto = require('crypto');
 var cp = require('child_process');
 var usbSetting = require('./usb_logs_setting.js');
+var URL = require('url').URL;
 
 var env = process.env;
 var DIR = env.WOC_LOGS_DIR || '/var/opt/fullmap-map/saved';
@@ -54,6 +57,18 @@ var IDLE_MS = Number(env.WOC_LOGS_IDLE_MS) || 10000;
 var POLL_MS = Number(env.WOC_LOGS_POLL_MS) || 5000;
 var SAVE_GAP_MS = Number(env.WOC_LOGS_SAVE_GAP_MS) || 10000;
 var SAVE_TIMEOUT_MS = Number(env.WOC_LOGS_SAVE_TIMEOUT_MS) || 120000;
+function endpoint(value) {
+    try {
+        var target = new URL(value);
+        if (target.href.length <= 512 && target.protocol === 'https:' && target.hostname &&
+            !target.username && !target.password && !target.search && !target.hash) return target;
+    } catch (_) { /* no configured support server */ }
+    return null;
+}
+var supportConfig = {};
+try { supportConfig = require('./support_endpoint.json'); } catch (_) {}
+var SUPPORT = endpoint(env.WOC_LOGS_SUPPORT_URL || supportConfig.url);
+var BACKUP = endpoint(env.WOC_LOGS_SUPPORT_BACKUP || supportConfig.backup);
 
 var ARCHIVES = 5;
 var TOTAL_MAX = 20 * 1024 * 1024;
@@ -168,6 +183,7 @@ Clients.prototype.get = function (ip) {
 function Web(opts) {
     this.dir = opts.dir;
     this.port = opts.port;
+    this.archive = opts.archive || null;
     this.token = crypto.randomBytes(16).toString('hex');
     this.tokenHash = crypto.createHash('sha256').update(this.token).digest();
     this.server = null;
@@ -248,6 +264,7 @@ Web.prototype.handle = function (req, res) {
     }
     var m = /^\/[0-9a-f]{32}\/([^/?#]*)(?:\?.*)?$/.exec(req.url);
     if (!m) return text(404, 'not found');
+    if (this.archive && this.archive !== m[1]) return text(404, 'not found');
     var list = archives(this.dir);
     if (m[1] === '') return reply(200, 'text/html; charset=utf-8', page(list));
     var a = NAME.test(m[1]) && list.filter(function (x) { return x.name === m[1]; })[0];
@@ -285,6 +302,7 @@ Web.prototype.handle = function (req, res) {
 
 function main() {
     var clients = new Set(), saving = false, error = null, saved = null, lastSave = 0, lastAttempt = -Infinity;
+    var supportState = 'ready', transfer = null;
     var idleSince = null;
     var newest = archives(DIR)[0];
     if (newest && newest.mtime <= Date.now() && Date.now() - newest.mtime < AFTER_SAVE_MS) lastSave = newest.mtime;
@@ -295,7 +313,9 @@ function main() {
         var usb = null;
         try { usb = usbSetting.enabled(DIR); } catch (_) {}
         return { ev: 'state', url: web.url(), saving: saving, error: error, saved: saved,
-            archives: archives(DIR), usb: usb };
+            archives: archives(DIR), usb: usb,
+            support: SUPPORT ? { host: SUPPORT.host, url: SUPPORT.href, backup: BACKUP && BACKUP.href,
+                state: supportState, ready: maySave() } : null };
     }
     function broadcast() {
         var s = JSON.stringify(state()) + '\n';
@@ -308,31 +328,78 @@ function main() {
         prune(DIR, name, false);
         broadcast();
     }
-    function save() {
-        if (saving || Date.now() - lastAttempt < SAVE_GAP_MS) return;
+    function maySave() {
+        return !saving && supportState !== 'sending' && Date.now() - lastAttempt >= SAVE_GAP_MS;
+    }
+    function save(done) {
+        if (!maySave()) return;
         lastAttempt = Date.now();
+        if (SUPPORT) setTimeout(broadcast, SAVE_GAP_MS);
         saving = true;
         error = null;
         broadcast();
+        function complete(err, name) {
+            finish(err, name);
+            if (done) done(err, name);
+        }
         freeBytes(DIR, function (free) {
-            if (free === null || free < MIN_FREE) { say('not saved: ' + (free === null ? 'free space unknown' : free + ' B free')); return finish('no-space'); }
+            if (free === null || free < MIN_FREE) { say('not saved: ' + (free === null ? 'free space unknown' : free + ' B free')); return complete('no-space'); }
             run('/bin/sh', [COLLECT, '-o', DIR], SAVE_TIMEOUT_MS, function (err, out, stderr) {
                 var file = String(out || '').trim().split('\n').pop(), name = path.basename(file);
                 if (err || path.dirname(file) !== DIR || !NAME.test(name)) {
                     say('save failed: ' + String(stderr || (err && err.message) || out).trim().slice(0, 200));
-                    return finish('failed');
+                    return complete('failed');
                 }
                 var st = null;
                 try { st = fs.lstatSync(file); } catch (e) { /* gone */ }
                 if (!st || !st.isFile() || st.size > ARCHIVE_MAX) {
                     try { fs.unlinkSync(file); } catch (e) { /* gone */ }
                     say('not saved: ' + name + (st ? ' is ' + st.size + ' B' : ' is missing'));
-                    return finish(st ? 'too-large' : 'failed');
+                    return complete(st ? 'too-large' : 'failed');
                 }
                 try { fs.chmodSync(file, 0o640); } catch (e) { /* the group reads it through the folder's mode */ }
                 say('saved ' + name + ' (' + Math.ceil(st.size / 1024) + ' KB)');
-                finish(null, name);
+                complete(null, name);
             });
+        });
+    }
+
+    function finishSupport(queued) {
+        var old = transfer;
+        transfer = null;
+        if (old) {
+            clearTimeout(old.timeout);
+            if (old.web) old.web.stop();
+        }
+        supportState = queued ? 'ready' : 'failed';
+        broadcast();
+        if (!queued && old && !old.socket.destroyed) old.socket.write('{"ev":"support-aborted"}\n');
+    }
+
+    function sendSupport(sock) {
+        if (!SUPPORT || !maySave()) {
+            sock.write('{"ev":"support-aborted"}\n');
+            return;
+        }
+        var current = { socket: sock, web: null, timeout: null };
+        transfer = current;
+        supportState = 'saving';
+        save(function (err, name) {
+            if (transfer !== current) return;
+            if (err) return finishSupport(null);
+            supportState = 'sending';
+            // This local copy is separate from the phone's hotspot page.
+            // Its temporary URL goes only to the client that requested it.
+            current.web = new Web({ dir: DIR, port: 0, archive: name, onChange: function () {
+                if (transfer !== current) return;
+                var url = current.web.url();
+                if (!url) return finishSupport(null);
+                sock.write(JSON.stringify({ ev: 'support-archive', source: url + name,
+                    destination: SUPPORT.href }) + '\n');
+            } });
+            current.timeout = setTimeout(function () { finishSupport(null); }, 50000);
+            current.web.at('127.0.0.1');
+            broadcast();
         });
     }
 
@@ -351,6 +418,9 @@ function main() {
                 var msg = null;
                 try { msg = JSON.parse(line); } catch (e) { /* not a request */ }
                 if (msg && msg.cmd === 'save') save();
+                if (msg && msg.cmd === 'send-support') sendSupport(sock);
+                if (msg && msg.cmd === 'support-result' && transfer && transfer.socket === sock && supportState === 'sending')
+                    finishSupport(msg.queued === true);
                 if (msg && msg.cmd === 'usb-logs' && typeof msg.on === 'boolean') {
                     try { usbSetting.setEnabled(DIR, msg.on); }
                     catch (e) { say('cannot save USB preference: ' + e.message); }
@@ -359,7 +429,10 @@ function main() {
             }
         });
         sock.on('error', function () { /* close follows */ });
-        sock.on('close', function () { clients.delete(sock); });
+        sock.on('close', function () {
+            clients.delete(sock);
+            if (transfer && transfer.socket === sock) finishSupport(null);
+        });
         sock.write(JSON.stringify(state()) + '\n');
     });
     if (env.LISTEN_FDS === '1' && Number(env.LISTEN_PID) === process.pid) {
@@ -370,13 +443,14 @@ function main() {
     }
 
     function quit() {
+        if (transfer) finishSupport(null);
         web.stop();
         say('stopped');
         process.exit(0);
     }
     function tick() {
         var now = Date.now();
-        if (clients.size || saving || (lastSave && now - lastSave < AFTER_SAVE_MS)) { idleSince = null; return; }
+        if (clients.size || saving || supportState === 'sending' || (lastSave && now - lastSave < AFTER_SAVE_MS)) { idleSince = null; return; }
         if (idleSince === null) idleSince = now;
         if (now - idleSince >= IDLE_MS) quit();
     }

@@ -142,6 +142,9 @@ const LOGS_NAME = 'wocLogs';
 const LOGS_STATE = 'ST_OnlineApps_FullmapLogs';
 const LOGS_SAVE = 'wocLogsSave';
 const LOGS_USB = 'wocLogsUsb';
+const LOGS_SEND = 'wocLogsSend';
+const LOGS_SEND_INFO = 'wocLogsSendInfo';
+const LOGS_SEND_STATUS = 'wocLogsSendStatus';
 const LOGS_STATUS = 'wocLogsStatus';
 const LOGS_QR = 'wocLogsQr';
 const LOGS_URL = 'wocLogsUrl';
@@ -286,7 +289,8 @@ class WazeClusterApp extends OnlineApp {
                 [HUD_CENTRE_NAME, CAPTURE_NAME, CAPTURE_STATUS,
                 NAV_CARDS_NAME, NAV_HUD_NAME, CARDS_TITLE_NAME, HUD_TITLE_NAME,
                 NAV_ABOUT_NAME, ABOUT_TITLE_NAME, ABOUT_VERSION_NAME,
-                LOGS_NAME, LOGS_SAVE, LOGS_USB, LOGS_STATUS, LOGS_QR, LOGS_URL], LOGS_ROW_NAMES);
+                LOGS_NAME, LOGS_SAVE, LOGS_USB, LOGS_SEND, LOGS_SEND_INFO, LOGS_SEND_STATUS,
+                LOGS_STATUS, LOGS_QR, LOGS_URL], LOGS_ROW_NAMES);
         names.forEach((name) => { this._components[name] = rhmi.getByName(name); });
         this._components[MAP_COLOURS_NAME] = rhmi.getByName(MAP_COLOURS_NAME);
         this._components[PANEL_RENDERER_NAME] = rhmi.getByName(PANEL_RENDERER_NAME);
@@ -442,6 +446,7 @@ class WazeClusterApp extends OnlineApp {
             this._logs.toggleUsb();
             this._renderLogs();
         });
+        this._bind(LOGS_SEND, () => this._logs.sendSupport());
         this._bind(NAV_CARDS_NAME, () => Promise.resolve(rhmi.openState(CARDS_STATE))
             .catch((err) => logger.warn(`openState ${CARDS_STATE} failed: ${err && err.message}`)));
         this._bind(NAV_HUD_NAME, () => Promise.resolve(rhmi.openState(HUD_STATE))
@@ -918,6 +923,15 @@ class WazeClusterApp extends OnlineApp {
         this._write(LOGS_USB, t('Logs to USB'));
         this._setEnabled(LOGS_USB, usb !== null);
         this._setSelected(LOGS_USB, usb === true);
+        const supportHost = this._logs.supportHost();
+        const supportStatus = this._logs.supportStatusText();
+        this._write(LOGS_SEND, t('Send logs to developer'));
+        this._write(LOGS_SEND_INFO, t('Sends VIN and logs to {0}', supportHost));
+        this._write(LOGS_SEND_STATUS, supportStatus);
+        this._setVisibleComp(LOGS_SEND, !!supportHost);
+        this._setVisibleComp(LOGS_SEND_INFO, !!supportHost);
+        this._setVisibleComp(LOGS_SEND_STATUS, !!supportHost && !!supportStatus);
+        this._setEnabled(LOGS_SEND, this._logs.canSendSupport());
         this._write(LOGS_STATUS, this._logs.statusText());
         const url = this._logs.url();
         this._write(LOGS_URL, this._logs.urlText());
@@ -1034,7 +1048,7 @@ class WazeClusterApp extends OnlineApp {
         clearTimeout(this._hideTimer);
         if (this._speed) this._speed.stop();
         this._control.close();
-        this._logs.close();
+        this._logs.shutdown();
         this._profiles.stop();
         this._shutdownPromise = Promise.all([this._qr.chain, this._turnPreview.chain])
             .then(() => {

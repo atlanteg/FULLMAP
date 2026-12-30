@@ -1,0 +1,22 @@
+[Unit]
+Description=Send completed FULLMAP reports to the developer's Telegram chat
+Requires=fullmap-support.service
+After=network-online.target fullmap-support.service
+ConditionPathExists=/etc/fullmap-support/telegram.json
+
+[Service]
+Type=oneshot
+User=fullmap-support
+DynamicUser=yes
+StateDirectory=fullmap-support
+StateDirectoryMode=0700
+LoadCredential=telegram.json:/etc/fullmap-support/telegram.json
+Environment=FULLMAP_REPORTS_DIR=/var/lib/fullmap-support/reports
+ExecStart=/usr/bin/python3 -I /opt/fullmap-support/fullmap_support_telegram.py
+TimeoutStartSec=3min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

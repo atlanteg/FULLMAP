@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.1.28
+
+- Send a fresh diagnostic archive and the vehicle VIN to the developer from the Logs page when a support server is configured.
+- Возобновляемая отправка журналов короткими HTTPS-запросами с очередью на диске и резервным адресом.
+
 ## 3.1.27
 
 - Добавлены подсказки для проверки полного экрана выбранным движком. Меню показывает, когда перейти в полноэкранный вид, когда перезапустить МГУ и чем закончилась попытка.

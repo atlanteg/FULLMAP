@@ -1139,6 +1139,39 @@
               }
             }
           ]
+        },
+        "425": {
+          "type": "button",
+          "name": "wocLogsSend",
+          "properties": {
+            "Visible": { "value": 0, "type": "UInt" },
+            "Focusable": { "value": 3, "type": "UInt" }
+          },
+          "rows": [
+            { "Text": { "value": "Send logs to developer", "type": "Text" } }
+          ]
+        },
+        "426": {
+          "type": "label",
+          "name": "wocLogsSendInfo",
+          "properties": {
+            "Visible": { "value": 0, "type": "UInt" },
+            "Focusable": { "value": 0, "type": "UInt" }
+          },
+          "rows": [
+            { "Text": { "value": "", "type": "Text" } }
+          ]
+        },
+        "427": {
+          "type": "label",
+          "name": "wocLogsSendStatus",
+          "properties": {
+            "Visible": { "value": 0, "type": "UInt" },
+            "Focusable": { "value": 0, "type": "UInt" }
+          },
+          "rows": [
+            { "Text": { "value": "", "type": "Text" } }
+          ]
         }
       }
     },
