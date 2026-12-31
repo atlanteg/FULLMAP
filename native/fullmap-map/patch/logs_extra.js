@@ -253,20 +253,21 @@ function rendererMilestones(dir) {
         [/\bquarantin\w*\b/i, 'renderer quarantine event'],
         [/renderer not subscribed/i, 'target mapped, renderer not subscribed'],
     ];
-    function events(contents, timestamp) {
+    function events(contents, timestamp, patterns) {
         return contents.split('\n').map(function (line) {
             var time = timestamp.exec(line);
-            var match = time && markers.find(function (marker) { return marker[0].test(line); });
+            var match = time && patterns.find(function (marker) { return marker[0].test(line); });
             return match ? { time: time[1], label: match[1] } : null;
         }).filter(Boolean);
     }
     var journal = events(optionalText(path.join(dir, 'journal-cluster-render-monotonic.txt')),
-        /^\[\s*(\d{1,9}\.\d{1,6})\]/).slice(-8);
+        /^\[\s*(\d{1,9}\.\d{1,6})\]/, markers).slice(-8);
     var seen = new Set(journal.map(function (e) { return e.label; }));
+    var fileTime = /^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) [IWE] /;
     var saved = ['cluster-render.log.1', 'cluster-render.log'].map(function (name) {
         return optionalText(path.join(dir, name), 512 * 1024, true);
     }).join('\n');
-    var supplemental = events(saved, /^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) [IWE] /).reverse().filter(function (e) {
+    var supplemental = events(saved, fileTime, markers).reverse().filter(function (e) {
         if (seen.has(e.label)) return false;
         seen.add(e.label);
         return true;
@@ -275,6 +276,18 @@ function rendererMilestones(dir) {
     if (supplemental.length) {
         lines.push('  Saved renderer log (MGU clock, boot unknown):');
         supplemental.forEach(function (e) { lines.push('  ' + e.time + ': ' + e.label); });
+    }
+    var mapLog = ['fullmap-map.log.1', 'fullmap-map.log'].map(function (name) {
+        return optionalText(path.join(dir, name), 512 * 1024, true);
+    }).join('\n');
+    var protection = events(mapLog, fileTime, [
+        [/^[^ ]+ [^ ]+ W fullscreen guard: Dcsm2 link reset with a live panel\b/, 'fullscreen locked after a Dcsm2 reset with a live panel'],
+        [/^[^ ]+ [^ ]+ W fullscreen guard: retry ended before confirmation\b/, 'fullscreen retry ended before confirmation'],
+        [/^[^ ]+ [^ ]+ I fullscreen guard: retry confirmed after stable fullscreen presentation\b/, 'fullscreen retry confirmed'],
+    ]).slice(-4);
+    if (protection.length) {
+        lines.push('  Saved fullscreen protection events (MGU clock, boot unknown):');
+        protection.forEach(function (e) { lines.push('  ' + e.time + ': ' + e.label); });
     }
     return lines;
 }

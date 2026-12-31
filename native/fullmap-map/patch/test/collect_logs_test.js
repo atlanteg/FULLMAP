@@ -9,6 +9,7 @@
 'use strict';
 var assert = require('assert');
 var cp = require('child_process');
+var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
 var tmp = require('./tmp.js');
@@ -313,6 +314,40 @@ var everything = fs.readdirSync(A).map(get).join('\n');
 SECRETS.forEach(function (x) { assert(everything.indexOf(x) < 0, 'the archive holds ' + x); });
 console.log('ok   the archive adds the patch records, aapd recovery, coding, aapd status, deploy state, restart records, ' +
     'recmgr crashes and core-dump names (' + (asRoot ? 'as root' : 'from the snapshot') + '), capped, no secret or VIN');
+
+var noisyLines = [];
+for (i = 0; i < 1400; i++) noisyLines.push(crypto.randomBytes(96).toString('base64'));
+var latestEvent = '2010-01-01 00:01:00.000 I LATEST-SUPPORT-EVENT\n';
+var guardEvent = '2010-01-01 00:00:01.200 W fullscreen guard: Dcsm2 link reset with a live panel; released FULLMAP display layers\n';
+var longMapLog = get('fullmap-map.log') + guardEvent + noisyLines.join('\n') + '\n' + latestEvent;
+mk(mapLog, longMapLog);
+
+function exportArchive(folder, flags) {
+    var target = path.join(dir, folder);
+    fs.mkdirSync(target);
+    var file = cp.execFileSync('sh', [path.join(CUR, 'collect-logs.sh'), '-o', target].concat(flags),
+        { env: XENV, encoding: 'utf8' }).trim();
+    cp.execFileSync('tar', ['-xzf', file, '-C', target]);
+    return { size: fs.statSync(file).size, dir: file.replace(/\.tar\.gz$/, '') };
+}
+var full = exportArchive('out-full', []);
+var compact = exportArchive('out-support', ['--support']);
+function compactFile(name) { return fs.readFileSync(path.join(compact.dir, name), 'utf8'); }
+assert(full.size > 48 * 1024);
+assert.strictEqual(fs.readFileSync(path.join(full.dir, 'fullmap-map.log'), 'utf8'), longMapLog);
+assert(!fs.existsSync(path.join(full.dir, 'support-scope.txt')));
+assert(compact.size <= 48 * 1024);
+assert(compactFile('0-summary.txt').includes('2010-01-01 00:00:01.200: fullscreen locked after a Dcsm2 reset with a live panel'));
+assert.deepStrictEqual(JSON.parse(compactFile('run-fullmap-map-status.json')), mapStatus);
+var compactTrace = compactFile('map-transitions.jsonl').trim().split('\n').map(function (line) { return JSON.parse(line); });
+assert.deepStrictEqual(compactTrace.pop(), recovered);
+assert(compactFile('fullmap-map.log').endsWith(latestEvent));
+assert(!compactFile('fullmap-map.log').includes(guardEvent));
+assert(compactFile('fullmap-map.log').length <= 12288);
+assert(/fullmap-map\.log: tail excerpt/.test(compactFile('support-scope.txt')));
+var compactContents = fs.readdirSync(compact.dir).map(compactFile).join('\n');
+SECRETS.forEach(function (x) { assert(compactContents.indexOf(x) < 0, 'the support archive holds ' + x); });
+console.log('ok   the support archive keeps recent evidence under 48 KiB and the local export preserves the complete log');
 
 /* sqlite3 that hangs is killed at 2 s; a missing database or folder is left out */
 fs.writeFileSync(path.join(bin, 'sqlite3'), '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 });

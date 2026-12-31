@@ -4,7 +4,7 @@
 # collect-logs.sh — gather what a report of the map on the cluster needs into
 # one archive, to send back. Run it on the head unit as root:
 #
-#   sh /var/opt/fullmap-map/current/collect-logs.sh [-o <folder>]
+#   sh /var/opt/fullmap-map/current/collect-logs.sh [-o <folder>] [--support]
 #
 # It writes woc-logs-<UTC date and time>.tar.gz into the folder (/tmp by
 # default) and prints its path: both tools' log files (with their .1), the
@@ -24,7 +24,8 @@
 # records, recmgr's crash table and the list of kept core dumps (root's to
 # read: the logs service gets them from the snapshot its firewall unit takes
 # as root, in SNAPSHOT; run by root, it takes them itself). Anything missing
-# is left out. It changes nothing on the unit but the archive.
+# is left out. --support keeps a small set of bounded excerpts for upload.
+# It changes nothing on the unit but the archive.
 # POSIX sh, for the unit's shell.
 set -u
 umask 077
@@ -34,12 +35,24 @@ WIFI_BAND=${WOC_WIFI_FILE:-/dev/shm/fullmap-map/wifi-band.json}
 SNAPSHOT=${WOC_LOGS_SNAPSHOT:-/run/fullmap-map-logs}
 
 OUTDIR=/tmp
-if [ "${1:-}" = -o ] && [ -n "${2:-}" ]; then
-    OUTDIR=$2
-elif [ $# -gt 0 ]; then
-    echo "usage: collect-logs.sh [-o <folder>]" >&2
-    exit 2
-fi
+SUPPORT=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -o)
+            [ -n "${2:-}" ] || exit 2
+            OUTDIR=$2
+            shift 2
+            ;;
+        --support)
+            SUPPORT=1
+            shift
+            ;;
+        *)
+            echo "usage: collect-logs.sh [-o <folder>] [--support]" >&2
+            exit 2
+            ;;
+    esac
+done
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 NAME=woc-logs-$STAMP
@@ -152,8 +165,83 @@ if [ -f "$HERE/logs_extra.js" ]; then
     "$NODE" "$HERE/logs_extra.js" report "$DIR" > /dev/null 2>&1
 fi
 
-if ! tar -cf "$STAGE/$NAME.tar" -C "$STAGE" "$NAME" 2>/dev/null || ! gzip -c "$STAGE/$NAME.tar" > "$PART" ||
-        ! mv "$PART" "$OUT"; then
+# The regular export keeps all collected files. For upload, keep the summary,
+# current state and recent evidence from the most relevant logs. Record
+# truncation so a developer can tell what the shorter archive covers.
+support_archive() {
+    SUPPORT_DIR=$1/$NAME
+    mkdir -p "$SUPPORT_DIR" || return 1
+    SCOPE=$SUPPORT_DIR/support-scope.txt
+    printf '%s\n' 'Compact FULLMAP support report. Use Save logs for the complete diagnostic archive.' > "$SCOPE" || return 1
+    while read -r filename cap mode; do
+        src=$DIR/$filename
+        dst=$SUPPORT_DIR/$filename
+        [ -f "$src" ] && [ ! -L "$src" ] || continue
+        size=$(wc -c < "$src") || return 1
+        cap=$((cap / $2))
+        if [ "$size" -le "$cap" ]; then
+            cat "$src" > "$dst" || return 1
+        else
+            case "$mode" in
+                head) head -c "$cap" "$src" > "$dst" || return 1 ;;
+                tail) tail -c "$cap" "$src" | sed '1d' > "$dst" || return 1 ;;
+            esac
+            if [ -f "$dst" ]; then
+                printf '%s: %s excerpt from %d bytes\n' "$filename" "$mode" "$size" >> "$SCOPE" || return 1
+            else
+                printf '%s: omitted (%d bytes, kept whole only)\n' "$filename" "$size" >> "$SCOPE" || return 1
+            fi
+        fi
+    done <<'SUPPORT_FILES'
+0-summary.txt 8192 head
+time.txt 1024 head
+coding.txt 1024 head
+fullscreen-protection.txt 1024 head
+run-fullmap-map-status.json 4096 whole
+run-fullmap-map-speed-status.json 3072 whole
+map-transitions.jsonl 16384 tail
+fullmap-map.log 12288 tail
+cluster-render.log 6144 tail
+journal-cluster-render-monotonic.txt 8192 tail
+journal-fullmap-map-patchd.txt 6144 tail
+journal-fullmap-map-bc-feed.txt 4096 tail
+journal-fullmap-map-speed.txt 4096 head
+journal-fullmap-map-boot.txt 4096 tail
+journal-fullmap-map-logs.txt 1536 tail
+journal-carplay.txt 6144 tail
+carplay-probe.txt 3072 head
+aapd-status.txt 3072 head
+wifi.txt 4096 tail
+wifi-power.txt 3072 tail
+SUPPORT_FILES
+}
+
+pack() {
+    tar -cf "$STAGE/$NAME.tar" -C "$1" "$NAME" 2>/dev/null && gzip -c "$STAGE/$NAME.tar" > "$PART"
+}
+
+if [ "$SUPPORT" -eq 1 ]; then
+    # Cap the actual gzip size even when logs contain hard-to-compress lines.
+    fits=0
+    for divisor in 1 2 4 8; do
+        if ! support_archive "$STAGE/support-$divisor" "$divisor" || ! pack "$STAGE/support-$divisor"; then
+            break
+        fi
+        if [ "$(wc -c < "$PART")" -le 49152 ]; then
+            fits=1
+            break
+        fi
+    done
+    if [ "$fits" -eq 0 ]; then
+        echo "collect-logs: could not write a compact support report" >&2
+        exit 1
+    fi
+elif ! pack "$STAGE"; then
+    echo "collect-logs: could not pack $OUT" >&2
+    exit 1
+fi
+
+if ! mv "$PART" "$OUT"; then
     echo "collect-logs: could not write $OUT" >&2
     exit 1
 fi

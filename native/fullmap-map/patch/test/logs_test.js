@@ -18,7 +18,7 @@ var LO = Object.keys(os.networkInterfaces()).filter(function (n) {
 var collect = path.join(tmp, 'collect.sh'), df = path.join(tmp, 'df'), sizeFile = path.join(tmp, 'size');
 var freeFile = path.join(tmp, 'free'), runs = path.join(tmp, 'runs');
 /* writes an archive of $(cat size) bytes into the -o folder, as collect-logs.sh -o does */
-fs.writeFileSync(collect, '[ "$1" = -o ] || exit 2\necho run >> ' + runs + '\n' +
+fs.writeFileSync(collect, '[ "$1" = -o ] || exit 2\nprintf "%s\\n" "${3:-full}" > "$2/collector-mode"\necho run >> ' + runs + '\n' +
     'n=woc-logs-$(date -u +%Y%m%dT%H%M%SZ).tar.gz\nhead -c "$(cat ' + sizeFile + ')" /dev/zero > "$2/.$n.part" && ' +
     'mv "$2/.$n.part" "$2/$n" && echo "$2/$n"\n');
 fs.writeFileSync(df, '#!/bin/sh\n[ -s ' + freeFile + ' ] || exit 1\necho "Filesystem 1024-blocks Used Available Capacity Mounted on"\n' +
@@ -137,6 +137,7 @@ function get(url, opts) {
     assert(/^woc-logs-\d{8}T\d{6}Z\.tar\.gz$/.test(a.state.saved));
     assert.strictEqual(a.state.archives[0].name, a.state.saved);
     assert.strictEqual(a.state.archives[0].size, 2048);
+    assert.strictEqual(fs.readFileSync(path.join(s.dir, 'collector-mode'), 'utf8'), 'full\n');
     console.log('ok   the app\'s save: saving, then the archive listed and named');
 
     var base = a.state.url, name = a.state.saved;
@@ -180,6 +181,22 @@ function get(url, opts) {
     assert.strictEqual((await get('http://' + host + '/')).status, 404, 'no token');
     assert.strictEqual((await get(base)).status, 429, 'locked out after 10 wrong tokens, the right one too');
     console.log('ok   a wrong token is 404; 10 in a minute lock the address out (429)');
+
+    var support = start('support', { WOC_LOGS_SUPPORT_URL: 'https://support.example.invalid/v1/reports' });
+    var sa = await connect(support);
+    sa.send({ cmd: 'send-support' });
+    var offer;
+    await until('support archive URL', function () {
+        offer = sa.states.find(function (state) { return state.ev === 'support-archive'; });
+        return offer;
+    });
+    assert.strictEqual(fs.readFileSync(path.join(support.dir, 'collector-mode'), 'utf8'), '--support\n');
+    assert.strictEqual(offer.destination, 'https://support.example.invalid/v1/reports');
+    assert.strictEqual((await get(offer.source)).body.length, 2048);
+    sa.send({ cmd: 'support-result', queued: true });
+    await until('support archive queued', function () { return sa.state.support && sa.state.support.state === 'ready'; });
+    sa.close();
+    console.log('ok   sending to support requests the compact archive over the logs socket');
 
     /* ---- caps ---- */
     var old = ['20260101T000001Z', '20260101T000002Z', '20260101T000003Z', '20260101T000004Z', '20260101T000005Z', '20260101T000006Z'];

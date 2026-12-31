@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.1.29
+
+- Отправка разработчику использует диагностический архив до 48 КиБ. Полная выгрузка доступна через «Сохранить журналы».
+- Send a diagnostic archive of up to 48 KiB. Use Save logs to export the full archive.
+
 ## 3.1.28
 
 - Send a fresh diagnostic archive and the vehicle VIN to the developer from the Logs page when a support server is configured.

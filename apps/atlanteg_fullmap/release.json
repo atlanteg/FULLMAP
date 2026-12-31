@@ -1,7 +1,7 @@
 {
   "build": "node tools/build.js",
   "requires": {
-    "fullmap-map": "3.1.28"
+    "fullmap-map": "3.1.29"
   },
   "uninstallable": true,
   "mguHmi": [

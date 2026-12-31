@@ -331,7 +331,7 @@ function main() {
     function maySave() {
         return !saving && supportState !== 'sending' && Date.now() - lastAttempt >= SAVE_GAP_MS;
     }
-    function save(done) {
+    function save(support, done) {
         if (!maySave()) return;
         lastAttempt = Date.now();
         if (SUPPORT) setTimeout(broadcast, SAVE_GAP_MS);
@@ -344,7 +344,9 @@ function main() {
         }
         freeBytes(DIR, function (free) {
             if (free === null || free < MIN_FREE) { say('not saved: ' + (free === null ? 'free space unknown' : free + ' B free')); return complete('no-space'); }
-            run('/bin/sh', [COLLECT, '-o', DIR], SAVE_TIMEOUT_MS, function (err, out, stderr) {
+            var args = [COLLECT, '-o', DIR];
+            if (support) args.push('--support');
+            run('/bin/sh', args, SAVE_TIMEOUT_MS, function (err, out, stderr) {
                 var file = String(out || '').trim().split('\n').pop(), name = path.basename(file);
                 if (err || path.dirname(file) !== DIR || !NAME.test(name)) {
                     say('save failed: ' + String(stderr || (err && err.message) || out).trim().slice(0, 200));
@@ -384,7 +386,7 @@ function main() {
         var current = { socket: sock, web: null, timeout: null };
         transfer = current;
         supportState = 'saving';
-        save(function (err, name) {
+        save(true, function (err, name) {
             if (transfer !== current) return;
             if (err) return finishSupport(null);
             supportState = 'sending';
