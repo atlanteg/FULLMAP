@@ -14,6 +14,7 @@
 #   make test-x86             the C++ host tests built and run with the unit's toolchain
 #                             in Docker (x86-64: the SSE2 paths against their scalar twins)
 #   make test-panel-bench     local panel/HUD layouts and F40 mask, on a fake renderer
+#   make panel-live-bench     the live BC page bench beside tools/panel_live.js (host only)
 #   make test-firmware ROOTFS=<dir>
 #                             DLT capture against the firmware's own dlt-daemon,
 #                             libdlt, dlt-receive, dlt-control and /etc/dlt.conf,
@@ -261,7 +262,7 @@ $(MF)/%.o: %.cpp
 $(BUILD)/host/map_feed_test: $(call objs,$(MF_SRC),$(MF))
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
 
-.PHONY: panel-bench test-panel-bench
+.PHONY: panel-bench test-panel-bench panel-live-bench
 panel-bench: $(BUILD)/host/panel_bench
 
 test-panel-bench: panel-bench
@@ -271,6 +272,13 @@ test-panel-bench: panel-bench
 
 $(BUILD)/host/panel_bench: $(call objs,tools/panel_bench.cpp $(filter-out test/map_feed_test.cpp,$(MF_SRC)),$(MF))
 	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
+
+# The live panel bench (tools/panel_live_bench.cpp, see tools/PANEL_BENCH.md):
+# a host-only debugging tool beside tools/panel_live.js, not part of the tests.
+$(BUILD)/host/panel_live_bench: $(call objs,tools/panel_live_bench.cpp $(filter-out test/map_feed_test.cpp,$(MF_SRC)),$(MF))
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lpthread
+
+panel-live-bench: $(BUILD)/host/panel_live_bench
 
 $(BUILD)/host/map_transition_test: test/map_transition_test.cpp src/map_transition.cpp src/map_transition.h src/control.cpp src/control.h $(CR)/src/log.cpp $(CR)/src/log.h
 	mkdir -p $(@D)
